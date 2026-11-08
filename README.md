@@ -198,4 +198,4 @@ the system confirms success.
 
 ## License
 
-TBD — choose a license before public launch. Until then, all rights reserved.
+ICTLondon 2026, all rights reserved.
