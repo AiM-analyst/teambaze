@@ -1,0 +1,14 @@
+-- TeamBaze initial schema outline (Phase 2 implements migrations).
+-- Every club-owned table carries club_id. RLS to be evaluated as an
+-- additional safeguard; application-level checks are mandatory regardless.
+
+-- CREATE TABLE clubs (...);
+-- CREATE TABLE users (...);
+-- CREATE TABLE club_memberships (user_id, club_id, roles, ...);
+-- CREATE TABLE seasons (id, club_id, name, starts_at, ends_at, is_active, ...);
+-- CREATE TABLE members (... club_id ...);
+-- CREATE TABLE teams (... club_id ...);
+-- CREATE TABLE fixtures (... club_id ...);
+-- CREATE TABLE payment_requests (... club_id, category, ...);
+-- CREATE TABLE transactions (... club_id, status, provider_ref, ...);
+-- CREATE TABLE website_sites (... club_id, draft_config, published_config, ...);

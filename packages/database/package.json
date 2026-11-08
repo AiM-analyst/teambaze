@@ -1,0 +1,9 @@
+{
+  "name": "@teambaze/database",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "db:migrate": "echo 'TODO: run migrations against DATABASE_URL (Phase 2)'",
+    "db:seed": "echo 'TODO: seed demo data, explicitly marked as demo (Phase 2)'"
+  }
+}

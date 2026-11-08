@@ -1,0 +1,16 @@
+// TeamBaze brand tokens — canonical source of truth.
+// Midnight Navy #0B1220 · Signal Teal #29D9B2 · Electric Periwinkle #8295FF
+// Ivory Mist #F6F8FC · Slate #64748B · Border Grey #E2E8F0
+// Headings: Space Grotesk · Body: Inter
+
+:root {
+  --tb-navy: #0b1220;
+  --tb-teal: #29d9b2;
+  --tb-periwinkle: #8295ff;
+  --tb-ivory: #f6f8fc;
+  --tb-slate: #64748b;
+  --tb-border: #e2e8f0;
+
+  --tb-font-heading: "Space Grotesk", system-ui, sans-serif;
+  --tb-font-body: "Inter", system-ui, sans-serif;
+}

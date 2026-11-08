@@ -1,0 +1,22 @@
+{
+  "name": "teambaze",
+  "private": true,
+  "version": "0.1.0",
+  "description": "TeamBaze — multi-tenant sports club operations platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=apps/web",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:migrate": "npm run db:migrate --workspace=packages/database",
+    "db:seed": "npm run db:seed --workspace=packages/database"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
