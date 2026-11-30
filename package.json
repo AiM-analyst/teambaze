@@ -13,8 +13,12 @@
     "test": "npm run test --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "db:migrate": "npm run db:migrate --workspace=packages/database",
-    "db:seed": "npm run db:seed --workspace=packages/database"
+    "db:migrate": "npm run db:migrate --workspace=@teambaze/database",
+    "db:seed": "npm run db:seed --workspace=@teambaze/database",
+    "db:generate": "npm run db:generate --workspace=@teambaze/database",
+    "db:studio": "npm run db:studio --workspace=@teambaze/database",
+    "db:check": "npm run db:check --workspace=@teambaze/database",
+    "db:test": "npm run test --workspace=@teambaze/database"
   },
   "engines": {
     "node": ">=20"

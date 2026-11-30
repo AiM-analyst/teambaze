@@ -1,9 +1,29 @@
 {
-  "name": "@teambaze/database",
-  "private": true,
-  "version": "0.1.0",
-  "scripts": {
-    "db:migrate": "echo 'TODO: run migrations against DATABASE_URL (Phase 2)'",
-    "db:seed": "echo 'TODO: seed demo data, explicitly marked as demo (Phase 2)'"
-  }
+ "name": "@teambaze/database",
+ "private": true,
+ "version": "0.1.0",
+ "type": "module",
+ "main": "src/index.ts",
+ "types": "src/index.ts",
+ "scripts": {
+  "db:generate": "drizzle-kit generate",
+  "db:migrate": "tsx src/migrate.ts",
+  "db:studio": "drizzle-kit studio",
+  "db:seed": "tsx src/seed/index.ts",
+  "db:check": "tsx src/check.ts",
+  "typecheck": "tsc --noEmit",
+  "test": "vitest run"
+ },
+ "dependencies": {
+  "dotenv": "^18.0.10",
+  "drizzle-orm": "^0.44.0",
+  "postgres": "^3.4.5"
+ },
+ "devDependencies": {
+  "@types/node": "^20.0.0",
+  "drizzle-kit": "^0.31.11",
+  "tsx": "^4.19.0",
+  "typescript": "^5.4.0",
+  "vitest": "^3.0.0"
+ }
 }

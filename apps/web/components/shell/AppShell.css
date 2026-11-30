@@ -1,0 +1,17 @@
+.tb-shell { display: flex; min-height: 100dvh; background-color: var(--tb-surface-page); }
+.tb-shell__sidebar { flex-shrink: 0; }
+.tb-shell__sidebar .tb-sidebar { height: 100dvh; }
+.tb-shell__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tb-shell__content {
+  flex: 1;
+  padding: var(--tb-space-6);
+  width: 100%;
+  max-width: calc(var(--tb-content-max) + var(--tb-space-6) * 2);
+  margin: 0 auto;
+}
+.tb-drawer .tb-sidebar { min-height: 0; height: 100%; width: 100%; position: static; }
+.tb-drawer .tb-drawer__body { padding: 0; }
+@media (max-width: 1024px) {
+  .tb-shell__sidebar { display: none; }
+  .tb-shell__content { padding: var(--tb-space-4); }
+}

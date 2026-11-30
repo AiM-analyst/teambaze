@@ -1,0 +1,16 @@
+/* @teambaze/ui stylesheet barrel — import once from the app root layout. */
+@import "./Button.css";
+@import "./forms.css";
+@import "./SearchInput.css";
+@import "./Card.css";
+@import "./Badge.css";
+@import "./Table.css";
+@import "./Alert.css";
+@import "./Modal.css";
+@import "./Drawer.css";
+@import "./DropdownMenu.css";
+@import "./Tabs.css";
+@import "./Avatar.css";
+@import "./ProgressBar.css";
+@import "./Spinner.css";
+@import "./EmptyState.css";

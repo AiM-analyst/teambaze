@@ -1,0 +1,9 @@
+.tb-progress {
+  height: 0.5rem;
+  border-radius: var(--tb-radius-pill);
+  background-color: var(--tb-border-default);
+  overflow: hidden;
+}
+.tb-progress__fill { height: 100%; border-radius: inherit; transition: width 200ms ease; }
+.tb-progress__fill--mint { background-color: var(--tb-mint); }
+.tb-progress__fill--periwinkle { background-color: var(--tb-periwinkle-600); }

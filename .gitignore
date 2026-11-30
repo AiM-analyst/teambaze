@@ -4,6 +4,13 @@ dist/
 build/
 out/
 coverage/
+*.tsbuildinfo
+
+# Local database dumps (scripts/db-backup.sh output) — never commit
+backups/
+
+# Claude Code local settings
+.claude/settings.local.json
 
 .env
 .env*.local

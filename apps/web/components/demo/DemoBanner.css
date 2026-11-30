@@ -1,0 +1,2 @@
+.tb-demo-banner p { margin: var(--tb-space-1) 0 0; font-size: var(--tb-text-sm); }
+.tb-demo-banner .tb-alert { border-left: 4px solid var(--tb-warning); }

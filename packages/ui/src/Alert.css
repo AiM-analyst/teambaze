@@ -1,0 +1,13 @@
+.tb-alert {
+  display: grid;
+  gap: var(--tb-space-1);
+  padding: var(--tb-space-4);
+  border-radius: var(--tb-radius-sm);
+  border: 1px solid;
+  font-size: var(--tb-text-sm);
+}
+.tb-alert--info { background-color: var(--tb-info-bg); border-color: var(--tb-periwinkle-300); color: #1e3a8a; }
+.tb-alert--success { background-color: var(--tb-success-bg); border-color: var(--tb-mint-400); color: #065f46; }
+.tb-alert--warning { background-color: var(--tb-warning-bg); border-color: #f59e0b; color: #92400e; }
+.tb-alert--danger { background-color: var(--tb-danger-bg); border-color: var(--tb-danger); color: #7f1d1d; }
+.tb-alert__title { font-weight: var(--tb-weight-semibold); }

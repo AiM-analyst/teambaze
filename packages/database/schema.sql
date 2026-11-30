@@ -1,14 +1,30 @@
--- TeamBaze initial schema outline (Phase 2 implements migrations).
--- Every club-owned table carries club_id. RLS to be evaluated as an
--- additional safeguard; application-level checks are mandatory regardless.
-
--- CREATE TABLE clubs (...);
--- CREATE TABLE users (...);
--- CREATE TABLE club_memberships (user_id, club_id, roles, ...);
--- CREATE TABLE seasons (id, club_id, name, starts_at, ends_at, is_active, ...);
--- CREATE TABLE members (... club_id ...);
--- CREATE TABLE teams (... club_id ...);
--- CREATE TABLE fixtures (... club_id ...);
--- CREATE TABLE payment_requests (... club_id, category, ...);
--- CREATE TABLE transactions (... club_id, status, provider_ref, ...);
--- CREATE TABLE website_sites (... club_id, draft_config, published_config, ...);
+-- TeamBaze schema — IMPLEMENTED in Drizzle (packages/database/src/schema/).
+-- This file is a pointer, not a second source of truth: the canonical
+-- definition is the TypeScript schema, and versioned SQL lives in
+-- packages/database/drizzle/*.sql (applied with `npm run db:migrate`).
+--
+-- Every club-owned table carries club_id. Application-level tenant checks
+-- are mandatory; see docs/MULTI-TENANT-SECURITY.md (RLS deferred, documented).
+--
+-- Table inventory (55 tables, 28 enums) — see docs/DATABASE.md:
+--   identity: users, sessions, external_identities, verification_tokens,
+--     password_resets, email_change_requests, login_security_events
+--   tenancy/RBAC: clubs, club_memberships, roles, permissions,
+--     role_permissions, membership_roles, permission_overrides, platform_admins
+--   sports/squads: sports, teams, team_memberships, player_profiles,
+--     parent_guardian_relationships
+--   access: staff_profiles, invitations, registration_codes,
+--     registration_applications
+--   competition: seasons, venues, fixtures, competitions,
+--     competition_entries, competition_stages
+--   training: training_sessions, attendance_records
+--   finance: financial_categories, invoices, invoice_items, payments,
+--     payment_allocations, payment_plans, sponsorships, donations, refunds,
+--     financial_transactions
+--   websites: club_websites, website_themes, website_pages,
+--     website_page_versions, website_navigation, website_domains,
+--     website_publications
+--   notifications: notification_events, notifications,
+--     notification_preferences, email_delivery_logs
+--   files: media_assets
+--   audit: audit_logs (append-only)

@@ -1,0 +1,11 @@
+.tb-spinner-wrap { display: inline-flex; align-items: center; }
+.tb-spinner {
+  border-radius: 50%;
+  border: 2px solid var(--tb-border-default);
+  border-top-color: var(--tb-periwinkle-600);
+  animation: tb-spin 0.7s linear infinite;
+}
+.tb-spinner--sm { width: 1rem; height: 1rem; }
+.tb-spinner--md { width: 1.5rem; height: 1.5rem; }
+.tb-spinner--lg { width: 2.5rem; height: 2.5rem; border-width: 3px; }
+@keyframes tb-spin { to { transform: rotate(360deg); } }

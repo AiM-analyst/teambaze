@@ -1,0 +1,13 @@
+.tb-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: var(--tb-periwinkle-600);
+  color: #fff;
+  font-weight: var(--tb-weight-semibold);
+  flex-shrink: 0;
+}
+.tb-avatar--sm { width: 1.75rem; height: 1.75rem; font-size: var(--tb-text-xs); }
+.tb-avatar--md { width: 2.5rem; height: 2.5rem; font-size: var(--tb-text-sm); }
+.tb-avatar--lg { width: 3.5rem; height: 3.5rem; font-size: var(--tb-text-lg); }

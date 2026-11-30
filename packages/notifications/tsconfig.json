@@ -1,0 +1,1 @@
+{"extends":"../../tsconfig.base.json","compilerOptions":{"target":"ES2022","lib":["ES2022","DOM"],"module":"ESNext","moduleResolution":"Bundler","strict":true,"skipLibCheck":true,"noEmit":true,"esModuleInterop":true,"allowSyntheticDefaultImports":true,"noUnusedLocals":true,"noUnusedParameters":true,"types":["node"]},"include":["src/**/*.ts"],"exclude":["node_modules"]}

@@ -1,16 +1,134 @@
-// TeamBaze brand tokens — canonical source of truth.
-// Midnight Navy #0B1220 · Signal Teal #29D9B2 · Electric Periwinkle #8295FF
-// Ivory Mist #F6F8FC · Slate #64748B · Border Grey #E2E8F0
-// Headings: Space Grotesk · Body: Inter
+/* TeamBaze brand tokens — canonical source of truth.
+ * Reconciled with Figma Brand & UI Design System (node 3:6875).
+ * Figma values are primary; pre-existing repo values kept as aliases.
+ *
+ * Figma ↔ repo conflicts resolved:
+ * - Midnight Navy: Figma #080E1A primary (--tb-navy-950); repo #0B1220
+ *   kept as --tb-navy alias + --tb-navy-900 (sidebar equivalent).
+ * - Signal Teal/Mint: Figma #00E599 primary (--tb-mint); repo #29D9B2
+ *   kept as --tb-teal alias.
+ * - Electric Periwinkle: Figma #1F4ED8 primary (--tb-periwinkle-600);
+ *   repo #8295FF kept as --tb-periwinkle alias + --tb-periwinkle-300.
+ * - Ivory Mist: Figma #F1F3FF primary (--tb-ivory); repo #F6F8FC kept
+ *   as --tb-ivory-soft alias.
+ * - Neutral Slate: Figma #E3E8FA primary (--tb-slate-100); repo #64748B
+ *   kept as --tb-slate alias (operational text).
+ * - Alert Crimson #BA1A1A and Border Grey #E2E8F0: no conflict.
+ * Headings: Space Grotesk · Body: Inter
+ */
 
 :root {
+  /* ---- Brand palette (Figma primary) ---- */
+  --tb-midnight: #080e1a;
+  --tb-mint: #00e599;
+  --tb-periwinkle-600: #1f4ed8;
+  --tb-ivory: #f1f3ff;
+  --tb-crimson: #ba1a1a;
+  --tb-slate-100: #e3e8fa;
+
+  /* ---- Legacy repo aliases (kept, do not remove) ---- */
   --tb-navy: #0b1220;
   --tb-teal: #29d9b2;
   --tb-periwinkle: #8295ff;
-  --tb-ivory: #f6f8fc;
+  --tb-ivory-soft: #f6f8fc;
   --tb-slate: #64748b;
   --tb-border: #e2e8f0;
 
+  /* ---- Extended navy scale ---- */
+  --tb-navy-950: #080e1a;
+  --tb-navy-900: #0b1220;
+  --tb-navy-800: #151b2a;
+  --tb-navy-700: #1e2a44;
+
+  /* ---- Extended mint scale ---- */
+  --tb-mint-500: #00e599;
+  --tb-mint-400: #29d9b2;
+  --tb-mint-100: #c9f7e9;
+
+  /* ---- Extended periwinkle scale ---- */
+  --tb-periwinkle-300: #8295ff;
+  --tb-periwinkle-100: #dfe4ff;
+
+  /* ---- Semantic surfaces ---- */
+  --tb-surface-page: #f8f9ff;
+  --tb-surface-card: #ffffff;
+  --tb-surface-dark: #0b1220;
+  --tb-surface-dark-2: #151b2a;
+
+  /* ---- Semantic text ---- */
+  --tb-text-strong: #080e1a;
+  --tb-text-body: #334155;
+  --tb-text-muted: #64748b;
+  --tb-text-inverse: #f1f3ff;
+  --tb-text-on-dark-muted: #aab4d4;
+
+  /* ---- Semantic borders ---- */
+  --tb-border-default: #e2e8f0;
+  --tb-border-strong: #cbd5e1;
+  --tb-border-dark: #24304d;
+
+  /* ---- Status ---- */
+  --tb-success: #00e599;
+  --tb-success-bg: #dcfcef;
+  --tb-danger: #ba1a1a;
+  --tb-danger-bg: #fee2e2;
+  --tb-warning: #b45309;
+  --tb-warning-bg: #fef3c7;
+  --tb-info: #1f4ed8;
+  --tb-info-bg: #dfe4ff;
+
+  /* ---- Typography ---- */
   --tb-font-heading: "Space Grotesk", system-ui, sans-serif;
   --tb-font-body: "Inter", system-ui, sans-serif;
+  --tb-font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
+
+  --tb-text-xs: 0.75rem;
+  --tb-text-sm: 0.875rem;
+  --tb-text-md: 1rem;
+  --tb-text-lg: 1.125rem;
+  --tb-text-xl: 1.25rem;
+  --tb-text-2xl: 1.5rem;
+  --tb-text-3xl: 1.875rem;
+  --tb-text-4xl: 2.25rem;
+  --tb-text-5xl: 3rem;
+
+  --tb-weight-regular: 400;
+  --tb-weight-medium: 500;
+  --tb-weight-semibold: 600;
+  --tb-weight-bold: 700;
+
+  --tb-leading-tight: 1.15;
+  --tb-leading-normal: 1.5;
+  --tb-leading-relaxed: 1.65;
+
+  /* ---- Spacing scale ---- */
+  --tb-space-1: 0.25rem;
+  --tb-space-2: 0.5rem;
+  --tb-space-3: 0.75rem;
+  --tb-space-4: 1rem;
+  --tb-space-6: 1.5rem;
+  --tb-space-8: 2rem;
+  --tb-space-12: 3rem;
+  --tb-space-16: 4rem;
+
+  /* ---- Radius ---- */
+  --tb-radius-sm: 8px;
+  --tb-radius-md: 12px;
+  --tb-radius-lg: 16px;
+  --tb-radius-pill: 999px;
+
+  /* ---- Shadows ---- */
+  --tb-shadow-card: 0 1px 2px rgb(8 14 26 / 0.06), 0 4px 16px rgb(8 14 26 / 0.08);
+  --tb-shadow-popover: 0 8px 32px rgb(8 14 26 / 0.16);
+  --tb-shadow-halo: 0 0 0 4px rgb(0 229 153 / 0.25), 0 0 24px rgb(0 229 153 / 0.35);
+
+  /* ---- Layout ---- */
+  --tb-sidebar-width: 264px;
+  --tb-topbar-height: 64px;
+  --tb-content-max: 1200px;
+
+  /* ---- Breakpoints (documented; use in media queries) ---- */
+  --tb-bp-mobile: 720px;
+  --tb-bp-tablet: 1024px;
+  --tb-bp-desktop: 1440px;
 }

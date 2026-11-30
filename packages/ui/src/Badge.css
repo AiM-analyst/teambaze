@@ -1,0 +1,20 @@
+.tb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tb-space-1);
+  padding: var(--tb-space-1) var(--tb-space-3);
+  font-size: var(--tb-text-xs);
+  font-weight: var(--tb-weight-semibold);
+  border-radius: var(--tb-radius-pill);
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.tb-badge--mint { background-color: var(--tb-success-bg); color: #065f46; border-color: var(--tb-mint-400); }
+.tb-badge--periwinkle { background-color: var(--tb-info-bg); color: var(--tb-periwinkle-600); border-color: var(--tb-periwinkle-300); }
+.tb-badge--slate { background-color: var(--tb-slate-100); color: var(--tb-text-body); border-color: var(--tb-border-default); }
+.tb-badge--danger { background-color: var(--tb-danger-bg); color: var(--tb-danger); border-color: var(--tb-danger); }
+.tb-badge--warning { background-color: var(--tb-warning-bg); color: var(--tb-warning); border-color: #f59e0b; }
+.tb-badge--neutral { background-color: var(--tb-surface-page); color: var(--tb-text-body); border-color: var(--tb-border-default); }
+
+.tb-chip { cursor: pointer; font-family: var(--tb-font-body); transition: box-shadow 120ms ease; }
+.tb-chip--selected { box-shadow: 0 0 0 2px currentcolor; }

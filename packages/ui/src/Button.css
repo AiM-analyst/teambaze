@@ -1,0 +1,80 @@
+.tb-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tb-space-2);
+  font-family: var(--tb-font-body);
+  font-weight: var(--tb-weight-semibold);
+  border: 1px solid transparent;
+  border-radius: var(--tb-radius-pill);
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+  white-space: nowrap;
+}
+
+.tb-btn--sm { font-size: var(--tb-text-sm); padding: var(--tb-space-2) var(--tb-space-4); }
+.tb-btn--md { font-size: var(--tb-text-md); padding: var(--tb-space-3) var(--tb-space-6); }
+.tb-btn--lg { font-size: var(--tb-text-lg); padding: var(--tb-space-4) var(--tb-space-8); }
+
+.tb-btn--primary {
+  background-color: var(--tb-mint);
+  color: var(--tb-midnight);
+}
+.tb-btn--primary:hover:not(:disabled) {
+  transform: scale(1.02);
+  box-shadow: var(--tb-shadow-halo);
+}
+.tb-btn--primary:hover:not(:disabled) .tb-btn__arrow { transform: translateX(2px); }
+.tb-btn__arrow { display: inline-block; transition: transform 120ms ease; }
+
+.tb-btn--secondary {
+  background-color: var(--tb-periwinkle-600);
+  color: #fff;
+}
+.tb-btn--secondary:hover:not(:disabled) {
+  transform: scale(1.02);
+  box-shadow: 0 0 0 4px rgb(31 78 216 / 0.2), 0 0 24px rgb(31 78 216 / 0.3);
+}
+
+.tb-btn--ghost {
+  background-color: transparent;
+  color: var(--tb-periwinkle-600);
+  border-color: var(--tb-border-default);
+}
+.tb-btn--ghost:hover:not(:disabled) { background-color: var(--tb-periwinkle-100); }
+
+.tb-btn--destructive {
+  background-color: var(--tb-danger);
+  color: #fff;
+}
+.tb-btn--destructive:hover:not(:disabled) { filter: brightness(1.08); }
+
+.tb-btn--social {
+  background-color: var(--tb-surface-card);
+  color: var(--tb-text-strong);
+  border-color: var(--tb-border-default);
+  box-shadow: var(--tb-shadow-card);
+}
+.tb-btn--social:hover:not(:disabled) { background-color: var(--tb-ivory); }
+
+.tb-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.tb-btn--full { width: 100%; }
+
+.tb-btn--loading { pointer-events: auto; cursor: wait; }
+.tb-btn__spinner { display: inline-flex; }
+.tb-btn__spinner > span {
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  border: 2px solid currentcolor;
+  border-top-color: transparent;
+  animation: tb-spin 0.7s linear infinite;
+}
+@keyframes tb-spin { to { transform: rotate(360deg); } }
