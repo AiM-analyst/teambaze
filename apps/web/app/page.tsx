@@ -2,16 +2,14 @@
  * Marketing copy is verbatim from the supplied source. League references are
  * marketing copy only: league management is out of MVP scope (no league
  * backend, routes, or claims). No external images, icon fonts, or CDN
- * scripts — glows, montage, and icons are pure CSS/inline SVG. */
+ * scripts — glows and icons are pure CSS/inline SVG; montage uses /sports-collage.png. */
 
 import type { ComponentType } from "react";
 import { LandingNav } from "../components/landing/LandingNav";
 import {
-  BasketballIcon,
   CheckIcon,
   ChevronIcon,
   CommsIcon,
-  CricketIcon,
   FixtureIcon,
   LeagueIcon,
   OrgIcon,
@@ -20,7 +18,6 @@ import {
   PlayIcon,
   SheetIcon,
   ShieldIcon,
-  SoccerIcon,
   SyncIcon,
   TeamIcon,
 } from "../components/landing/LandingIcons";
@@ -74,23 +71,20 @@ const FEATURES: Feature[] = [
   },
 ];
 
-type Sport = { icon: Icon; title: string; tag: string; body: string };
+type Sport = { title: string; tag: string; body: string };
 
 const SPORTS: Sport[] = [
   {
-    icon: SoccerIcon,
     title: "Football (Soccer)",
     tag: "Pitch & Match Sheets",
     body: "4-2-3-1 tactical schema, squad roster limits, adaptive matchday adjustments, card calls, and suspension accrual protocols.",
   },
   {
-    icon: BasketballIcon,
     title: "Basketball",
     tag: "Box Scores & Quarters",
     body: "5-on-5 live tracking, bench rotations, timeout management, quarter-specific splits, and offensive rating telemetry.",
   },
   {
-    icon: CricketIcon,
     title: "Cricket & Multi-Sport",
     tag: "Innings & Run Rates",
     body: "Batting order limits, bowling figures, overs, runs, wickets, run rates, plus team ladders and rugby tournaments.",
@@ -343,31 +337,22 @@ export default function LandingPage() {
             your game.
           </p>
           <div className="tb-split-sport">
-            <div className="tb-montage" role="img" aria-label="Sports collage: football, basketball, and cricket sanctioned rulesets">
-              <div className="tb-montage__panel tb-montage__panel--a">
-                <SoccerIcon />
-                <span>Football</span>
-              </div>
-              <div className="tb-montage__panel tb-montage__panel--b">
-                <BasketballIcon />
-                <span>Basketball</span>
-              </div>
-              <div className="tb-montage__panel tb-montage__panel--c">
-                <CricketIcon />
-                <span>Cricket</span>
-              </div>
-              <p>
+            <figure className="tb-montage">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/sports-collage.png"
+                alt="Sports collage: basketball game, cricket batsman, and football striker"
+                loading="lazy"
+              />
+              <figcaption>
                 <strong>Sanctioned Rulesets</strong>
                 <span>FIFA, FIBA, ICC, World Rugby compliant models</span>
-              </p>
-            </div>
+              </figcaption>
+            </figure>
             <ul className="tb-specs">
               {SPORTS.map((s) => (
                 <li key={s.title} className="tb-spec">
                   <p className="tb-spec__head">
-                    <span className="tb-spec__icon" aria-hidden="true">
-                      <s.icon />
-                    </span>
                     <strong>{s.title}</strong>
                     <em>{s.tag}</em>
                   </p>
