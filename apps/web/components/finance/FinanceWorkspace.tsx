@@ -13,18 +13,24 @@ import {
 } from "@teambaze/ui";
 import {
   financeApi,
+  stripeApi,
   type BillableMember,
   type Invoice,
   type Payment,
+  type StripeConnection,
 } from "../../lib/club-ops-api";
 import "./finance.css";
 import {
   CircleDollarSign,
+  CreditCard,
+  Link2,
   Medal,
   PlusCircle,
   Receipt,
+  RefreshCw,
   Send,
   TrendingUp,
+  Unlink,
 } from "lucide-react";
 
 const METHODS = [
@@ -86,14 +92,25 @@ export function FinanceWorkspace({
   const [invoiceOpen, setInvoiceOpen] = React.useState(false);
   const [paymentOpen, setPaymentOpen] = React.useState(false);
 
+  // Stripe connection
+  const [stripe, setStripe] = React.useState<StripeConnection | null>(null);
+  const [stripeOpen, setStripeOpen] = React.useState(false);
+  const [stripeSecret, setStripeSecret] = React.useState("");
+  const [stripePublishable, setStripePublishable] = React.useState("");
+  const [stripeWebhook, setStripeWebhook] = React.useState("");
+  const [stripeBusy, setStripeBusy] = React.useState(false);
+  const [stripeError, setStripeError] = React.useState<string | null>(null);
+  const [stripeNotice, setStripeNotice] = React.useState<string | null>(null);
+  const [syncDays, setSyncDays] = React.useState("30");
+
   const refresh = React.useCallback(() => setReloadToken((n) => n + 1), []);
 
   React.useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    Promise.all([financeApi.invoices(clubId), financeApi.payments(clubId)])
-      .then(([invoiceResult, paymentResult]) => {
+    Promise.all([financeApi.invoices(clubId), financeApi.payments(clubId), stripeApi.get(clubId)])
+      .then(([invoiceResult, paymentResult, stripeResult]) => {
         if (controller.signal.aborted) return;
         if (!invoiceResult.ok) {
           setError(message(invoiceResult.error, "Finance records could not be loaded."));
@@ -102,6 +119,7 @@ export function FinanceWorkspace({
         setInvoices(invoiceResult.data.invoices);
         setMembers(invoiceResult.data.members);
         if (paymentResult.ok) setPayments(paymentResult.data.payments);
+        if (stripeResult.ok) setStripe(stripeResult.data.connection);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -115,6 +133,62 @@ export function FinanceWorkspace({
   const outstanding = invoices
     .filter((invoice) => ["issued", "overdue", "partially_paid"].includes(invoice.status))
     .reduce((sum, invoice) => sum + Math.max(0, invoice.amountDue - invoice.amountPaid), 0);
+
+  async function connectStripe(e: React.FormEvent) {
+    e.preventDefault();
+    if (stripeBusy) return;
+    setStripeBusy(true);
+    setStripeError(null);
+    setStripeNotice(null);
+    const result = await stripeApi.connect(clubId, {
+      secretKey: stripeSecret.trim(),
+      publishableKey: stripePublishable.trim() || undefined,
+      webhookSecret: stripeWebhook.trim() || undefined,
+    });
+    setStripeBusy(false);
+    if (!result.ok) {
+      setStripeError(message(result.error, result.message ?? "Stripe could not be connected."));
+      return;
+    }
+    setStripe(result.data.connection);
+    setStripeSecret("");
+    setStripePublishable("");
+    setStripeWebhook("");
+    setStripeOpen(false);
+    setStripeNotice(`Connected to ${result.data.connection.providerAccountName ?? result.data.connection.providerAccountId}.`);
+  }
+
+  async function disconnectStripe() {
+    setStripeBusy(true);
+    setStripeError(null);
+    setStripeNotice(null);
+    const result = await stripeApi.disconnect(clubId);
+    setStripeBusy(false);
+    if (!result.ok) {
+      setStripeError(message(result.error, "Stripe could not be disconnected."));
+      return;
+    }
+    setStripe(null);
+    setStripeNotice("Stripe disconnected. Existing payments stay in the ledger.");
+  }
+
+  async function syncStripe() {
+    setStripeBusy(true);
+    setStripeError(null);
+    setStripeNotice(null);
+    const result = await stripeApi.sync(clubId, Number.parseInt(syncDays, 10) || 30);
+    setStripeBusy(false);
+    if (!result.ok) {
+      setStripeError(message(result.error, result.message ?? "Payments could not be synced."));
+      return;
+    }
+    const { imported, skipped, scanned, linkedToInvoice } = result.data;
+    setStripeNotice(
+      `Scanned ${scanned} Stripe charge${scanned === 1 ? "" : "s"} — imported ${imported}, already recorded ${skipped}` +
+        (linkedToInvoice > 0 ? `, matched ${linkedToInvoice} to invoices.` : "."),
+    );
+    refresh();
+  }
 
   const billedTotal = collected + outstanding;
   const collectedPct = billedTotal > 0 ? Math.round((collected / billedTotal) * 100) : 0;
@@ -203,6 +277,93 @@ export function FinanceWorkspace({
           <p className="tb-stat__sub">{payments.length} payments recorded</p>
         </div>
       </section>
+
+      <Card>
+        <div className="tb-cardhead">
+          <div>
+            <h2>Stripe payments</h2>
+            <p className="tb-dash-caption">
+              Fetch payments taken through Stripe into this ledger
+            </p>
+          </div>
+          <Badge tone={stripe ? (stripe.status === "connected" ? "mint" : "warning") : "slate"}>
+            {stripe ? (stripe.status === "connected" ? "Connected" : stripe.status) : "Not connected"}
+          </Badge>
+        </div>
+
+        {stripeNotice && <Alert tone="success" title="Stripe">{stripeNotice}</Alert>}
+        {stripeError && <Alert tone="danger" title="Stripe">{stripeError}</Alert>}
+
+        {stripe ? (
+          <>
+            <div className="tb-stack" style={{ gap: "var(--d-space-sm)" }}>
+              <p className="tb-auth__help">
+                Account: <strong>{stripe.providerAccountName ?? stripe.providerAccountId ?? "—"}</strong>
+                {stripe.providerAccountId ? ` · ${stripe.providerAccountId}` : ""}
+                {" · "}
+                <span>{stripe.livemode ? "live mode" : "test mode"}</span>
+              </p>
+              <p className="tb-auth__help">
+                Last sync:{" "}
+                {stripe.lastSyncedAt ? new Date(stripe.lastSyncedAt).toLocaleString("en-GB") : "never"}
+                {!stripe.hasWebhookSecret &&
+                  " · Add a webhook signing secret so new payments arrive automatically."}
+              </p>
+              {stripe.lastSyncError && (
+                <Alert tone="warning" title="Last sync failed">{stripe.lastSyncError}</Alert>
+              )}
+            </div>
+            {canManage && (
+              <div className="tb-row" style={{ gap: "var(--d-space-sm)", flexWrap: "wrap" }}>
+                <Select
+                  label="Look back"
+                  id="stripe-sync-days"
+                  value={syncDays}
+                  options={[
+                    { value: "7", label: "7 days" },
+                    { value: "30", label: "30 days" },
+                    { value: "90", label: "90 days" },
+                    { value: "365", label: "1 year" },
+                  ]}
+                  onChange={(e) => setSyncDays(e.target.value)}
+                />
+                <Button onClick={syncStripe} loading={stripeBusy}>
+                  <RefreshCw size={16} aria-hidden="true" />
+                  Sync payments
+                </Button>
+                <Button variant="secondary" onClick={() => setStripeOpen(true)}>
+                  <Link2 size={16} aria-hidden="true" />
+                  Update key
+                </Button>
+                <Button variant="secondary" onClick={disconnectStripe}>
+                  <Unlink size={16} aria-hidden="true" />
+                  Disconnect
+                </Button>
+              </div>
+            )}
+            {stripe.publishableKey && (
+              <p className="tb-auth__help">
+                Publishable key: <code>{stripe.publishableKey}</code>
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <EmptyState
+              title="No Stripe account connected"
+              description="Connect your club's Stripe account and every payment taken through Stripe — memberships, sponsorship, donations — appears here without opening the Stripe dashboard. Manual bank-transfer and cash entry keeps working either way."
+              action={
+                canManage ? (
+                  <Button onClick={() => setStripeOpen(true)}>
+                    <CreditCard size={16} aria-hidden="true" />
+                    Connect Stripe
+                  </Button>
+                ) : undefined
+              }
+            />
+          </>
+        )}
+      </Card>
 
       <Card>
         <div className="tb-cardhead">
@@ -337,6 +498,50 @@ export function FinanceWorkspace({
           }}
           onCancel={() => setInvoiceOpen(false)}
         />
+      </Modal>
+
+      <Modal open={stripeOpen} onClose={() => setStripeOpen(false)} title="Connect Stripe">
+        <form onSubmit={connectStripe}>
+          <p className="tb-auth__help">
+            Paste your club&apos;s Stripe secret key. It is verified with Stripe, then encrypted
+            before it is stored — it is never shown again and never leaves the server.
+          </p>
+          {stripeError && <Alert tone="danger" title="Stripe">{stripeError}</Alert>}
+          <TextInput
+            label="Secret key"
+            id="stripe-secret"
+            placeholder="sk_live_… or sk_test_…"
+            value={stripeSecret}
+            onChange={(e) => setStripeSecret(e.target.value)}
+            required
+            autoComplete="off"
+          />
+          <TextInput
+            label="Publishable key (optional)"
+            id="stripe-publishable"
+            placeholder="pk_live_… or pk_test_…"
+            value={stripePublishable}
+            onChange={(e) => setStripePublishable(e.target.value)}
+            autoComplete="off"
+          />
+          <TextInput
+            label="Webhook signing secret (optional)"
+            id="stripe-webhook"
+            placeholder="whsec_…"
+            value={stripeWebhook}
+            onChange={(e) => setStripeWebhook(e.target.value)}
+            autoComplete="off"
+            hint="Add this to receive new payments automatically instead of syncing."
+          />
+          <div className="tb-member-form__actions">
+            <Button type="button" variant="secondary" onClick={() => setStripeOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={stripeBusy} disabled={stripeSecret.trim().length < 10}>
+              Connect
+            </Button>
+          </div>
+        </form>
       </Modal>
 
       <Modal open={paymentOpen} onClose={() => setPaymentOpen(false)} title="Record a payment">

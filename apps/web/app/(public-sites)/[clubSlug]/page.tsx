@@ -8,6 +8,7 @@ import {
   teams,
   type ContentBlock,
 } from "@teambaze/database";
+import { EnquiryForm } from "./EnquiryForm";
 import "./public-site.css";
 
 /**
@@ -35,10 +36,18 @@ function formatWhen(value: Date | null): string {
   });
 }
 
+const FONT_STACKS: Record<string, string> = {
+  system: "system-ui, -apple-system, 'Segoe UI', sans-serif",
+  sans: "'Helvetica Neue', Arial, sans-serif",
+  serif: "Georgia, 'Times New Roman', serif",
+  mono: "'SFMono-Regular', Consolas, monospace",
+};
+
 export default async function PublicClubSite({ params }: PageProps) {
   const db = getDb();
   const site = await getPublicSite(db, params.clubSlug);
   if (!site) notFound();
+  const publishedSite = site;
 
   const [club] = await db
     .select({
@@ -79,10 +88,105 @@ export default async function PublicClubSite({ params }: PageProps) {
 
   function renderBlock(block: ContentBlock, index: number) {
     switch (block.kind) {
+      case "hero":
+        return (
+          <section
+            key={index}
+            className="tb-public__hero"
+            style={
+              block.url
+                ? { backgroundImage: `linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.45)), url("${block.url}")` }
+                : undefined
+            }
+          >
+            <h2>{block.text}</h2>
+            {block.ctaLabel && block.ctaUrl && (
+              <a className="tb-public__button" href={block.ctaUrl}>
+                {block.ctaLabel}
+              </a>
+            )}
+          </section>
+        );
       case "heading":
-        return <h2 key={index}>{block.text}</h2>;
+        return block.level === 3 ? (
+          <h3 key={index}>{block.text}</h3>
+        ) : (
+          <h2 key={index}>{block.text}</h2>
+        );
       case "paragraph":
         return <p key={index}>{block.text}</p>;
+      case "image":
+        return block.url ? (
+          <figure key={index} className="tb-public__figure">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={block.url} alt={block.alt ?? ""} />
+            {block.caption && <figcaption>{block.caption}</figcaption>}
+          </figure>
+        ) : null;
+      case "gallery":
+        return (
+          <div key={index} className="tb-public__gallery">
+            {(block.items ?? []).map((item, i) =>
+              item.url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={i} src={item.url} alt={item.alt ?? ""} />
+              ) : null,
+            )}
+          </div>
+        );
+      case "cta":
+        return (
+          <div key={index} className="tb-public__cta">
+            <p>{block.text}</p>
+            {block.ctaLabel && block.ctaUrl && (
+              <a className="tb-public__button" href={block.ctaUrl}>
+                {block.ctaLabel}
+              </a>
+            )}
+          </div>
+        );
+      case "stats":
+        return (
+          <div key={index} className="tb-public__stats">
+            {(block.items ?? []).map((item, i) => (
+              <div key={i}>
+                <strong>{item.value}</strong>
+                <span>{item.label}</span>
+              </div>
+            ))}
+          </div>
+        );
+      case "sponsors":
+        return (
+          <div key={index} className="tb-public__sponsors">
+            {(block.items ?? []).map((item, i) =>
+              item.url ? (
+                <a key={i} href={item.url} target="_blank" rel="noreferrer">
+                  {item.alt ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.url} alt={item.alt} />
+                  ) : (
+                    item.label
+                  )}
+                </a>
+              ) : (
+                <span key={i}>{item.label}</span>
+              ),
+            )}
+          </div>
+        );
+      case "social":
+        return (
+          <div key={index} className="tb-public__social">
+            {(block.items ?? []).map((item, i) =>
+              item.url ? (
+                <a key={i} href={item.url} target="_blank" rel="noreferrer">
+                  {item.label ?? item.url}
+                </a>
+              ) : null,
+            )}
+          </div>
+        );
       case "contact":
         return (
           <ul key={index} className="tb-public__contact">
@@ -129,27 +233,62 @@ export default async function PublicClubSite({ params }: PageProps) {
             ))}
           </ul>
         );
+      case "enquiry":
+        return <EnquiryForm key={index} clubSlug={publishedSite.clubSlug} heading={block.text} />;
+      case "video":
+        return block.url ? (
+          <p key={index} className="tb-public__video">
+            <a href={block.url} target="_blank" rel="noreferrer">
+              Watch the video
+            </a>
+          </p>
+        ) : null;
+      case "divider":
+        return <hr key={index} className="tb-public__divider" />;
       default:
         return null;
     }
   }
 
+  const theme = site.theme;
+  const accent = theme.primaryColour ?? site.primaryColour ?? "#0b3d2e";
+  const secondary = theme.secondaryColour ?? site.secondaryColour ?? "#f2c14e";
+  const width =
+    theme.layoutWidth === "narrow" ? "640px" : theme.layoutWidth === "wide" ? "1100px" : "860px";
+  const navPages = site.pages.filter((page) => page.showInNav);
+
   return (
     <main
       className="tb-public"
-      style={site.primaryColour ? { ["--tb-public-accent" as string]: site.primaryColour } : undefined}
+      style={{
+        ["--tb-public-accent" as string]: accent,
+        ["--tb-public-secondary" as string]: secondary,
+        ["--tb-public-width" as string]: width,
+        ["--tb-public-font" as string]: FONT_STACKS[theme.fontFamily ?? "system"] ?? FONT_STACKS.system,
+      }}
     >
       <header className="tb-public__header">
-        {site.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={site.logoUrl} alt={`${site.clubName} logo`} className="tb-public__logo" />
-        ) : null}
-        <h1>{site.clubName}</h1>
+        <div className="tb-public__brand">
+          {site.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={site.logoUrl} alt={`${site.clubName} logo`} className="tb-public__logo" />
+          ) : null}
+          <h1>{site.clubName}</h1>
+        </div>
+        {navPages.length > 1 && (
+          <nav className="tb-public__nav" aria-label="Site pages">
+            {navPages.map((page) => (
+              <a key={page.slug} href={`#${page.slug}`}>
+                {page.title}
+              </a>
+            ))}
+          </nav>
+        )}
       </header>
 
       {site.pages.map((page) => (
-        <section key={page.slug} className="tb-public__section">
-          <h2 className="tb-public__page-title">{page.title}</h2>
+        <section key={page.slug} id={page.slug} className="tb-public__section">
+          {!page.isHome && <h2 className="tb-public__page-title">{page.title}</h2>}
           {page.blocks.length === 0 ? (
             <p>This page has no content yet.</p>
           ) : (
@@ -160,7 +299,8 @@ export default async function PublicClubSite({ params }: PageProps) {
 
       <footer className="tb-public__footer">
         <p>
-          {site.clubName} · Powered by TeamBaze
+          {site.clubName}
+          {theme.showPoweredBy === false ? "" : " · Powered by TeamBaze"}
         </p>
       </footer>
     </main>

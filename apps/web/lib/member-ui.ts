@@ -20,6 +20,20 @@ export type MemberType = (typeof MEMBER_TYPES)[number];
 /** Mirrors packages/database's PROTECTED_CLUB_ROLES; backend remains final. */
 export const PROTECTED_ROLES: readonly string[] = ["club_owner"];
 
+/**
+ * Roles that carry authority over other members. A junior (under-18) member
+ * can never hold one — mirrors STAFF_ROLES in @teambaze/database, kept here
+ * so the client can disable the option without importing server code.
+ */
+export const STAFF_ROLE_KEYS: readonly string[] = [
+  "club_owner",
+  "club_admin",
+  "webmaster",
+  "finance_officer",
+  "coach",
+  "team_manager",
+];
+
 export type BadgeTone = "mint" | "periwinkle" | "warning" | "danger" | "slate";
 
 export function statusTone(status: string): BadgeTone {

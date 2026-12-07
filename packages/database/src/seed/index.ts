@@ -1,7 +1,8 @@
-import { createHash, randomBytes, randomUUID, scryptSync } from "node:crypto";
+import { createHash, randomBytes, scryptSync } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { getDb, closeDb } from "../client.js";
 import * as s from "../schema/index.js";
+import { seedCatalog } from "./catalog.js";
 
 /**
  * Demo sign-in password. Seeded users previously had no password_hash and no
@@ -81,67 +82,6 @@ const TEST_PAYMENT_KEY = "seed-test-TEST-0001";
 const TEST_LEDGER_KEY = "seed-ledger-TEST-0001";
 const TEST_CATEGORY_KEY = "membership_dues";
 
-const PERMISSIONS: Array<[string, string]> = [
-  ["club.view", "View club dashboard"],
-  ["club.manage", "Manage club settings"],
-  ["members.view", "View members"],
-  ["members.create", "Invite/create members"],
-  ["members.approve", "Approve membership applications"],
-  ["members.suspend", "Suspend members"],
-  ["teams.view", "View teams"],
-  ["teams.manage", "Manage teams and squads"],
-  ["fixtures.view", "View fixtures"],
-  ["fixtures.manage", "Create/reschedule fixtures"],
-  ["training.manage", "Manage training sessions"],
-  ["attendance.manage", "Mark attendance"],
-  ["finance.view", "View financial records"],
-  ["finance.manage", "Manage invoices, payments, refunds"],
-  ["website.view", "View website config"],
-  ["website.manage", "Edit website content"],
-  ["website.publish", "Publish website"],
-  ["reports.view", "View reports"],
-  ["invitations.manage", "Send and revoke invitations"],
-  ["roles.manage", "Assign roles and overrides"],
-];
-
-const ROLE_GRANTS: Record<string, string[]> = {
-  platform_admin: ["*"],
-  club_owner: ["*"],
-  club_admin: [
-    "club.view", "club.manage", "members.view", "members.create",
-    "members.approve", "members.suspend", "teams.view", "teams.manage",
-    "fixtures.view", "fixtures.manage", "training.manage",
-    "attendance.manage", "finance.view", "finance.manage",
-    "website.view", "website.manage", "website.publish",
-    "reports.view", "invitations.manage", "roles.manage",
-  ],
-  webmaster: ["club.view", "website.view", "website.manage", "website.publish"],
-  finance_officer: ["club.view", "finance.view", "finance.manage", "reports.view", "members.view"],
-  coach: [
-    "club.view", "members.view", "teams.view", "fixtures.view",
-    "fixtures.manage", "training.manage", "attendance.manage",
-  ],
-  team_manager: ["club.view", "members.view", "teams.view", "fixtures.view", "attendance.manage"],
-  player: ["club.view", "teams.view", "fixtures.view"],
-  parent: ["club.view", "teams.view", "fixtures.view"],
-  fan: ["club.view", "teams.view", "fixtures.view"],
-  general_member: ["club.view", "teams.view", "fixtures.view"],
-};
-
-const ROLES: Array<[string, string, string, string]> = [
-  ["platform_admin", "Platform Admin", "platform", "TeamBaze staff, global access"],
-  ["club_owner", "Club Owner", "club", "Owns the club tenant"],
-  ["club_admin", "Club Admin", "club", "Full club administration"],
-  ["webmaster", "Webmaster", "club", "Website builder management"],
-  ["finance_officer", "Finance Officer", "club", "Invoices, payments, reports"],
-  ["coach", "Coach", "club", "Teams, training, attendance"],
-  ["team_manager", "Team Manager", "club", "Squad administration"],
-  ["player", "Player", "club", "Plays in teams"],
-  ["parent", "Parent/Guardian", "club", "Linked child access only"],
-  ["fan", "Fan/Supporter", "club", "Public content only"],
-  ["general_member", "General Member", "club", "Standard membership"],
-];
-
 function sha256(input: string): string {
   return createHash("sha256").update(input).digest("hex");
 }
@@ -157,50 +97,10 @@ async function main(): Promise<void> {
   const db = getDb();
   console.log("Seeding development data (clearly marked TEST/DEMO)...");
 
-  // Sports (upsert by slug)
-  for (const [name, slug] of [
-    ["Cricket", "cricket"],
-    ["Football", "football"],
-    ["Basketball", "basketball"],
-    ["Rugby", "rugby"],
-  ]) {
-    await db
-      .insert(s.sports)
-      .values({ name, slug, description: `${name} (seed)` })
-      .onConflictDoNothing({ target: s.sports.slug });
-  }
-
-  // Permissions + roles + grants
-  const permIdByKey = new Map<string, string>();
-  for (const [key, description] of PERMISSIONS) {
-    const id = randomUUID();
-    await db.insert(s.permissions).values({ id, key, description }).onConflictDoNothing({ target: s.permissions.key });
-    permIdByKey.set(key, id);
-  }
+  // Reference catalogue (sports, permissions, roles, grants)
+  await seedCatalog(db);
   const roleIdByKey = new Map<string, string>();
-  for (const [key, name, scope, description] of ROLES) {
-    const id = randomUUID();
-    await db
-      .insert(s.roles)
-      .values({ id, key, name, scope: scope as "platform" | "club", description })
-      .onConflictDoNothing({ target: s.roles.key });
-    roleIdByKey.set(key, id);
-  }
-  // Resolve real ids (upsert-safe on re-runs)
-  const allPerms = await db.select().from(s.permissions);
-  for (const p of allPerms) permIdByKey.set(p.key, p.id);
-  const allRoles = await db.select().from(s.roles);
-  for (const r of allRoles) roleIdByKey.set(r.key, r.id);
-  for (const [roleKey, grants] of Object.entries(ROLE_GRANTS)) {
-    const roleId = roleIdByKey.get(roleKey);
-    if (!roleId) continue;
-    const keys = grants.includes("*") ? [...permIdByKey.keys()] : grants;
-    for (const k of keys) {
-      const pid = permIdByKey.get(k);
-      if (!pid) continue;
-      await db.insert(s.rolePermissions).values({ roleId, permissionId: pid }).onConflictDoNothing();
-    }
-  }
+  for (const r of await db.select().from(s.roles)) roleIdByKey.set(r.key, r.id);
 
   // Demo users
   const demoUsers = [

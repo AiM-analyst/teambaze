@@ -286,3 +286,4 @@ export type SecurityEvent =
 
 export * from "./oauth.js";
 export * from "./mfa.js";
+export * from "./secrets.js";

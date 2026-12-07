@@ -6,6 +6,7 @@ import { memberApi, type Member, type RolesResponse } from "../../lib/member-api
 import {
   MEMBER_TYPES,
   PROTECTED_ROLES,
+  STAFF_ROLE_KEYS,
   errorMessage,
   formatDateOrDash,
   memberName,
@@ -321,21 +322,32 @@ export function RolesDialog({
 
   return (
     <Modal open={open} onClose={onClose} title={`Roles — ${member ? memberName(member) : ""}`}>
-      <p className="tb-auth__help">Club roles only. Platform roles and Club Owner are not assignable here.</p>
+      <p className="tb-auth__help">
+        A member can hold several roles at once — a coach can also play, a player can also be a
+        parent. Platform roles and Club Owner are not assignable here.
+      </p>
+      {member?.junior && (
+        <Alert tone="warning" title="Junior member">
+          This member is under 18, so staff roles (coach, manager, admin, finance, webmaster) cannot
+          be assigned. Participant roles remain available.
+        </Alert>
+      )}
       {error && <Alert tone="danger" title="Roles unavailable">{error}</Alert>}
       <div className="tb-role-list">
         {roles.map((role) => {
           const protectedRole = PROTECTED_ROLES.includes(role.key);
+          const juniorBlocked = Boolean(member?.junior) && STAFF_ROLE_KEYS.includes(role.key);
           return (
             <label className="tb-role-option" key={role.key}>
               <input
                 type="checkbox"
                 checked={selected.has(role.key)}
-                disabled={protectedRole || role.scope !== "club"}
+                disabled={protectedRole || role.scope !== "club" || juniorBlocked}
                 onChange={() => toggle(role.key)}
               />
               <span>{roleLabel(role.key)}</span>
               {protectedRole && <span className="tb-auth__help">Protected</span>}
+              {juniorBlocked && <span className="tb-auth__help">Adults only</span>}
             </label>
           );
         })}

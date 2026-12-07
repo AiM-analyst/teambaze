@@ -3,12 +3,14 @@ import {
   clubMemberships,
   clubs,
   membershipRoles,
+  playerProfiles,
   roles,
   users,
   type ClubMembership,
 } from "./schema/index.js";
 import type { Db } from "./client.js";
 import { writeAuditLog, type AuditDb } from "./audit.js";
+import { checkRoleCompatibility, isJunior, type RoleConflict } from "./role-rules.js";
 
 /**
  * Membership write operations — the data layer behind
@@ -74,7 +76,8 @@ export type RolesWriteResult =
   | { ok: false; code: "not_found" }
   | { ok: false; code: "self_edit" }
   | { ok: false; code: "invalid_role"; roles: string[] }
-  | { ok: false; code: "protected_role"; roles: string[] };
+  | { ok: false; code: "protected_role"; roles: string[] }
+  | { ok: false; code: "role_conflict"; conflicts: RoleConflict[] };
 
 /* ------------------------------------------------------------------ */
 /* Membership numbers                                                  */
@@ -340,7 +343,7 @@ export async function setMembershipRoles(
 ): Promise<RolesWriteResult> {
   return db.transaction(async (tx) => {
     const [membership] = await tx
-      .select({ id: clubMemberships.id })
+      .select({ id: clubMemberships.id, userId: clubMemberships.userId })
       .from(clubMemberships)
       .where(
         and(
@@ -387,7 +390,32 @@ export async function setMembershipRoles(
       .innerJoin(roles, eq(roles.id, membershipRoles.roleId))
       .where(eq(membershipRoles.membershipId, membership.id));
 
-    if (opts.grant.length > 0) {
+    // Safeguarding: a junior member may hold participant roles but never a
+    // staff role. Checked against the RESULTING set, so a grant that would
+    // create the conflict is refused before anything is written.
+    const [profile] = await tx
+      .select({ dateOfBirth: playerProfiles.dateOfBirth })
+      .from(playerProfiles)
+      .where(
+        and(
+          eq(playerProfiles.clubId, opts.clubId),
+          eq(playerProfiles.userId, membership.userId),
+        ),
+      )
+      .limit(1);
+    const junior = isJunior(profile?.dateOfBirth ? new Date(profile.dateOfBirth) : null);
+    const resultingRoles = [
+      ...new Set([
+        ...before.map((r) => r.key).filter((key) => !opts.revoke.includes(key)),
+        ...opts.grant,
+      ]),
+    ];
+    const compatibility = checkRoleCompatibility({ roles: resultingRoles, junior });
+    if (!compatibility.ok) {
+      return { ok: false, code: "role_conflict", conflicts: compatibility.conflicts } as const;
+    }
+
+ if (opts.grant.length > 0) {
       await tx
         .insert(membershipRoles)
         .values(
@@ -455,6 +483,8 @@ export interface MemberRecord {
     email: string;
   };
   roles: string[];
+  /** True when the member is under 18 (from their player profile). */
+  junior: boolean;
 }
 
 /**
@@ -496,10 +526,22 @@ export async function getMemberRecord(
     .innerJoin(roles, eq(roles.id, membershipRoles.roleId))
     .where(eq(membershipRoles.membershipId, membershipId));
 
+  const [profile] = await db
+    .select({ dateOfBirth: playerProfiles.dateOfBirth })
+    .from(playerProfiles)
+    .where(
+      and(
+        eq(playerProfiles.clubId, clubId),
+        eq(playerProfiles.userId, row.user.id),
+      ),
+    )
+    .limit(1);
+
   return {
     membership: row.membership,
     user: row.user,
     roles: roleRows.map((r) => r.key),
+    junior: isJunior(profile?.dateOfBirth ? new Date(profile.dateOfBirth) : null),
   };
 }
 

@@ -257,6 +257,7 @@ describe("serialiseMember", () => {
         emailMasked: "j•••@apex.example.org",
       },
       roles: ["coach", "player"],
+    junior: false,
     });
   });
 

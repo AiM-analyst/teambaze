@@ -108,6 +108,15 @@ export async function PATCH(req: Request, { params }: RouteParams): Promise<Resp
             },
             { status: 400 },
           );
+        case "role_conflict":
+          return Response.json(
+            {
+              error: "role_conflict",
+              message: result.conflicts[0]?.message ?? "Those roles cannot be combined.",
+              conflicts: result.conflicts,
+            },
+            { status: 400 },
+          );
       }
     }
 

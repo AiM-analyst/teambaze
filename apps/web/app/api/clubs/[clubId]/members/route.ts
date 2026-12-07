@@ -19,7 +19,9 @@ import {
   findUserByEmail,
   getDb,
   getMemberRecord,
+  isJunior,
   membershipRoles,
+  playerProfiles,
   roles,
   users,
 } from "@teambaze/database";
@@ -136,6 +138,25 @@ export async function GET(req: Request, { params }: RouteParams): Promise<Respon
       rolesByMembership.set(row.membershipId, list);
     }
 
+    // Junior flag for this page in one query — drives the role picker's
+    // safeguarding rules without an N+1.
+    const userIds = rows.map((row) => row.user.id);
+    const profileRows = userIds.length
+      ? await db
+          .select({ userId: playerProfiles.userId, dateOfBirth: playerProfiles.dateOfBirth })
+          .from(playerProfiles)
+          .where(
+            and(eq(playerProfiles.clubId, clubId), inArray(playerProfiles.userId, userIds)),
+          )
+      : [];
+    const juniorByUser = new Map<string, boolean>();
+    for (const profile of profileRows) {
+      juniorByUser.set(
+        profile.userId,
+        isJunior(profile.dateOfBirth ? new Date(profile.dateOfBirth) : null),
+      );
+    }
+
     const canSeeEmail = canSeeMemberEmail(access.permissions);
     const members = rows.map((row) =>
       serialiseMember(
@@ -143,6 +164,7 @@ export async function GET(req: Request, { params }: RouteParams): Promise<Respon
           membership: row.membership as MemberRowInput["membership"],
           user: row.user,
           roles: rolesByMembership.get(row.membership.id) ?? [],
+          junior: juniorByUser.get(row.user.id) ?? false,
         },
         canSeeEmail,
       ),

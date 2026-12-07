@@ -9,11 +9,25 @@ import { Check, Circle } from "lucide-react";
 /* Registration form: live policy (State 03), duplicate state (State 02),
  * posts to /api/auth/signup. Public types only — staff/admin by invitation. */
 const TYPES = [
-  { value: "general", label: "General member" },
+  { value: "club_admin", label: "Club admin — I run a club" },
+  { value: "coach", label: "Coach (may need a club code)" },
   { value: "player", label: "Player (may need a club code)" },
   { value: "parent", label: "Parent / Guardian (may need a club code)" },
   { value: "fan", label: "Fan / Supporter" },
+  { value: "general", label: "General member" },
 ];
+
+/** What choosing each type actually does — no role is granted by signup. */
+const TYPE_HINTS: Record<string, string> = {
+  club_admin:
+    "You will set up your club next and become its owner. Staff roles for other people come from invitations you send.",
+  coach:
+    "Coaching access is granted by a club admin. If your club gave you a code, enter it below.",
+  player: "Your club approves your membership before you appear in a squad.",
+  parent: "Link to your child once a club admin approves both memberships.",
+  fan: "Follow club news and fixtures. No club administration access.",
+  general: "Standard membership. A club admin can add roles later.",
+};
 
 export function SignUpForm({
   googleEnabled = false,
@@ -155,8 +169,8 @@ export function SignUpForm({
             ))}
           </select>
           <p className="tb-field__hint" id="signup-type-hint">
-            Coaches, staff and admins join by club invitation — never by public signup.
-          </p>
+ {TYPE_HINTS[type] ?? TYPE_HINTS.general}
+ </p>
         </div>
         <TextInput
           label="Club registration code (optional)"

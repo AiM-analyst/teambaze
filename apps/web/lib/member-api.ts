@@ -24,6 +24,8 @@ export interface Member {
   type: MemberType | string;
   status: MemberStatus;
   roles: string[];
+  /** Under 18 — staff roles are not assignable. */
+  junior: boolean;
   joinedAt: string | null;
   approvedAt: string | null;
   createdAt: string;

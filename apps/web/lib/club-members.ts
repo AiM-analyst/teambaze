@@ -200,6 +200,8 @@ export interface MemberSummary {
   createdAt: string;
   user: MemberUser;
   roles: string[];
+  /** Under 18 — staff roles are not assignable. */
+  junior: boolean;
 }
 
 export interface MemberRowInput {
@@ -221,6 +223,8 @@ export interface MemberRowInput {
     email: string;
   };
   roles: string[];
+  /** Optional: list queries do not load player profiles, so it defaults to false. */
+  junior?: boolean;
 }
 
 /** Whether this caller may see member email addresses. */
@@ -247,5 +251,6 @@ export function serialiseMember(row: MemberRowInput, canSeeEmail: boolean): Memb
       emailMasked: maskEmail(row.user.email),
     },
     roles: [...row.roles].sort(),
+    junior: row.junior ?? false,
   };
 }

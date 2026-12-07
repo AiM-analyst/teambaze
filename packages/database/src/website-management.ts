@@ -9,6 +9,7 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import {
   clubWebsites,
+  websiteEnquiries,
   websitePageVersions,
   websitePages,
   websitePublications,
@@ -28,14 +29,26 @@ export interface WebsitePageSummary {
   slug: string;
   title: string;
   published: boolean;
+  isHome: boolean;
+  showInNav: boolean;
   sortOrder: number;
   blocks: ContentBlock[];
+}
+
+export interface WebsiteTheme {
+  primaryColour?: string;
+  secondaryColour?: string;
+  accentColour?: string;
+  fontFamily?: string;
+  layoutWidth?: "narrow" | "standard" | "wide";
+  showPoweredBy?: boolean;
 }
 
 export interface WebsiteState {
   websiteId: string;
   subdomain: string | null;
   publicationStatus: WebsitePublicationValue;
+  theme: WebsiteTheme;
   pages: WebsitePageSummary[];
 }
 
@@ -108,14 +121,42 @@ async function latestBlocks(
   return map;
 }
 
+/** Coerce stored theme JSON into the shape the renderer understands. */
+export function normaliseTheme(input: unknown): WebsiteTheme {
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const colour = (value: unknown): string | undefined => {
+    if (typeof value !== "string") return undefined;
+    const trimmed = value.trim();
+    return /^#[0-9a-fA-F]{3,8}$/.test(trimmed) ? trimmed : undefined;
+  };
+  const font = typeof raw.fontFamily === "string" ? raw.fontFamily.trim().slice(0, 80) : undefined;
+  const width = raw.layoutWidth;
+  return {
+    primaryColour: colour(raw.primaryColour),
+    secondaryColour: colour(raw.secondaryColour),
+    accentColour: colour(raw.accentColour),
+    fontFamily: font || undefined,
+    layoutWidth:
+      width === "narrow" || width === "standard" || width === "wide" ? width : undefined,
+    showPoweredBy: raw.showPoweredBy === false ? false : true,
+  };
+}
+
 export async function getWebsiteState(db: Db, clubId: string): Promise<WebsiteState> {
   const site = await getOrCreateClubWebsite(db, clubId);
+  const [siteRow] = await db
+    .select({ themeConfig: clubWebsites.themeConfig })
+    .from(clubWebsites)
+    .where(eq(clubWebsites.id, site.id))
+    .limit(1);
   const pages = await db
     .select({
       id: websitePages.id,
       slug: websitePages.slug,
       title: websitePages.title,
       published: websitePages.published,
+      isHome: websitePages.isHome,
+      showInNav: websitePages.showInNav,
       sortOrder: websitePages.sortOrder,
     })
     .from(websitePages)
@@ -127,6 +168,7 @@ export async function getWebsiteState(db: Db, clubId: string): Promise<WebsiteSt
     websiteId: site.id,
     subdomain: site.subdomain,
     publicationStatus: site.publicationStatus,
+    theme: normaliseTheme(siteRow?.themeConfig),
     pages: pages.map((page) => ({ ...page, blocks: blocks.get(page.id) ?? [] })),
   };
 }
@@ -155,6 +197,10 @@ export async function createWebsitePage(
       .select({ max: sql<number>`coalesce(max(${websitePages.sortOrder}), 0)` })
       .from(websitePages)
       .where(eq(websitePages.websiteId, site.id));
+    const [existingCount] = await tx
+      .select({ total: sql<number>`count(*)::int` })
+      .from(websitePages)
+      .where(eq(websitePages.websiteId, site.id));
     const [page] = await tx
       .insert(websitePages)
       .values({
@@ -162,6 +208,9 @@ export async function createWebsitePage(
         slug,
         title: opts.title,
         published: false,
+        // The first page a club creates becomes the site's home page.
+        isHome: Number(existingCount?.total ?? 0) === 0,
+        showInNav: true,
         sortOrder: Number(maxOrder?.max ?? 0) + 1,
         updatedAt: new Date(),
       })
@@ -286,6 +335,215 @@ export async function setWebsitePagePublished(
   });
 }
 
+export type PageSettingsResult =
+  | { ok: true; pageId: string }
+  | { ok: false; code: "not_found" | "duplicate_slug" | "invalid_slug" };
+
+/**
+ * Update page settings: title, address, home flag, nav visibility, order.
+ * Setting `isHome` clears the flag on every other page in the same website
+ * inside one transaction, so the partial unique index can never be violated.
+ */
+export async function updateWebsitePageSettings(
+  db: Db,
+  opts: {
+    clubId: string;
+    pageId: string;
+    actorUserId: string;
+    title?: string;
+    slug?: string;
+    isHome?: boolean;
+    showInNav?: boolean;
+    sortOrder?: number;
+  },
+): Promise<PageSettingsResult> {
+  const site = await getOrCreateClubWebsite(db, opts.clubId);
+  const [page] = await db
+    .select({ id: websitePages.id, slug: websitePages.slug, title: websitePages.title })
+    .from(websitePages)
+    .where(and(eq(websitePages.id, opts.pageId), eq(websitePages.websiteId, site.id)))
+    .limit(1);
+  if (!page) return { ok: false, code: "not_found" };
+
+  let slug: string | undefined;
+  if (opts.slug !== undefined || opts.title !== undefined) {
+    const candidate = slugifyPage(opts.slug ?? opts.title ?? page.title);
+    if (candidate.length < 2) return { ok: false, code: "invalid_slug" };
+    if (candidate !== page.slug) {
+      const [clash] = await db
+        .select({ id: websitePages.id })
+        .from(websitePages)
+        .where(and(eq(websitePages.websiteId, site.id), eq(websitePages.slug, candidate)))
+        .limit(1);
+      if (clash) return { ok: false, code: "duplicate_slug" };
+    }
+    slug = candidate;
+  }
+
+  return db.transaction(async (tx) => {
+    if (opts.isHome === true) {
+      await tx
+        .update(websitePages)
+        .set({ isHome: false, updatedAt: new Date() })
+        .where(eq(websitePages.websiteId, site.id));
+    }
+    const values: Record<string, unknown> = { updatedAt: new Date() };
+    if (opts.title !== undefined) values.title = opts.title.slice(0, 200);
+    if (slug !== undefined) values.slug = slug;
+    if (opts.isHome !== undefined) values.isHome = opts.isHome;
+    if (opts.showInNav !== undefined) values.showInNav = opts.showInNav;
+    if (opts.sortOrder !== undefined) values.sortOrder = Math.max(0, Math.round(opts.sortOrder));
+    await tx.update(websitePages).set(values).where(eq(websitePages.id, opts.pageId));
+    await writeAuditLog(tx, {
+      actorUserId: opts.actorUserId,
+      clubId: opts.clubId,
+      action: "website.page_settings_updated",
+      resourceType: "website_page",
+      resourceId: opts.pageId,
+      newValues: values as Record<string, unknown>,
+    });
+    return { ok: true, pageId: opts.pageId } as const;
+  });
+}
+
+/** Delete a page and its versions. The last page cannot be removed. */
+export async function deleteWebsitePage(
+  db: Db,
+  opts: { clubId: string; pageId: string; actorUserId: string },
+): Promise<{ ok: true } | { ok: false; code: "not_found" | "last_page" }> {
+  const site = await getOrCreateClubWebsite(db, opts.clubId);
+  const pages = await db
+    .select({ id: websitePages.id, isHome: websitePages.isHome })
+    .from(websitePages)
+    .where(eq(websitePages.websiteId, site.id));
+  const target = pages.find((page) => page.id === opts.pageId);
+  if (!target) return { ok: false, code: "not_found" };
+  if (pages.length <= 1) return { ok: false, code: "last_page" };
+
+  return db.transaction(async (tx) => {
+    await tx.delete(websitePages).where(eq(websitePages.id, opts.pageId));
+    // Promote another page to home so the site always has a root.
+    if (target.isHome) {
+      const [next] = await tx
+        .select({ id: websitePages.id })
+        .from(websitePages)
+        .where(eq(websitePages.websiteId, site.id))
+        .orderBy(asc(websitePages.sortOrder))
+        .limit(1);
+      if (next) {
+        await tx
+          .update(websitePages)
+          .set({ isHome: true, updatedAt: new Date() })
+          .where(eq(websitePages.id, next.id));
+      }
+    }
+    await writeAuditLog(tx, {
+      actorUserId: opts.actorUserId,
+      clubId: opts.clubId,
+      action: "website.page_deleted",
+      resourceType: "website_page",
+      resourceId: opts.pageId,
+    });
+    return { ok: true } as const;
+  });
+}
+
+/** Copy a page (draft blocks included) under a new address. */
+export async function duplicateWebsitePage(
+  db: Db,
+  opts: { clubId: string; pageId: string; actorUserId: string },
+): Promise<WebsiteWriteResult> {
+  const site = await getOrCreateClubWebsite(db, opts.clubId);
+  const [page] = await db
+    .select({ id: websitePages.id, slug: websitePages.slug, title: websitePages.title })
+    .from(websitePages)
+    .where(and(eq(websitePages.id, opts.pageId), eq(websitePages.websiteId, site.id)))
+    .limit(1);
+  if (!page) return { ok: false, code: "not_found" };
+
+  const [draft] = await db
+    .select({ blocks: websitePageVersions.blocks })
+    .from(websitePageVersions)
+    .where(
+      and(
+        eq(websitePageVersions.pageId, opts.pageId),
+        eq(websitePageVersions.isPublishedSnapshot, false),
+      ),
+    )
+    .orderBy(desc(websitePageVersions.versionNumber))
+    .limit(1);
+
+  // Find a free address: "<slug>-copy", "<slug>-copy-2", …
+  let candidate = slugifyPage(`${page.slug}-copy`);
+  for (let attempt = 2; attempt < 50; attempt += 1) {
+    const [clash] = await db
+      .select({ id: websitePages.id })
+      .from(websitePages)
+      .where(and(eq(websitePages.websiteId, site.id), eq(websitePages.slug, candidate)))
+      .limit(1);
+    if (!clash) break;
+    candidate = slugifyPage(`${page.slug}-copy-${attempt}`);
+  }
+
+  return db.transaction(async (tx) => {
+    const [maxOrder] = await tx
+      .select({ max: sql<number>`coalesce(max(${websitePages.sortOrder}), 0)` })
+      .from(websitePages)
+      .where(eq(websitePages.websiteId, site.id));
+    const [created] = await tx
+      .insert(websitePages)
+      .values({
+        websiteId: site.id,
+        slug: candidate,
+        title: `${page.title} (copy)`.slice(0, 200),
+        published: false,
+        isHome: false,
+        showInNav: true,
+        sortOrder: Number(maxOrder?.max ?? 0) + 1,
+        updatedAt: new Date(),
+      })
+      .returning({ id: websitePages.id });
+    await tx.insert(websitePageVersions).values({
+      pageId: created.id,
+      versionNumber: 1,
+      blocks: (draft?.blocks ?? []) as Record<string, unknown>[],
+      isPublishedSnapshot: false,
+      createdBy: opts.actorUserId,
+    });
+    await writeAuditLog(tx, {
+      actorUserId: opts.actorUserId,
+      clubId: opts.clubId,
+      action: "website.page_duplicated",
+      resourceType: "website_page",
+      resourceId: created.id,
+      newValues: { from: opts.pageId, slug: candidate },
+    });
+    return { ok: true, pageId: created.id } as const;
+  });
+}
+
+/** Persist the site theme (colours, font, width). */
+export async function saveWebsiteTheme(
+  db: Db,
+  opts: { clubId: string; actorUserId: string; theme: unknown },
+): Promise<{ ok: true; theme: WebsiteTheme }> {
+  const site = await getOrCreateClubWebsite(db, opts.clubId);
+  const theme = normaliseTheme(opts.theme);
+  await db
+    .update(clubWebsites)
+    .set({ themeConfig: theme as unknown as Record<string, unknown>, updatedAt: new Date() })
+    .where(eq(clubWebsites.id, site.id));
+  await writeAuditLog(db, {
+    actorUserId: opts.actorUserId,
+    clubId: opts.clubId,
+    action: "website.theme_updated",
+    resourceType: "club_website",
+    resourceId: site.id,
+    newValues: theme as unknown as Record<string, unknown>,
+  });
+  return { ok: true, theme };
+}
+
 /** Publish the whole site: every page must be published, then a snapshot is taken. */
 export async function publishClubWebsite(
   db: Db,
@@ -301,6 +559,34 @@ export async function publishClubWebsite(
   if (drafts.length > 0) return { ok: false, code: "unpublished_pages", pages: drafts };
 
   return db.transaction(async (tx) => {
+    // Re-snapshot every page from its current draft, so "Republish" actually
+    // publishes the latest content instead of leaving a stale snapshot live.
+    for (const page of pages) {
+      const [draft] = await tx
+        .select({ blocks: websitePageVersions.blocks })
+        .from(websitePageVersions)
+        .where(
+          and(
+            eq(websitePageVersions.pageId, page.id),
+            eq(websitePageVersions.isPublishedSnapshot, false),
+          ),
+        )
+        .orderBy(desc(websitePageVersions.versionNumber))
+        .limit(1);
+      const [latest] = await tx
+        .select({ versionNumber: websitePageVersions.versionNumber })
+        .from(websitePageVersions)
+        .where(eq(websitePageVersions.pageId, page.id))
+        .orderBy(desc(websitePageVersions.versionNumber))
+        .limit(1);
+      await tx.insert(websitePageVersions).values({
+        pageId: page.id,
+        versionNumber: Number(latest?.versionNumber ?? 0) + 1,
+        blocks: (draft?.blocks ?? []) as Record<string, unknown>[],
+        isPublishedSnapshot: true,
+        createdBy: opts.actorUserId,
+      });
+    }
     await tx
       .update(clubWebsites)
       .set({ publicationStatus: "published", updatedAt: new Date() })
@@ -326,6 +612,8 @@ export interface PublicPage {
   slug: string;
   title: string;
   blocks: ContentBlock[];
+  isHome: boolean;
+  showInNav: boolean;
 }
 
 export interface PublicSite {
@@ -333,7 +621,11 @@ export interface PublicSite {
   clubSlug: string;
   logoUrl: string | null;
   primaryColour: string | null;
+  secondaryColour: string | null;
+  theme: WebsiteTheme;
   pages: PublicPage[];
+  /** Slug of the page served at the site root. */
+  homeSlug: string | null;
 }
 
 /**
@@ -347,7 +639,7 @@ export async function getPublicSite(
 ): Promise<PublicSite | null> {
   const rows = await db.execute(sql`
     SELECT c.name AS club_name, c.slug AS club_slug, c.logo_url, c.primary_colour,
-           w.id AS website_id, w.publication_status
+           c.secondary_colour, w.id AS website_id, w.publication_status, w.theme_config
     FROM clubs c
     JOIN club_websites w ON w.club_id = c.id
     WHERE lower(c.slug) = ${clubSlug.trim().toLowerCase()}
@@ -359,12 +651,20 @@ export async function getPublicSite(
     club_slug: string;
     logo_url: string | null;
     primary_colour: string | null;
+    secondary_colour: string | null;
     website_id: string;
+    theme_config: unknown;
   }>)[0];
   if (!site) return null;
 
   const pages = await db
-    .select({ id: websitePages.id, slug: websitePages.slug, title: websitePages.title })
+    .select({
+      id: websitePages.id,
+      slug: websitePages.slug,
+      title: websitePages.title,
+      isHome: websitePages.isHome,
+      showInNav: websitePages.showInNav,
+    })
     .from(websitePages)
     .where(and(eq(websitePages.websiteId, site.website_id), eq(websitePages.published, true)))
     .orderBy(asc(websitePages.sortOrder), asc(websitePages.title));
@@ -390,15 +690,107 @@ export async function getPublicSite(
     }
   }
 
+  const home = pages.find((page) => page.isHome) ?? pages[0] ?? null;
   return {
     clubName: site.club_name,
     clubSlug: site.club_slug,
     logoUrl: site.logo_url,
     primaryColour: site.primary_colour,
+    secondaryColour: site.secondary_colour,
+    theme: normaliseTheme(site.theme_config),
+    homeSlug: home?.slug ?? null,
     pages: pages.map((page) => ({
       slug: page.slug,
       title: page.title,
       blocks: snapshots.get(page.id) ?? [],
+      isHome: page.isHome,
+      showInNav: page.showInNav,
     })),
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Public enquiries                                                    */
+/* ------------------------------------------------------------------ */
+
+export interface EnquirySummary {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  handledAt: Date | null;
+  createdAt: Date;
+}
+
+/**
+ * Record a message from a public contact form.
+ *
+ * The club is resolved from the PUBLISHED site slug, so a draft site cannot
+ * receive messages and a caller cannot post into an arbitrary club.
+ */
+export async function createWebsiteEnquiry(
+  db: Db,
+  opts: { clubSlug: string; name: string; email: string; message: string },
+): Promise<{ ok: true; enquiryId: string } | { ok: false; code: "not_found" }> {
+  const rows = await db.execute(sql`
+    SELECT c.id AS club_id, w.id AS website_id
+    FROM clubs c
+    JOIN club_websites w ON w.club_id = c.id
+    WHERE lower(c.slug) = ${opts.clubSlug.trim().toLowerCase()}
+      AND w.publication_status = 'published'
+    LIMIT 1
+  `);
+  const site = (rows as unknown as Array<{ club_id: string; website_id: string }>)[0];
+  if (!site) return { ok: false, code: "not_found" };
+
+  const [created] = await db
+    .insert(websiteEnquiries)
+    .values({
+      clubId: site.club_id,
+      websiteId: site.website_id,
+      name: opts.name.slice(0, 200),
+      email: opts.email.slice(0, 255),
+      message: opts.message.slice(0, 4000),
+    })
+    .returning({ id: websiteEnquiries.id });
+  return { ok: true, enquiryId: created.id };
+}
+
+export async function listWebsiteEnquiries(db: Db, clubId: string): Promise<EnquirySummary[]> {
+  const rows = await db
+    .select({
+      id: websiteEnquiries.id,
+      name: websiteEnquiries.name,
+      email: websiteEnquiries.email,
+      message: websiteEnquiries.message,
+      handledAt: websiteEnquiries.handledAt,
+      createdAt: websiteEnquiries.createdAt,
+    })
+    .from(websiteEnquiries)
+    .where(eq(websiteEnquiries.clubId, clubId))
+    .orderBy(desc(websiteEnquiries.createdAt))
+    .limit(200);
+  return rows;
+}
+
+export async function markEnquiryHandled(
+  db: Db,
+  opts: { clubId: string; enquiryId: string; actorUserId: string; handled: boolean },
+): Promise<{ ok: true } | { ok: false; code: "not_found" }> {
+  const updated = await db
+    .update(websiteEnquiries)
+    .set({ handledAt: opts.handled ? new Date() : null })
+    .where(
+      and(eq(websiteEnquiries.id, opts.enquiryId), eq(websiteEnquiries.clubId, opts.clubId)),
+    )
+    .returning({ id: websiteEnquiries.id });
+  if (updated.length === 0) return { ok: false, code: "not_found" };
+  await writeAuditLog(db, {
+    actorUserId: opts.actorUserId,
+    clubId: opts.clubId,
+    action: opts.handled ? "website.enquiry_handled" : "website.enquiry_reopened",
+    resourceType: "website_enquiry",
+    resourceId: opts.enquiryId,
+  });
+  return { ok: true };
 }

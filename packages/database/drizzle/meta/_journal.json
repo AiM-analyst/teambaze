@@ -36,6 +36,27 @@
       "when": 1796120200000,
       "tag": "0004_restore_active_membership_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796120300000,
+      "tag": "0005_stripe_and_website_builder",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796120400000,
+      "tag": "0006_website_enquiries",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796120500000,
+      "tag": "0007_backfill_home_page",
+      "breakpoints": true
     }
   ]
 }

@@ -35,7 +35,15 @@ import { verifyEmailTemplate } from "@teambaze/notifications";
 
 export const dynamic = "force-dynamic";
 
-const PUBLIC_TYPES = ["player", "parent", "fan", "general"] as const;
+/**
+ * Account types a person may choose at registration.
+ *
+ * `club_admin` and `coach` are intents, not grants: choosing them creates a
+ * normal account and routes the person to club setup or to accept an
+ * invitation. No role is ever attached by public signup — roles come from
+ * club membership, which an existing admin approves.
+ */
+const PUBLIC_TYPES = ["player", "parent", "fan", "general", "club_admin", "coach"] as const;
 type PublicType = (typeof PUBLIC_TYPES)[number];
 
 interface SignupBody {
@@ -65,12 +73,10 @@ export async function POST(req: Request): Promise<Response> {
     ? (body.type as PublicType)
     : "general";
   if (body.type && !PUBLIC_TYPES.includes(body.type as PublicType)) {
-    // Privileged roles (coach, admin, …) are never granted via signup.
     return Response.json(
       {
         error: "invalid_type",
-        message:
-          "Staff and admin roles come from club invitations, not public registration.",
+        message: "Choose one of the listed account types.",
       },
       { status: 400 },
     );

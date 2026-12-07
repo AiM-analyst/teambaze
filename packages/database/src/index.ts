@@ -52,6 +52,18 @@ export type {
   RolesWriteResult,
   MemberRecord,
 } from "./member-management.js";
+export {
+  STAFF_ROLES,
+  PARTICIPANT_ROLES,
+  ADULT_AGE,
+  isStaffRole,
+  isParticipantRole,
+  ageInYears,
+  isJunior,
+  checkRoleCompatibility,
+  assignableRolesFor,
+} from "./role-rules.js";
+export type { RoleConflict, CompatibilityResult } from "./role-rules.js";
 export { writeAuditLog } from "./audit.js";
 export {
   TEAM_STATUS_VALUES,
@@ -95,8 +107,16 @@ export {
   createWebsitePage,
   saveWebsitePageDraft,
   setWebsitePagePublished,
+  updateWebsitePageSettings,
+  deleteWebsitePage,
+  duplicateWebsitePage,
+  saveWebsiteTheme,
+  normaliseTheme,
   publishClubWebsite,
   getPublicSite,
+  createWebsiteEnquiry,
+  listWebsiteEnquiries,
+  markEnquiryHandled,
 } from "./website-management.js";
 export type {
   WebsitePublicationValue,
@@ -104,9 +124,12 @@ export type {
   ContentBlock,
   WebsitePageSummary,
   WebsiteState,
+  WebsiteTheme,
   WebsiteWriteResult,
+  PageSettingsResult,
   PublicPage,
   PublicSite,
+  EnquirySummary,
 } from "./website-management.js";
 export {
   MANUAL_PAYMENT_METHODS,
@@ -125,6 +148,20 @@ export type {
   InvoiceWriteResult,
   PaymentWriteResult,
 } from "./finance-management.js";
+export {
+  getPaymentProvider,
+  getSealedProviderSecret,
+  savePaymentProvider,
+  disconnectPaymentProvider,
+  markProviderSynced,
+  importStripeCharges,
+} from "./payment-providers.js";
+export type {
+  PaymentProviderSummary,
+  SaveProviderInput,
+  ImportableCharge,
+  ImportResult,
+} from "./payment-providers.js";
 export {
   GUARDIAN_STATUS_VALUES,
   listGuardianLinks,

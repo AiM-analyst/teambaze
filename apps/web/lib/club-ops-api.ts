@@ -138,9 +138,33 @@ export const fixtureApi = {
 
 /* ------------------------------- website ------------------------------ */
 
+export interface BlockItem {
+  label?: string;
+  value?: string;
+  url?: string;
+  alt?: string;
+}
+
 export interface ContentBlock {
   kind: string;
   text?: string;
+  level?: 2 | 3;
+  url?: string;
+  alt?: string;
+  caption?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  align?: "left" | "center" | "right";
+  items?: BlockItem[];
+}
+
+export interface WebsiteTheme {
+  primaryColour?: string;
+  secondaryColour?: string;
+  accentColour?: string;
+  fontFamily?: string;
+  layoutWidth?: "narrow" | "standard" | "wide";
+  showPoweredBy?: boolean;
 }
 
 export interface WebsitePage {
@@ -148,6 +172,8 @@ export interface WebsitePage {
   slug: string;
   title: string;
   published: boolean;
+  isHome: boolean;
+  showInNav: boolean;
   sortOrder: number;
   blocks: ContentBlock[];
 }
@@ -156,6 +182,7 @@ export interface WebsiteState {
   websiteId: string;
   subdomain: string | null;
   publicationStatus: string;
+  theme: WebsiteTheme;
   pages: WebsitePage[];
 }
 
@@ -180,6 +207,39 @@ export const websiteApi = {
     apiFetch<{ ok: true }>(base(clubId, `/website/pages/${encodeURIComponent(pageId)}`), {
       method: "PATCH",
       body: JSON.stringify(input),
+    }),
+
+  updatePage: (
+    clubId: string,
+    pageId: string,
+    input: {
+      title?: string;
+      slug?: string;
+      isHome?: boolean;
+      showInNav?: boolean;
+      sortOrder?: number;
+    },
+  ) =>
+    apiFetch<{ ok: true }>(base(clubId, `/website/pages/${encodeURIComponent(pageId)}`), {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+
+  deletePage: (clubId: string, pageId: string) =>
+    apiFetch<{ ok: true }>(base(clubId, `/website/pages/${encodeURIComponent(pageId)}`), {
+      method: "DELETE",
+    }),
+
+  duplicatePage: (clubId: string, pageId: string) =>
+    apiFetch<{ ok: true; pageId: string }>(
+      base(clubId, `/website/pages/${encodeURIComponent(pageId)}/duplicate`),
+      { method: "POST" },
+    ),
+
+  saveTheme: (clubId: string, theme: WebsiteTheme) =>
+    apiFetch<{ ok: true; theme: WebsiteTheme }>(base(clubId, "/website/theme"), {
+      method: "PUT",
+      body: JSON.stringify(theme),
     }),
 
   setPublished: (clubId: string, pageId: string, published: boolean) =>
@@ -222,6 +282,54 @@ export interface BillableMember {
   name: string;
   email: string;
 }
+
+export interface StripeConnection {
+  provider: string;
+  status: string;
+  publishableKey: string | null;
+  providerAccountId: string | null;
+  providerAccountName: string | null;
+  livemode: boolean;
+  hasWebhookSecret: boolean;
+  lastVerifiedAt: string | null;
+  lastSyncedAt: string | null;
+  lastSyncError: string | null;
+}
+
+export interface StripeSyncResult {
+  scanned: number;
+  imported: number;
+  skipped: number;
+  linkedToInvoice: number;
+  totalMinor: number;
+  currency: string;
+  sinceDays: number;
+}
+
+export const stripeApi = {
+  get: (clubId: string) =>
+    apiFetch<{ ok: true; connection: StripeConnection | null }>(
+      base(clubId, "/finance/stripe"),
+    ),
+
+  connect: (
+    clubId: string,
+    input: { secretKey: string; publishableKey?: string; webhookSecret?: string },
+  ) =>
+    apiFetch<{ ok: true; connection: StripeConnection; keyHint: string }>(
+      base(clubId, "/finance/stripe"),
+      { method: "PUT", body: JSON.stringify(input) },
+    ),
+
+  disconnect: (clubId: string) =>
+    apiFetch<{ ok: true }>(base(clubId, "/finance/stripe"), { method: "DELETE" }),
+
+  sync: (clubId: string, sinceDays: number) =>
+    apiFetch<{ ok: true } & StripeSyncResult>(base(clubId, "/finance/stripe/sync"), {
+      method: "POST",
+      body: JSON.stringify({ sinceDays }),
+    }),
+};
 
 export const financeApi = {
   invoices: (clubId: string) =>

@@ -61,6 +61,10 @@ export const websitePages = pgTable(
     slug: varchar("slug", { length: 120 }).notNull(),
     title: varchar("title", { length: 200 }).notNull(),
     published: boolean("published").notNull().default(false),
+    /** The page served at the site root. At most one per website. */
+    isHome: boolean("is_home").notNull().default(false),
+    /** Whether the page appears in the generated site navigation. */
+    showInNav: boolean("show_in_nav").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
     seoMetadata: jsonb("seo_metadata").$type<Record<string, unknown>>().default({}),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -149,3 +153,34 @@ export const websitePublications = pgTable(
 );
 
 export type ClubWebsite = typeof clubWebsites.$inferSelect;
+
+/**
+ * Messages sent through a public site's contact form.
+ *
+ * Stored per club so an admin can read them in the dashboard. No email is
+ * required to receive one — the same "works without a provider" rule the
+ * rest of the app follows.
+ */
+export const websiteEnquiries = pgTable(
+  "website_enquiries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clubId: uuid("club_id")
+      .notNull()
+      .references(() => clubs.id, { onDelete: "cascade" }),
+    websiteId: uuid("website_id")
+      .notNull()
+      .references(() => clubWebsites.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 200 }).notNull(),
+    email: varchar("email", { length: 255 }).notNull(),
+    message: text("message").notNull(),
+    handledAt: timestamp("handled_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("website_enquiries_club_idx").on(t.clubId),
+    index("website_enquiries_created_idx").on(t.createdAt),
+  ],
+);
+
+export type WebsiteEnquiry = typeof websiteEnquiries.$inferSelect;
