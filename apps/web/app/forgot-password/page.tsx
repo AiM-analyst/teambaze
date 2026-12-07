@@ -1,5 +1,6 @@
 import { AuthShell, AuthStage } from "../../components/auth/AuthShell";
 import { ForgotForm } from "../../components/auth/ForgotForm";
+import { Check } from "lucide-react";
 
 /* Password recovery request — generic dispatched state, no enumeration. */
 export default function ForgotPasswordPage() {
@@ -22,7 +23,7 @@ export default function ForgotPasswordPage() {
       }
     >
       <p className="tb-auth__switch">
-        <a href="/sign-in">← Back to Sign In</a>
+        <a href="/sign-in">Back to Sign In</a>
       </p>
       <div>
         <h1>Forgot your password?</h1>
@@ -33,8 +34,8 @@ export default function ForgotPasswordPage() {
       </div>
       <ForgotForm />
       <div className="tb-auth__trust">
-        <span>✓ Single-use reset links</span>
-        <span>✓ No account enumeration</span>
+        <span><Check size={16} aria-hidden="true" /> Single-use reset links</span>
+        <span><Check size={16} aria-hidden="true" /> No account enumeration</span>
       </div>
       <p className="tb-auth__help">
         Organisation uses SSO? Sign in with your enterprise credentials instead. ·{" "}

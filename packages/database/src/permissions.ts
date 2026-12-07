@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, notInArray } from "drizzle-orm";
 import {
   membershipRoles,
   permissionOverrides,
@@ -9,6 +9,7 @@ import {
 } from "./schema/index.js";
 import type { Db } from "./client.js";
 import { requireActiveMembership } from "./tenant.js";
+import { PROTECTED_CLUB_ROLES } from "./member-management.js";
 
 /**
  * Permission resolution — the authorization counterpart to authentication.
@@ -135,4 +136,23 @@ export async function grantRole(
     .insert(membershipRoles)
     .values({ membershipId, roleId: role.id, grantedBy })
     .onConflictDoNothing();
+}
+
+/**
+ * Roles that may be offered in the club admin's role picker. Platform-scoped
+ * roles are never assignable, and the protected owner role is excluded here
+ * so the UI cannot present a choice the write endpoint would refuse.
+ * The write endpoint remains authoritative — this is catalogue data only.
+ */
+/** Platform role keys are never club-assignable, even if a row is mis-scoped. */
+const NON_ASSIGNABLE_ROLE_KEYS = [...PROTECTED_CLUB_ROLES, "platform_admin"];
+
+export async function listAssignableClubRoles(
+  db: Db,
+): Promise<Array<{ key: string; name: string; scope: string }>> {
+  return db
+    .select({ key: roles.key, name: roles.name, scope: roles.scope })
+    .from(roles)
+    .where(and(eq(roles.scope, "club"), notInArray(roles.key, NON_ASSIGNABLE_ROLE_KEYS)))
+    .orderBy(roles.key);
 }

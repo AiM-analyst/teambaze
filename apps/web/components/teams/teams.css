@@ -1,0 +1,104 @@
+/* Teams & squads workspace — Stitch squad card grid. */
+
+.tb-team-grid {
+  display: grid;
+  gap: var(--d-space-md, 1rem);
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+}
+
+.tb-team-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-space-md, 1rem);
+  padding: var(--d-space-md, 1rem);
+  border-radius: var(--d-radius-xl, 0.75rem);
+  background-color: var(--d-surface, #f8f9ff);
+  box-shadow: var(--d-shadow-sm, 0 1px 2px rgb(0 0 0 / 0.05));
+  transition: box-shadow 140ms ease;
+}
+.tb-team-card:hover {
+  box-shadow: var(--d-shadow-md, 0 4px 6px -1px rgb(0 0 0 / 0.07));
+}
+
+.tb-team-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--d-space-sm, 0.5rem);
+}
+.tb-team-card__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--d-radius-lg, 0.5rem);
+  background-color: var(--d-primary-container, #151b2a);
+  color: var(--d-secondary-fixed, #5cfcd3);
+  font-family: var(--d-font-heading, "Space Grotesk", sans-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.tb-team-card__title {
+  min-width: 0;
+  flex: 1;
+}
+.tb-team-card__title h3 {
+  font-family: var(--d-font-body, "Inter", sans-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--d-on-surface, #0b1c30);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-team-card__title p {
+  font-size: 0.75rem;
+  color: var(--d-on-surface-variant, #45474c);
+  margin: 0;
+}
+
+.tb-team-card__stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--d-space-sm, 0.5rem);
+  margin: 0;
+}
+.tb-team-card__stats > div {
+  padding: var(--d-space-sm, 0.5rem);
+  border-radius: var(--d-radius-lg, 0.5rem);
+  background-color: var(--d-surface-lowest, #fff);
+}
+.tb-team-card__stats dt {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--d-on-surface-variant, #45474c);
+}
+.tb-team-card__stats dd {
+  margin: 0;
+  font-family: var(--d-font-heading, "Space Grotesk", sans-serif);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--d-on-surface, #0b1c30);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-team-row__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--tb-space-2, 8px);
+}
+
+.tb-team-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--tb-space-2, 8px);
+  margin-top: var(--tb-space-3, 12px);
+}
+
+.tb-team-modal__actions button {
+  min-width: 120px;
+}

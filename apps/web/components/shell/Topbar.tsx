@@ -1,54 +1,134 @@
 "use client";
 
-import { SearchInput, DropdownMenu } from "@teambaze/ui";
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { DropdownMenu, SearchInput } from "@teambaze/ui";
+import { ChevronRight, Menu } from "lucide-react";
 
-export interface TopbarProps {
-title: string;
-onMenuClick?: () => void;
-showMenuButton?: boolean;
+export interface TopbarClub {
+  id: string;
+  name: string;
 }
 
-export function Topbar({ title, onMenuClick, showMenuButton = false }: TopbarProps) {
-return (
-<header className="tb-topbar">
-{showMenuButton && (
-<button
-type="button"
-className="tb-topbar__menu"
-onClick={onMenuClick}
-aria-label="Open navigation"
->
-☰
-</button>
-)}
-<div className="tb-topbar__crumbs">
-<span className="tb-topbar__crumb">Dashboard</span>
-<span className="tb-topbar__sep" aria-hidden="true">
-/
-</span>
-<h1 className="tb-topbar__title">{title}</h1>
-</div>
-<div className="tb-topbar__search">
-<SearchInput label="Search fixtures, athletes" placeholder="Search fixtures, athletes..." />
-</div>
-<div className="tb-topbar__actions">
-<span className="tb-topbar__date">This Week: Nov 17 – Nov 23, 2025</span>
-<a className="tb-topbar__ai" href="/ask-ai">
-✦ Ask AI
-</a>
-<a className="tb-topbar__bell tb-topbar__bell--link" href="/reports" aria-label="Notifications, 9 unread (demo — opens reports)">
-<span aria-hidden="true">🔔</span>
-<span className="tb-topbar__dot" aria-hidden="true" />
-</a>
-<DropdownMenu
-triggerLabel="Alex Morgan"
-items={[
-{ id: "profile", label: "Profile settings", href: "/settings" },
-{ id: "club", label: "Club settings", href: "/settings" },
-{ id: "signout", label: "Sign out", href: "/" },
-]}
-/>
-</div>
-</header>
-);
+export interface TopbarProps {
+  title: string;
+  userName: string;
+  userEmail: string;
+  clubName: string;
+  activeClubId: string | null;
+  clubs: TopbarClub[];
+  onMenuClick?: () => void;
+  showMenuButton?: boolean;
+}
+
+/**
+ * The Figma topbar frame, with the demo date/bell/name removed and real
+ * account + club controls in their place.
+ *
+ * Switching clubs posts to the server, which re-validates membership and
+ * permissions before writing the preference cookie. `router.refresh()` then
+ * re-renders the layout and every page with the new tenant.
+ */
+export function Topbar({
+  title,
+  userName,
+  userEmail,
+  clubName,
+  activeClubId,
+  clubs,
+  onMenuClick,
+  showMenuButton = false,
+}: TopbarProps) {
+  const router = useRouter();
+  const [switching, setSwitching] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+
+  async function switchClub(clubId: string) {
+    if (switching) return;
+    setSwitching(clubId);
+    setError(null);
+    try {
+      const res = await fetch("/api/clubs/switch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clubId }),
+      });
+      if (!res.ok) {
+        setError("That club could not be selected. Reload and try again.");
+        return;
+      }
+      router.refresh();
+    } catch {
+      setError("That club could not be selected. Check your connection and try again.");
+    } finally {
+      setSwitching(null);
+    }
+  }
+
+  async function signOut() {
+    await fetch("/api/auth/signout", { method: "POST" }).catch(() => undefined);
+    window.location.assign("/sign-in");
+  }
+
+  const clubItems = clubs.map((c) => ({
+    id: `club-${c.id}`,
+    label: c.id === activeClubId ? `✓ ${c.name}` : c.name,
+    onSelect: () => void switchClub(c.id),
+  }));
+
+  return (
+    <header className="tb-topbar">
+      {showMenuButton && (
+        <button
+          type="button"
+          className="tb-topbar__menu"
+          onClick={onMenuClick}
+          aria-label="Open navigation"
+        >
+          <Menu size={20} aria-hidden="true" />
+        </button>
+      )}
+      <div className="tb-topbar__lead">
+        <div className="tb-topbar__crumbs">
+          <span className="tb-topbar__crumb">Dashboard</span>
+          <span className="tb-topbar__sep" aria-hidden="true">
+            <ChevronRight size={20} />
+          </span>
+          <h1 className="tb-topbar__title">{title}</h1>
+        </div>
+        <span className="tb-topbar__context">
+          <span className="tb-topbar__context-dot" aria-hidden="true" />
+          {clubName}
+        </span>
+      </div>
+      <div className="tb-topbar__search">
+        <SearchInput label="Search fixtures, athletes" placeholder="Search fixtures, athletes..." />
+      </div>
+      <div className="tb-topbar__actions">
+        {error && (
+          <span className="tb-topbar__error" role="alert">
+            {error}
+          </span>
+        )}
+        <DropdownMenu
+          triggerLabel={clubName}
+          items={
+            clubItems.length > 0
+              ? clubItems
+              : [{ id: "no-club", label: "No active club", onSelect: () => undefined }]
+          }
+          align="right"
+        />
+        <DropdownMenu
+          triggerLabel={userName}
+          items={[
+            { id: "account", label: userEmail, onSelect: () => undefined },
+            { id: "profile", label: "Profile settings", href: "/settings" },
+            { id: "signout", label: "Sign out", destructive: true, onSelect: () => void signOut() },
+          ]}
+          align="right"
+        />
+      </div>
+    </header>
+  );
 }

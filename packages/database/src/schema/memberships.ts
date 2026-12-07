@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   index,
   pgTable,
@@ -45,6 +46,7 @@ export const clubMemberships = pgTable(
     index("club_memberships_user_id_idx").on(t.userId),
     index("club_memberships_status_idx").on(t.membershipStatus),
     uniqueIndex("club_memberships_number_unique").on(t.clubId, t.membershipNumber),
+    uniqueIndex("club_memberships_active_unique").on(t.clubId, t.userId).where(sql`${t.membershipStatus} = 'active'`),
   ],
 );
 

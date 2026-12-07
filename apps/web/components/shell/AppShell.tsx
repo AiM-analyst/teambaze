@@ -2,34 +2,69 @@
 
 import * as React from "react";
 import { Drawer } from "@teambaze/ui";
-import { NAV_BY_ROLE, type ShellRole } from "./nav-config";
+import type { NavGroup } from "./nav-config";
 import { Sidebar } from "./Sidebar";
-import { Topbar } from "./Topbar";
+import { Topbar, type TopbarClub } from "./Topbar";
 
+/**
+ * Same Figma shell frame as before (sidebar + topbar + content + mobile
+ * drawer). All display values arrive from the server-resolved workspace;
+ * the navigation array is already filtered by the user's permissions.
+ */
 export interface AppShellProps {
-  role?: ShellRole;
+  groups: Array<NavGroup>;
   title: string;
   activeId?: string;
+  club: { id: string; name: string; logoUrl: string | null };
+  clubs: TopbarClub[];
+  user: { name: string; email: string; initials: string };
+  roleLabel: string;
   children: React.ReactNode;
 }
 
-export function AppShell({ role = "club-admin", title, activeId, children }: AppShellProps) {
+export function AppShell({
+  groups,
+  title,
+  activeId,
+  club,
+  clubs,
+  user,
+  roleLabel,
+  children,
+}: AppShellProps) {
   const [navOpen, setNavOpen] = React.useState(false);
-  const groups = NAV_BY_ROLE[role];
+
+  const sidebar = (
+    <Sidebar
+      groups={groups}
+      clubName={club.name}
+      clubLogo={club.logoUrl}
+      clubMeta={clubs.length > 1 ? `${clubs.length} clubs • Active` : "Active club"}
+      userName={user.name}
+      userRole={roleLabel}
+      userInitials={user.initials}
+      activeId={activeId}
+    />
+  );
 
   return (
     <div className="tb-shell">
-      <div className="tb-shell__sidebar">
-        <Sidebar groups={groups} activeId={activeId} />
-      </div>
+      <div className="tb-shell__sidebar">{sidebar}</div>
       <div className="tb-shell__main">
-        <Topbar title={title} showMenuButton onMenuClick={() => setNavOpen(true)} />
+        <Topbar
+          title={title}
+          userName={user.name}
+          userEmail={user.email}
+          clubName={club.name}
+          activeClubId={club.id}
+          clubs={clubs}
+          showMenuButton
+          onMenuClick={() => setNavOpen(true)}
+        />
         <main className="tb-shell__content">{children}</main>
       </div>
       <Drawer open={navOpen} onClose={() => setNavOpen(false)} title="TeamBaze navigation" side="left">
-        <div onClick={() => setNavOpen(false)}>
-          <Sidebar groups={groups} activeId={activeId} />
-        </div>
+        <div onClick={() => setNavOpen(false)}>{sidebar}</div>
       </Drawer>
     </div>
   );

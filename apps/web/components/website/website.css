@@ -1,0 +1,42 @@
+/* Website builder — block editor layout. */
+
+.tb-website-head__actions {
+  display: flex;
+  gap: var(--tb-space-2, 8px);
+  align-items: center;
+}
+
+.tb-website-row__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--tb-space-2, 8px);
+}
+
+.tb-website-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-3, 12px);
+  margin: var(--tb-space-3, 12px) 0;
+}
+
+.tb-website-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-2, 8px);
+  padding: var(--tb-space-3, 12px);
+  border: 1px solid var(--tb-border, #e2e8f0);
+  border-radius: var(--tb-radius-md, 10px);
+  background: var(--tb-surface-muted, #f6f8fc);
+}
+
+.tb-website-block button {
+  align-self: flex-start;
+}
+
+.tb-website-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--tb-space-2, 8px);
+  margin-top: var(--tb-space-3, 12px);
+  flex-wrap: wrap;
+}

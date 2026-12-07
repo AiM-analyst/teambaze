@@ -19,6 +19,21 @@ export interface DispatchResult {
   error: string | null;
 }
 
+/**
+ * One loud line per process when email is unconfigured. Without it, the first
+ * signup silently produces no email and nobody notices until a user reports it.
+ */
+let warned = false;
+function warnIfUnconfigured(inProduction: boolean): void {
+  if (warned) return;
+  warned = true;
+  console.warn(
+    inProduction
+      ? "[email] RESEND_API_KEY / RESEND_FROM_EMAIL are not set. Transactional email is DISABLED — verification and reset emails will not be delivered."
+      : "[email] RESEND_API_KEY / RESEND_FROM_EMAIL are not set. Emails will be logged to the server console instead of sent (development only).",
+  );
+}
+
 function appUrl(): string {
   return (
     process.env.APP_URL ??
@@ -70,9 +85,14 @@ export async function dispatchEmail(opts: {
     });
   };
 
+  const inProduction = process.env.NODE_ENV === "production";
+
   if (!config) {
-    // No credentials: log to server console (dev) and record honestly.
-    devLogEmail({ ...opts.message, to: opts.to });
+    // No credentials. Development logs the message so local flows stay
+    // testable; production records the failure and logs one warning — it must
+    // never write a live OTP into server logs.
+    warnIfUnconfigured(inProduction);
+    if (!inProduction) devLogEmail({ ...opts.message, to: opts.to });
     if (notificationId) {
       await db
         .update(notifications)
@@ -80,9 +100,11 @@ export async function dispatchEmail(opts: {
         .where(eq(notifications.id, notificationId));
     }
     await log(
-      "queued",
+      "failed",
       null,
-      "RESEND_API_KEY not configured — email logged to server console only",
+      inProduction
+        ? "RESEND_API_KEY not configured — email delivery disabled"
+        : "RESEND_API_KEY not configured — email logged to server console only",
     );
     return { sent: false, providerId: null, error: "email_not_configured" };
   }

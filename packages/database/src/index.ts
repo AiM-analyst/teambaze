@@ -12,12 +12,24 @@ export {
 } from "./tenant.js";
 export type { TenantContext } from "./tenant.js";
 export {
+  getClubDashboardData,
+  getUserClubs,
+  getWorkspaceRoleNames,
+} from "./club-dashboard.js";
+export type {
+  ClubDashboardData,
+  ClubDashboardSummary,
+  RecentRegistration,
+  RecentActivity,
+} from "./club-dashboard.js";
+export {
   resolvePermissions,
   hasPermission,
   requirePermission,
   getMembershipRoles,
   isPlatformAdmin,
   grantRole,
+  listAssignableClubRoles,
 } from "./permissions.js";
 export {
   createMembership,
@@ -41,5 +53,104 @@ export type {
   MemberRecord,
 } from "./member-management.js";
 export { writeAuditLog } from "./audit.js";
+export {
+  TEAM_STATUS_VALUES,
+  TEAM_MEMBERSHIP_TYPES,
+  listClubTeams,
+  getTeamRoster,
+  listAssignableTeamMembers,
+  updateClubTeam,
+  assignTeamMember,
+  removeTeamMember,
+  listTeamsForUser,
+} from "./team-management.js";
+export type {
+  TeamStatusValue,
+  TeamMembershipTypeValue,
+  TeamSummary,
+  RosterEntry,
+  TeamWriteResult,
+  TeamPatch,
+  RosterWriteResult,
+} from "./team-management.js";
+export {
+  FIXTURE_STATUS_VALUES,
+  listClubFixtures,
+  createClubFixture,
+  updateClubFixture,
+} from "./fixture-management.js";
+export type {
+  FixtureStatusValue,
+  FixtureSummary,
+  FixtureInput,
+  FixtureWriteResult,
+} from "./fixture-management.js";
+export {
+  WEBSITE_PUBLICATION_VALUES,
+  BLOCK_KINDS,
+  normaliseBlocks,
+  slugifyPage,
+  getOrCreateClubWebsite,
+  getWebsiteState,
+  createWebsitePage,
+  saveWebsitePageDraft,
+  setWebsitePagePublished,
+  publishClubWebsite,
+  getPublicSite,
+} from "./website-management.js";
+export type {
+  WebsitePublicationValue,
+  BlockKind,
+  ContentBlock,
+  WebsitePageSummary,
+  WebsiteState,
+  WebsiteWriteResult,
+  PublicPage,
+  PublicSite,
+} from "./website-management.js";
+export {
+  MANUAL_PAYMENT_METHODS,
+  listClubInvoices,
+  listClubPayments,
+  createClubInvoice,
+  recordManualPayment,
+  listBillableMembers,
+} from "./finance-management.js";
+export type {
+  ManualPaymentMethod,
+  InvoiceSummary,
+  PaymentSummary,
+  InvoiceInput,
+  PaymentInput,
+  InvoiceWriteResult,
+  PaymentWriteResult,
+} from "./finance-management.js";
+export {
+  GUARDIAN_STATUS_VALUES,
+  listGuardianLinks,
+  linkGuardian,
+  revokeGuardianLink,
+  listChildrenForParent,
+} from "./guardian-management.js";
+export type {
+  GuardianStatusValue,
+  GuardianLink,
+  GuardianWriteResult,
+} from "./guardian-management.js";
+export {
+  ORGANISATION_TYPES,
+  createClubWithOwner,
+  isClubSlugTaken,
+  savePreClubDraft,
+  updateClubDraft,
+  getOnboardingState,
+  getOnboardingReview,
+  createClubTeam,
+  createClubInvitation,
+  acceptClubInvitation,
+  joinClubWithCode,
+  completeOnboarding,
+} from "./onboarding.js";
+export type { OrganisationType, OnboardingResult } from "./onboarding.js";
 export type { AuditEntry, Tx, AuditDb } from "./audit.js";
 export * from "./schema/index.js";

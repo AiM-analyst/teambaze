@@ -2,9 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import { AppShell } from "./AppShell";
+import type { NavGroup } from "./nav-config";
+import type { TopbarClub } from "./Topbar";
 
-/* Maps dashboard routes to Topbar titles + sidebar highlight.
- * Unknown routes fall back to a neutral title with nothing highlighted. */
 const ROUTES: Record<string, { title: string; activeId?: string }> = {
   "/overview": { title: "Overview", activeId: "overview" },
   "/members": { title: "Members", activeId: "members" },
@@ -19,11 +19,29 @@ const ROUTES: Record<string, { title: string; activeId?: string }> = {
   "/ask-ai": { title: "Ask TeamBaze AI" },
 };
 
-export function ShellHost({ children }: { children: React.ReactNode }) {
+export interface ShellHostProps {
+  groups: NavGroup[];
+  club: { id: string; name: string; logoUrl: string | null };
+  clubs: TopbarClub[];
+  user: { name: string; email: string; initials: string };
+  roleLabel: string;
+  children: React.ReactNode;
+}
+
+/** Client-only concern: which route is active. All security data is server-provided. */
+export function ShellHost({ groups, club, clubs, user, roleLabel, children }: ShellHostProps) {
   const pathname = usePathname();
   const route = ROUTES[pathname] ?? { title: "Club Admin" };
   return (
-    <AppShell role="club-admin" title={route.title} activeId={route.activeId}>
+    <AppShell
+      groups={groups}
+      club={club}
+      clubs={clubs}
+      user={user}
+      roleLabel={roleLabel}
+      title={route.title}
+      activeId={route.activeId}
+    >
       {children}
     </AppShell>
   );

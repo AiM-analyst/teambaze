@@ -1,6 +1,7 @@
 import {
   boolean,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -35,7 +36,12 @@ export const users = pgTable(
     profileImageUrl: text("profile_image_url"),
     accountStatus: accountStatusEnum("account_status").notNull().default("active"),
     mfaEnabled: boolean("mfa_enabled").notNull().default(false),
+    /** AES-256-GCM sealed TOTP secret — useless without MFA_SECRET_KEY. */
     mfaSecretEncrypted: text("mfa_secret_encrypted"),
+    /** Set only after a code proved the secret; drives the "enrolled" UI. */
+    mfaEnrolledAt: timestamp("mfa_enrolled_at", { withTimezone: true }),
+    /** Last accepted TOTP counter — rejects replays inside the 30s window. */
+    mfaLastUsedStep: integer("mfa_last_used_step"),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -76,12 +82,36 @@ export const externalIdentities = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     provider: varchar("provider", { length: 64 }).notNull(),
     providerSubject: varchar("provider_subject", { length: 255 }).notNull(),
+    /** Email the provider asserted at link time — audit trail only. */
+    providerEmail: varchar("provider_email", { length: 255 }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("external_identities_user_id_idx").on(t.userId),
-    index("external_identities_provider_idx").on(t.provider, t.providerSubject),
+    // One provider account maps to exactly one local user.
+    uniqueIndex("external_identities_provider_subject_unique").on(
+      t.provider,
+      t.providerSubject,
+    ),
   ],
+);
+
+/**
+ * MFA recovery codes: SHA-256 hashes, single-use, regenerated on re-enrolment
+ * and deleted on disable. The plaintext exists only in the enrollment response.
+ */
+export const mfaRecoveryCodes = pgTable(
+  "mfa_recovery_codes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull().unique(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("mfa_recovery_codes_user_id_idx").on(t.userId)],
 );
 
 /**

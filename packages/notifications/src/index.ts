@@ -21,10 +21,18 @@ export interface ResendConfig {
 
 export class ResendError extends Error {
   readonly providerMessage: string;
-  constructor(providerMessage: string) {
+  /** HTTP status from Resend, or null for a network-level failure. */
+  readonly status: number | null;
+  /** True for failures worth one immediate retry (network, 429, 5xx). */
+  readonly retryable: boolean;
+
+  constructor(providerMessage: string, status: number | null = null) {
     super(`Resend delivery failed: ${providerMessage}`);
     this.name = "ResendError";
     this.providerMessage = providerMessage;
+    this.status = status;
+    this.retryable =
+      status === null || status === 429 || (status >= 500 && status <= 599);
   }
 }
 
@@ -36,46 +44,73 @@ export async function sendEmail(
   config: ResendConfig,
   message: EmailMessage,
 ): Promise<{ id: string }> {
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${config.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: config.from,
-      to: [message.to],
-      subject: message.subject,
-      html: message.html,
-      text: message.text,
-    }),
-  });
-  let body: unknown = null;
+  const attempt = async (): Promise<{ id: string }> => {
+    let res: Response;
+    try {
+      res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${config.apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: config.from,
+          to: [message.to],
+          subject: message.subject,
+          html: message.html,
+          text: message.text,
+        }),
+      });
+    } catch (err) {
+      // Network-level failure: no status, retryable by definition.
+      const reason = err instanceof Error ? err.message : "network_error";
+      throw new ResendError(reason, null);
+    }
+    let body: unknown = null;
+    try {
+      body = await res.json();
+    } catch {
+      body = null;
+    }
+    if (!res.ok) {
+      const msg =
+        typeof body === "object" && body !== null && "message" in body
+          ? String((body as { message: unknown }).message)
+          : `HTTP ${res.status}`;
+      throw new ResendError(msg, res.status);
+    }
+    const id =
+      typeof body === "object" && body !== null && "id" in body
+        ? String((body as { id: unknown }).id)
+        : "";
+    return { id };
+  };
+
   try {
-    body = await res.json();
-  } catch {
-    body = null;
+    return await attempt();
+  } catch (err) {
+    // One immediate retry, only for transient failures (network / 429 / 5xx).
+    // Auth and validation failures are never retried — a bad key stays bad.
+    if (err instanceof ResendError && err.retryable) {
+      return await attempt();
+    }
+    throw err;
   }
-  if (!res.ok) {
-    const msg =
-      typeof body === "object" && body !== null && "message" in body
-        ? String((body as { message: unknown }).message)
-        : `HTTP ${res.status}`;
-    throw new ResendError(msg);
-  }
-  const id =
-    typeof body === "object" && body !== null && "id" in body
-      ? String((body as { id: unknown }).id)
-      : "";
-  return { id };
 }
 
-/** Dev/test fallback: prints the would-be email; never sends anything. */
+/**
+ * Dev/test fallback: records the would-be email without sending it.
+ *
+ * Never prints the recipient or body in production — a live OTP must not
+ * reach server logs. In development it prints only the metadata line.
+ */
 export function devLogEmail(message: EmailMessage): { id: string } {
   const id = `dev-${Date.now().toString(36)}`;
-  console.log(
-    `[notifications:dev] to=${message.to} subject=${message.subject} id=${id}`,
-  );
+  if (process.env.NODE_ENV !== "production") {
+    console.log(
+      `[notifications:dev] to=${message.to} subject=${message.subject} id=${id}`,
+    );
+  }
   return { id };
 }
 
@@ -237,5 +272,36 @@ export function invitationAcceptedTemplate(
     subject: `You joined ${p.clubName} on TeamBaze`,
     html,
     text: `Your invitation to ${p.clubName} was accepted (role: ${p.role}). Sign in to open your workspace.`,
+  };
+}
+
+export interface ClubInvitationParams {
+  clubName: string;
+  role: string;
+  inviteUrl: string;
+  inviterName: string | null;
+}
+
+/**
+ * Staff invitation email. The link is the only actionable content — it is
+ * also shown in the admin UI so the invitation still works when email
+ * delivery is not configured.
+ */
+export function clubInvitationTemplate(p: ClubInvitationParams): EmailMessage {
+  const from = p.inviterName ? `${p.inviterName} invited you` : "You have been invited";
+  const html = shell(
+    `Invitation to ${p.clubName}`,
+    `${from} to join ${p.clubName} on TeamBaze.`,
+    `<h1 style="margin:0 0 8px;font-size:22px;">Join ${p.clubName}</h1>
+<p>${from} to join <strong>${p.clubName}</strong> on TeamBaze as <strong>${p.role}</strong>.</p>
+<p style="margin:24px 0;"><a href="${p.inviteUrl}" style="background:#0B1220;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block;">Accept invitation</a></p>
+<p style="color:#64748B;font-size:13px;">Or paste this link into your browser:<br>${p.inviteUrl}</p>
+<p style="color:#64748B;font-size:13px;">Your membership stays pending until a club administrator approves it. This link expires in 14 days.</p>`,
+  );
+  return {
+    to: "",
+    subject: `${from} to ${p.clubName} on TeamBaze`,
+    html,
+    text: `${from} to join ${p.clubName} on TeamBaze as ${p.role}.\n\nAccept: ${p.inviteUrl}\n\nYour membership stays pending until a club administrator approves it. This link expires in 14 days.`,
   };
 }

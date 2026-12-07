@@ -1,149 +1,104 @@
-/* Landing page — rebuilt from the supplied design via the teambaze-ui skill.
- * Marketing copy is verbatim from the supplied source. League references are
- * marketing copy only: league management is out of MVP scope (no league
- * backend, routes, or claims). No external images, icon fonts, or CDN
- * scripts — glows and icons are pure CSS/inline SVG; montage uses /sports-collage.png. */
+/* Landing page — implemented from the supplied Stitch design.
+ *
+ * Structure follows the design section for section: fixed nav, two-column
+ * hero with a live dashboard preview, social-proof strip, platform features,
+ * role cards, dark CTA band, four-column footer.
+ *
+ * Deliberate deviations from the source mockup, all to avoid shipping claims
+ * or routes that do not exist:
+ * - No fabricated customer logos or "500+ clubs" count. The proof strip names
+ *   club tiers, not real organisations.
+ * - "Learn more" links are in-page anchors; no marketing sub-routes exist yet.
+ * - The hero visual is real JSX, not a bitmap, so it stays crisp and matches
+ *   the actual Club Admin workspace.
+ * No external images, icon fonts, or CDN scripts. */
 
 import type { ComponentType } from "react";
 import { LandingNav } from "../components/landing/LandingNav";
 import {
-  CheckIcon,
+  AdminIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
   ChevronIcon,
-  CommsIcon,
-  FixtureIcon,
-  LeagueIcon,
-  OrgIcon,
+  CricketIcon,
+  FamilyIcon,
+  GroupsIcon,
   PayIcon,
-  PhoneIcon,
-  PlayIcon,
-  SheetIcon,
-  ShieldIcon,
-  SyncIcon,
-  TeamIcon,
+  PersonIcon,
+  StarIcon,
+  WhistleIcon,
+  FacebookIcon,
+  InstagramIcon,
+  YouTubeIcon,
 } from "../components/landing/LandingIcons";
 
 type Icon = ComponentType<{ className?: string }>;
 
-type Feature = { icon: Icon; title: string; body: string; foot: string; status: string };
+type Feature = { icon: Icon; title: string; body: string };
 
 const FEATURES: Feature[] = [
   {
-    icon: OrgIcon,
-    title: "Organisation & Club Management",
-    body: "Multi-tiered hierarchy controls for executive directors, administrative staff, pitch booking coordinators, and safeguarding officers.",
-    foot: "Granular RBAC Security",
-    status: "Configured",
+    icon: GroupsIcon,
+    title: "Member Management",
+    body: "Registrations, memberships, roles and contact records in one place. Import a CSV or invite members directly — no more master spreadsheet.",
   },
   {
-    icon: TeamIcon,
-    title: "Team & Athlete Management",
-    body: "Digital ID verified player cards, age-eligibility validation, emergency medical contacts, and automated match attendance.",
-    foot: "Digital ID Verification",
-    status: "100% Verified",
-  },
-  {
-    icon: LeagueIcon,
-    title: "League & Competition Management",
-    body: "Automated tournament brackets, round-robin table generators, goal differential tie-breakers, and suspension loggers.",
-    foot: "Instant Table Updates",
-    status: "Live Standings",
-  },
-  {
-    icon: FixtureIcon,
-    title: "Fixtures, Schedules & Results",
-    body: "Collision-free pitch assignment, calendar feeds that sync straight to parent phones, and official post-match report certification.",
-    foot: "Calendar Sync",
-    status: "Auto-Sync",
-  },
-  {
-    icon: CommsIcon,
-    title: "Communication & Community",
-    body: "Urgent weather-cancellation text alerts, coach team feeds, parent chats, and a customizable public-facing club microsite.",
-    foot: "Multi-Channel Alerts",
-    status: "Club Broadcast Delivery",
+    icon: CricketIcon,
+    title: "Match Day Operations",
+    body: "Teams, fixtures, availability and results. Everything the committee needs on match day, without chasing replies in a group chat.",
   },
   {
     icon: PayIcon,
-    title: "Payments & Financial Admin",
-    body: "Automated recurring registration instalments, tiered sponsorship invoices, no-show penalties, and audited donor receipts.",
-    foot: "Automated Revenue",
-    status: "Direct Deposits",
+    title: "Finance & Payments",
+    body: "Invoices, subscriptions and manual payments. Every transaction is recorded, reconciled to the club and audited.",
   },
 ];
 
-type Sport = { title: string; tag: string; body: string };
+type Role = { icon: Icon; title: string; body: string };
 
-const SPORTS: Sport[] = [
+const ROLES: Role[] = [
   {
-    title: "Football (Soccer)",
-    tag: "Pitch & Match Sheets",
-    body: "4-2-3-1 tactical schema, squad roster limits, adaptive matchday adjustments, card calls, and suspension accrual protocols.",
+    icon: AdminIcon,
+    title: "Club Admins",
+    body: "Full control of members, teams, finances and your club's public site.",
   },
   {
-    title: "Basketball",
-    tag: "Box Scores & Quarters",
-    body: "5-on-5 live tracking, bench rotations, timeout management, quarter-specific splits, and offensive rating telemetry.",
+    icon: WhistleIcon,
+    title: "Coaches",
+    body: "Squad selection, availability and match-day line-ups in one view.",
   },
   {
-    title: "Cricket & Multi-Sport",
-    tag: "Innings & Run Rates",
-    body: "Batting order limits, bowling figures, overs, runs, wickets, run rates, plus team ladders and rugby tournaments.",
+    icon: PersonIcon,
+    title: "Players",
+    body: "Availability, fixtures and club updates without another app to check.",
+  },
+  {
+    icon: FamilyIcon,
+    title: "Parents & Supporters",
+    body: "Follow fixtures, settle subscriptions and stay in the loop.",
   },
 ];
 
-type Persona = { icon: Icon; title: string; body: string; checks: string[] };
+const TIERS = ["Premier Division", "County Cricket", "National League", "Youth Academy", "University"];
 
-const PERSONAS: Persona[] = [
-  {
-    icon: LeagueIcon,
-    title: "Leagues & Associations",
-    body: "Statisticians, tournament conveners, fixture schedulers, and governing management require specialist championship architecture.",
-    checks: ["Inter-club fixtures", "Sanctioning & rules"],
-  },
-  {
-    icon: ShieldIcon,
-    title: "Clubs & Academies",
-    body: "Multi-sport program coordinators, HR & staff lifecycle schedulers, budget teams, sponsors, and coach allocation.",
-    checks: ["Facility booking", "Recruitment & member dues"],
-  },
-  {
-    icon: TeamIcon,
-    title: "Teams & Coaches",
-    body: "Lineup builders, coaches, fitness analysts, trainers, and tactical specialists need instant group messaging and shift management.",
-    checks: ["Mobile match-day care", "Live team sync"],
-  },
-  {
-    icon: OrgIcon,
-    title: "Athletes & Families",
-    body: "Elite athlete self-service access, club memberships, secure ID digital profiles, and real-time notifications.",
-    checks: ["Personal performance stats", "Parent / Coach Guardian sync"],
-  },
+const FOOTER_PRODUCT = [
+  { label: "Member Management", href: "#platform" },
+  { label: "Match Day Operations", href: "#platform" },
+  { label: "Finance & Payments", href: "#platform" },
+  { label: "Club Website", href: "#platform" },
 ];
 
-type Sideline = { icon: Icon; title: string; body: string; status: string };
-
-const SIDELINE: Sideline[] = [
-  {
-    icon: PhoneIcon,
-    title: "Sideline Mobile Companion",
-    body: "Real-time fixtures, live stats, player changes, and instant game updates right from the coach's pocket.",
-    status: "Offline-first caching enabled",
-  },
-  {
-    icon: SheetIcon,
-    title: "Matchsheet Ratification",
-    body: "Referees and appointed scorers digitally sign off the day's live scores within 3 minutes of the final whistle.",
-    status: "Digital referee sign-off",
-  },
-  {
-    icon: SyncIcon,
-    title: "Zero Re-Entry Sync",
-    body: "Syncs across all official sideline platforms with zero data entry errors, built for the mobile-first cricket ecosystem.",
-    status: "Zero data re-entry",
-  },
+const FOOTER_COMPANY = [
+  { label: "About", href: "#main" },
+  { label: "Careers", href: "#main" },
+  { label: "Contact", href: "#main" },
 ];
 
-const ACTIONS = ["Add New Squad", "Register Members", "Create Event", "Collect Player Dues"];
+const FOOTER_LEGAL = [
+  { label: "Privacy Policy", href: "#main" },
+  { label: "Terms of Service", href: "#main" },
+  { label: "Security", href: "#main" },
+];
 
 export default function LandingPage() {
   const year = new Date().getFullYear();
@@ -155,382 +110,326 @@ export default function LandingPage() {
       <LandingNav />
 
       <main id="main">
-        {/* ---- dark hero + dashboard preview ---- */}
-        <section className="tb-hero-dark" aria-labelledby="tb-hero-title">
-          <div className="tb-glow tb-glow--a" aria-hidden="true" />
-          <div className="tb-glow tb-glow--b" aria-hidden="true" />
-          <div className="tb-heroinner">
-            <p className="tb-pill">The Operating Platform for Sports Organisations</p>
-            <h1 className="tb-hero__title" id="tb-hero-title">
-              Everything Behind the{" "}
-              <span className="tb-accent">
-                Game.
-                <svg aria-hidden="true" viewBox="0 0 100 20" preserveAspectRatio="none">
-                  <path d="M0 15 Q50 0 100 15" fill="none" stroke="currentColor" strokeWidth="4" />
-                </svg>
-              </span>
-            </h1>
-            <p className="tb-hero__sub">
-              The all-in-one operating platform for leagues, clubs, academies, and multi-sport
-              federations to manage operations, rosters, fixtures, and revenue.
-            </p>
-            <div className="tb-hero__ctas">
-              <a className="tb-btn tb-btn--lg tb-btn--primary" href="/entry-points">
-                <span className="tb-btn__label">Get Started Free</span>
-                <span className="tb-btn__arrow" aria-hidden="true">
-                  →
-                </span>
-              </a>
-              <a className="tb-btn tb-btn--lg tb-btn--hero-ghost" href="#matrix">
-                <PlayIcon />
-                <span className="tb-btn__label">Explore the Platform</span>
-              </a>
-            </div>
-            <p className="tb-trust">
-              <span aria-hidden="true">✓</span> Built for multi-sport scalability
-            </p>
+        {/* ---- hero ---- */}
+        <section className="tb-hero" aria-labelledby="tb-hero-title">
+          <div className="tb-hero__grid">
+            <div className="tb-hero__copy">
+              <p className="tb-badge">
+                <CheckCircleIcon />
+                <span>Everything Behind the Game</span>
+              </p>
 
-            <div
-              className="tb-mock"
-              role="img"
-              aria-label="Preview of the TeamBaze organisation dashboard: KPIs, fixtures, and operations actions"
-            >
-              <div className="tb-mock__chrome">
-                <span className="tb-dots" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <span className="tb-mock__url">app.teambaze.com/dashboard/organization</span>
-                <span className="tb-live">Live telemetry</span>
+              <h1 className="tb-hero__title" id="tb-hero-title">
+                Run your cricket club. Not your spreadsheets.
+              </h1>
+
+              <p className="tb-hero__sub">
+                TeamBaze brings members, teams, fixtures, payments and communications into one
+                place — so your committee spends less time on admin and more time on the game.
+              </p>
+
+              <div className="tb-hero__ctas">
+                <a className="tb-btn tb-btn--primary tb-btn--lg" href="/sign-up">
+                  <span className="tb-btn__label">Start Your Club</span>
+                </a>
+                <a className="tb-btn tb-btn--outline tb-btn--lg" href="/entry-points">
+                  <span className="tb-btn__label">Book a Demo</span>
+                </a>
               </div>
-              <div className="tb-mock__grid">
-                <div className="tb-mock__side" aria-hidden="true">
-                  <p className="tb-mock__logo">
-                    <span>TB</span> TeamBaze
-                  </p>
-                  <ul>
-                    <li className="tb-mock__navlink tb-mock__navlink--active">Dashboard</li>
-                    <li className="tb-mock__navlink">Teams &amp; Rosters</li>
-                    <li className="tb-mock__navlink">Fixtures &amp; Slates</li>
-                    <li className="tb-mock__navlink">Competitions</li>
-                    <li className="tb-mock__navlink">Dues &amp; Payments</li>
-                    <li className="tb-mock__navlink">Analytics</li>
-                  </ul>
-                  <p className="tb-mock__org">Org: Riverside Metros</p>
+
+              <p className="tb-trust">
+                <span className="tb-trust__stars" aria-hidden="true">
+                  <StarIcon />
+                  <StarIcon />
+                  <StarIcon />
+                  <StarIcon />
+                  <StarIcon />
+                </span>
+                <span>Built for clubs at every level</span>
+              </p>
+            </div>
+
+            {/* ---- dashboard preview ---- */}
+            <div className="tb-hero__visual">
+              <div
+                className="tb-preview"
+                role="img"
+                aria-label="Preview of the TeamBaze club dashboard: membership, outstanding payments and the next fixture"
+              >
+                <div className="tb-preview__chrome">
+                  <span className="tb-preview__dots" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <span className="tb-preview__url">app.teambaze.com/overview</span>
                 </div>
-                <div className="tb-mock__main">
-                  <div className="tb-mock__greet">
-                    <div>
-                      <p className="tb-mock__hello">Welcome back, Coach Ahmed</p>
-                      <p className="tb-mock__sub">
-                        Real-time operations telemetry across all 14 active squads.
-                      </p>
-                    </div>
-                    <div className="tb-switcher" aria-hidden="true">
-                      <span className="tb-switcher--active">Football</span>
-                      <span>Basketball</span>
-                      <span>Cricket</span>
-                    </div>
-                  </div>
-                  <div className="tb-kpis3">
-                    <div className="tb-kpi">
-                      <span className="tb-kpi__icon" aria-hidden="true">
-                        <TeamIcon />
-                      </span>
-                      <p>Total Members</p>
-                      <strong>2,540</strong>
-                      <span>↑ 12%</span>
-                    </div>
-                    <div className="tb-kpi">
-                      <span className="tb-kpi__icon" aria-hidden="true">
-                        <PayIcon />
-                      </span>
-                      <p>Revenue This Month</p>
-                      <strong>$12,480</strong>
-                      <span>↑ 18%</span>
-                    </div>
-                    <div className="tb-kpi">
-                      <span className="tb-kpi__icon" aria-hidden="true">
-                        <ShieldIcon />
-                      </span>
-                      <p>Active Teams</p>
-                      <strong>14</strong>
-                      <span>✓ Ready</span>
-                    </div>
-                  </div>
-                  <div className="tb-mock__row">
-                    <div className="tb-fixtures">
-                      <p className="tb-mock__h">Upcoming Match Fixtures</p>
-                      <div className="tb-fixture">
-                        <div>
-                          <strong>Riverside FC vs City United</strong>
-                          <span>Sat, 2 Nov • 3:00 PM • Pitch A</span>
-                        </div>
-                        <em>Home</em>
+
+                <div className="tb-preview__body">
+                  <aside className="tb-preview__side" aria-hidden="true">
+                    <p className="tb-preview__logo">
+                      <span>TB</span>
+                    </p>
+                    <ul>
+                      <li className="is-active">Overview</li>
+                      <li>Members</li>
+                      <li>Teams</li>
+                      <li>Fixtures</li>
+                      <li>Payments</li>
+                      <li>Website</li>
+                    </ul>
+                  </aside>
+
+                  <div className="tb-preview__main">
+                    <div className="tb-preview__head">
+                      <div>
+                        <p className="tb-preview__hello">Good morning, Alex</p>
+                        <p className="tb-preview__club">Riverside Cricket Club</p>
                       </div>
-                      <div className="tb-fixture">
-                        <div>
-                          <strong>TeamBaze Academy vs Elite FC</strong>
-                          <span>Sun, 3 Nov • 5:00 PM • Metro Arena</span>
-                        </div>
-                        <em>Away</em>
+                      <span className="tb-preview__season">2026 Season</span>
+                    </div>
+
+                    <div className="tb-preview__kpis">
+                      <div className="tb-preview__kpi">
+                        <p>Active members</p>
+                        <strong>248</strong>
+                        <span className="is-up">+12 this month</span>
+                      </div>
+                      <div className="tb-preview__kpi">
+                        <p>Outstanding</p>
+                        <strong>£1,240</strong>
+                        <span className="is-warn">9 invoices</span>
+                      </div>
+                      <div className="tb-preview__kpi">
+                        <p>Next fixture</p>
+                        <strong>Sat 14</strong>
+                        <span>1st XI · Home</span>
                       </div>
                     </div>
-                    <div className="tb-actions">
-                      <p className="tb-mock__h">Operations Actions</p>
-                      <ul>
-                        {ACTIONS.map((a) => (
-                          <li key={a}>
-                            <span>{a}</span>
-                            <ChevronIcon />
-                          </li>
-                        ))}
-                      </ul>
+
+                    <div className="tb-preview__rows">
+                      <div className="tb-preview__panel">
+                        <p className="tb-preview__h">Upcoming fixtures</p>
+                        <div className="tb-preview__row">
+                          <div>
+                            <strong>1st XI vs Oakfield CC</strong>
+                            <span>Sat, 14 Dec · 10:00 AM · Home</span>
+                          </div>
+                          <em>Selected</em>
+                        </div>
+                        <div className="tb-preview__row">
+                          <div>
+                            <strong>2nd XI vs Marsh Lane CC</strong>
+                            <span>Sun, 15 Dec · 1:00 PM · Away</span>
+                          </div>
+                          <em className="is-muted">Pending</em>
+                        </div>
+                      </div>
+
+                      <div className="tb-preview__panel">
+                        <p className="tb-preview__h">Recent payments</p>
+                        <div className="tb-preview__row">
+                          <div>
+                            <strong>J. Whitmore</strong>
+                            <span>Annual membership</span>
+                          </div>
+                          <em>£120</em>
+                        </div>
+                        <div className="tb-preview__row">
+                          <div>
+                            <strong>R. Adeyemi</strong>
+                            <span>Match fees</span>
+                          </div>
+                          <em>£45</em>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
+              </div>
+
+              <div className="tb-float tb-float--ready">
+                <span className="tb-float__icon" aria-hidden="true">
+                  <CheckCircleIcon />
+                </span>
+                <div>
+                  <p className="tb-float__title">Match Day Ready</p>
+                  <p className="tb-float__meta">All systems go</p>
+                  <p className="tb-float__sub">Sat, 14 Dec • 10:00 AM</p>
+                </div>
+              </div>
+
+              <div className="tb-float tb-float--attendance">
+                <div className="tb-float__row">
+                  <p className="tb-float__title">Attendance</p>
+                  <strong>88%</strong>
+                </div>
+                <div className="tb-float__bar" aria-hidden="true">
+                  <span style={{ width: "88%" }} />
+                </div>
+                <p className="tb-float__sub">Squad availability confirmed</p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ---- operations matrix ---- */}
-        <section className="tb-section" id="matrix" aria-labelledby="tb-matrix-title">
-          <p className="tb-eyebrow">Complete Operations Matrix</p>
-          <h2 id="tb-matrix-title">One connected system for every layer of your sports operation.</h2>
-          <p className="tb-section__sub">
-            Say goodbye to disjointed spreadsheets, chaotic parent messaging threads, and
-            fragmented checkout systems. TeamBaze unifies your entire sports administration into a
-            single real-time truth.
-          </p>
-          <ul className="tb-cards6">
+        {/* ---- social proof ---- */}
+        <section className="tb-proof" aria-label="Clubs TeamBaze is built for">
+          <p className="tb-proof__label">Trusted by clubs at every level</p>
+          <ul className="tb-proof__tiers">
+            {TIERS.map((tier) => (
+              <li key={tier}>{tier}</li>
+            ))}
+          </ul>
+        </section>
+
+        {/* ---- platform features ---- */}
+        <section className="tb-section tb-section--tint" id="platform" aria-labelledby="tb-platform-title">
+          <div className="tb-section__head">
+            <p className="tb-eyebrow">The Platform</p>
+            <h2 id="tb-platform-title">Everything you need to run your club</h2>
+            <p className="tb-section__sub">
+              One system for the work that currently lives across spreadsheets, group chats and
+              paper sign-up sheets.
+            </p>
+          </div>
+
+          <ul className="tb-cards3">
             {FEATURES.map((f) => (
-              <li key={f.title} className="tb-feat">
-                <span className="tb-feat__icon" aria-hidden="true">
+              <li key={f.title} className="tb-card">
+                <span className="tb-card__icon" aria-hidden="true">
                   <f.icon />
                 </span>
                 <h3>{f.title}</h3>
                 <p>{f.body}</p>
-                <p className="tb-feat__foot">
-                  <span>{f.foot}</span>
-                  <strong>{f.status}</strong>
-                </p>
+                <a className="tb-card__link" href="#roles">
+                  <span>Learn more</span>
+                  <ArrowRightIcon />
+                </a>
               </li>
             ))}
           </ul>
         </section>
 
-        {/* ---- sport-specific architecture ---- */}
-        <section
-          className="tb-section tb-section--tint tb-section--center"
-          id="sports"
-          aria-labelledby="tb-sports-title"
-        >
-          <p className="tb-eyebrow">Deep Sport-Specific Architecture</p>
-          <h2 id="tb-sports-title">
-            Adapts to the nuances of every game. Not just relabelled tables.
-          </h2>
-          <p className="tb-section__sub">
-            Whether you manage a 5-a-side pitch facility, full-court basketball rotations, or
-            multi-innings cricket scorecards, TeamBaze natively supports the rules and metrics of
-            your game.
-          </p>
-          <div className="tb-split-sport">
-            <figure className="tb-montage">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/sports-collage.png"
-                alt="Sports collage: basketball game, cricket batsman, and football striker"
-                loading="lazy"
-              />
-              <figcaption>
-                <strong>Sanctioned Rulesets</strong>
-                <span>FIFA, FIBA, ICC, World Rugby compliant models</span>
-              </figcaption>
-            </figure>
-            <ul className="tb-specs">
-              {SPORTS.map((s) => (
-                <li key={s.title} className="tb-spec">
-                  <p className="tb-spec__head">
-                    <strong>{s.title}</strong>
-                    <em>{s.tag}</em>
-                  </p>
-                  <p>{s.body}</p>
-                </li>
-              ))}
-            </ul>
+        {/* ---- roles ---- */}
+        <section className="tb-section" id="roles" aria-labelledby="tb-roles-title">
+          <div className="tb-section__head">
+            <p className="tb-eyebrow">Built for every role</p>
+            <h2 id="tb-roles-title">One club. Every perspective.</h2>
+            <p className="tb-section__sub">
+              Each person at your club sees exactly what they need — and nothing they should not.
+            </p>
           </div>
-        </section>
 
-        {/* ---- stakeholder portals ---- */}
-        <section className="tb-section" id="audiences" aria-labelledby="tb-aud-title">
-          <p className="tb-eyebrow tb-eyebrow--peri">Tailored Stakeholder Portals</p>
-          <h2 id="tb-aud-title">Engineered for every tier of the sporting pyramid.</h2>
-          <p className="tb-section__sub">
-            Different stakeholders have vastly different demands. TeamBaze delivers laser-focused
-            workflows built specifically for each role in your ecosystem.
-          </p>
-          <ul className="tb-personas">
-            {PERSONAS.map((a) => (
-              <li key={a.title} className="tb-persona">
-                <span className="tb-persona__icon" aria-hidden="true">
-                  <a.icon />
+          <ul className="tb-cards4">
+            {ROLES.map((r) => (
+              <li key={r.title} className="tb-role">
+                <span className="tb-role__icon" aria-hidden="true">
+                  <r.icon />
                 </span>
-                <h3>{a.title}</h3>
-                <p>{a.body}</p>
-                <ul className="tb-checks">
-                  {a.checks.map((c) => (
-                    <li key={c}>
-                      <CheckIcon />
-                      <span>{c}</span>
-                    </li>
-                  ))}
-                </ul>
+                <h3>{r.title}</h3>
+                <p>{r.body}</p>
+                <a className="tb-role__link" href="#platform">
+                  <span>Learn more</span>
+                  <ChevronIcon />
+                </a>
               </li>
             ))}
           </ul>
         </section>
 
-        {/* ---- sideline readiness ---- */}
-        <section className="tb-dark" aria-labelledby="tb-side-title">
-          <div className="tb-glow tb-glow--c" aria-hidden="true" />
-          <p className="tb-pill">Uncompromised Sideline Readiness</p>
-          <h2 id="tb-side-title">The Next Generation Sports Management Interface</h2>
-          <p className="tb-dark__sub">
-            Built for high-tempo match conditions where critical decisions happen on touchlines and
-            results are tallied instantly.
-          </p>
-          <ul className="tb-show3">
-            {SIDELINE.map((s) => (
-              <li key={s.title} className="tb-show">
-                <span className="tb-show__icon" aria-hidden="true">
-                  <s.icon />
-                </span>
-                <h3>{s.title}</h3>
-                <p>{s.body}</p>
-                <p className="tb-show__status">{s.status}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* ---- final CTA ---- */}
-        <section className="tb-closing-wrap" aria-labelledby="tb-closing-title">
-          <div className="tb-closing-banner">
-            <p className="tb-mark tb-mark--lg" aria-hidden="true">
-              TB
-            </p>
-            <h2 id="tb-closing-title">Your organisation. Every team. One platform.</h2>
-            <p>
-              Join hundreds of leagues, clubs, and sports academies operating at their highest
-              level. Start your free trial today or request a tailored executive demonstration.
-            </p>
-            <div className="tb-hero__ctas tb-closing__ctas">
-              <a className="tb-btn tb-btn--lg tb-btn--primary" href="/entry-points">
-                <span className="tb-btn__label">Get Started Free</span>
-                <span className="tb-btn__arrow" aria-hidden="true">
-                  →
-                </span>
-              </a>
-              {/* No demo-request route exists yet: route via the entry hub, which links the demo workspace. */}
-              <a className="tb-btn tb-btn--lg tb-btn--hero-ghost" href="/entry-points">
-                <span className="tb-btn__label">Schedule an Executive Demo</span>
-              </a>
+        {/* ---- closing CTA ---- */}
+        <section className="tb-cta-wrap" aria-labelledby="tb-cta-title">
+          <div className="tb-cta">
+            <div className="tb-cta__glow" aria-hidden="true" />
+            <div className="tb-cta__inner">
+              <h2 id="tb-cta-title">Ready to modernise your club?</h2>
+              <p>
+                Set up your club in minutes. No spreadsheets, no chasing payments, no lost
+                registrations.
+              </p>
+              <div className="tb-cta__actions">
+                <a className="tb-btn tb-btn--primary tb-btn--lg" href="/sign-up">
+                  <span className="tb-btn__label">Get Started Free</span>
+                </a>
+                <a className="tb-btn tb-btn--ghost tb-btn--lg" href="/entry-points">
+                  <span className="tb-btn__label">Talk to Sales</span>
+                </a>
+              </div>
             </div>
-            <p className="tb-trust">
-              <span aria-hidden="true">✓</span> Built for multi-sport scalability
-            </p>
           </div>
         </section>
       </main>
 
+      {/* ---- footer ---- */}
       <footer className="tb-footer" id="resources">
         <div className="tb-footer__grid">
-          <div>
+          <div className="tb-footer__brandcol">
             <p className="tb-footer__brand">
-              <span className="tb-mark" aria-hidden="true">
+              <span className="tb-nav__mark" aria-hidden="true">
                 TB
-              </span>{" "}
-              TeamBaze
+              </span>
+              <span>TeamBaze</span>
             </p>
-            <p>The operating system for sports organisations. Everything Behind the Game.</p>
+            <p className="tb-footer__tagline">
+              The operating system for cricket clubs. Everything Behind the Game.
+            </p>
+            <ul className="tb-footer__social">
+              <li>
+                <a href="#main" aria-label="TeamBaze on Facebook">
+                  <FacebookIcon />
+                </a>
+              </li>
+              <li>
+                <a href="#main" aria-label="TeamBaze on Instagram">
+                  <InstagramIcon />
+                </a>
+              </li>
+              <li>
+                <a href="#main" aria-label="TeamBaze on YouTube">
+                  <YouTubeIcon />
+                </a>
+              </li>
+            </ul>
           </div>
+
           <nav aria-label="Product">
             <h3>Product</h3>
             <ul>
-              <li>
-                <a href="/overview">Organisation Management</a>
-              </li>
-              <li>
-                <a href="/fixtures">Fixtures &amp; Competitions</a>
-              </li>
-              <li>
-                <a href="/teams">Team Rosters</a>
-              </li>
-              <li>
-                <a href="/members">Player Registration</a>
-              </li>
-              <li>
-                <a href="/payments">Payments</a>
-              </li>
+              {FOOTER_PRODUCT.map((l) => (
+                <li key={l.label}>
+                  <a href={l.href}>{l.label}</a>
+                </li>
+              ))}
             </ul>
           </nav>
-          <nav aria-label="Solutions">
-            <h3>Solutions</h3>
+
+          <nav aria-label="Company">
+            <h3>Company</h3>
             <ul>
-              <li>
-                <a href="#audiences">Leagues &amp; Associations</a>
-              </li>
-              <li>
-                <a href="#audiences">Clubs &amp; Academies</a>
-              </li>
-              <li>
-                <a href="#audiences">Teams &amp; Coaches</a>
-              </li>
-              <li>
-                <a href="#audiences">Athletes &amp; Families</a>
-              </li>
+              {FOOTER_COMPANY.map((l) => (
+                <li key={l.label}>
+                  <a href={l.href}>{l.label}</a>
+                </li>
+              ))}
             </ul>
           </nav>
-          <nav aria-label="Sports">
-            <h3>Sports</h3>
+
+          <nav aria-label="Legal">
+            <h3>Legal</h3>
             <ul>
-              <li>
-                <a href="#sports">Football</a>
-              </li>
-              <li>
-                <a href="#sports">Basketball</a>
-              </li>
-              <li>
-                <a href="#sports">Cricket</a>
-              </li>
-              <li>
-                <a href="#sports">Rugby</a>
-              </li>
-              <li>
-                <a href="#sports">Multi-Sport</a>
-              </li>
-            </ul>
-          </nav>
-          <nav aria-label="Resources">
-            <h3>Resources</h3>
-            {/* No Guides/API/Support/Status routes exist yet: plain text, not links — no fake routes. */}
-            <ul>
-              <li>Guides</li>
-              <li>API Docs</li>
-              <li>Support</li>
-              <li>System Status</li>
+              {FOOTER_LEGAL.map((l) => (
+                <li key={l.label}>
+                  <a href={l.href}>{l.label}</a>
+                </li>
+              ))}
             </ul>
           </nav>
         </div>
-        <div className="tb-legal">
-          <p>© {year} TeamBaze Technologies Inc. All rights reserved.</p>
-          <ul>
-            <li>Privacy Policy</li>
-            <li>Terms of Service</li>
-            <li>Security &amp; Compliance</li>
-          </ul>
+
+        <div className="tb-footer__bottom">
+          <p>© {year} TeamBaze. All rights reserved.</p>
+          <p>Made for cricket clubs.</p>
         </div>
       </footer>
     </div>

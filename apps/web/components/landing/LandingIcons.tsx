@@ -208,3 +208,120 @@ export function ChevronIcon(p: IconProps) {
     </Base>
   );
 }
+
+/* ---- Stitch landing set ---- */
+
+/* Filled check inside a circle — badge and status pills */
+export function CheckCircleIcon(p: IconProps) {
+  return (
+    <Base {...p}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8.5 12.2 2.4 2.4 4.6-5" />
+    </Base>
+  );
+}
+
+/* Forward arrow — "Learn more" links and primary CTAs */
+export function ArrowRightIcon(p: IconProps) {
+  return (
+    <Base {...p}>
+      <path d="M4 12h15M13 6l6 6-6 6" />
+    </Base>
+  );
+}
+
+/* Group of people — member management */
+export function GroupsIcon(p: IconProps) {
+  return (
+    <Base {...p}>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3 20c0-3.3 2.7-5.6 6-5.6s6 2.3 6 5.6" />
+      <path d="M16 5.2a3.2 3.2 0 0 1 0 6.1" />
+      <path d="M17.4 14.8c2.2.6 3.6 2.3 3.6 4.6" />
+    </Base>
+  );
+}
+
+/* Shield with a person — club admin */
+export function AdminIcon(p: IconProps) {
+  return (
+    <Base {...p}>
+      <path d="M12 3 5 6v5.5c0 4.2 2.9 7.6 7 9.5 4.1-1.9 7-5.3 7-9.5V6l-7-3Z" />
+      <circle cx="12" cy="10.5" r="2" />
+      <path d="M8.8 16.2c.5-1.6 1.7-2.5 3.2-2.5s2.7.9 3.2 2.5" />
+    </Base>
+  );
+}
+
+/* Whistle — coaches */
+export function WhistleIcon(p: IconProps) {
+  return (
+    <Base {...p}>
+      <path d="M13.5 8.5h6.2a1.3 1.3 0 0 1 0 2.6h-1.4" />
+      <circle cx="8.5" cy="14" r="5" />
+      <path d="M13.5 14V8.5" />
+      <path d="M6.5 12.5h4" />
+    </Base>
+  );
+}
+
+/* Single person — players */
+export function PersonIcon(p: IconProps) {
+  return (
+    <Base {...p}>
+      <circle cx="12" cy="8" r="3.6" />
+      <path d="M5 20.5c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2" />
+    </Base>
+  );
+}
+
+/* Two adults and a child — parents and supporters */
+export function FamilyIcon(p: IconProps) {
+  return (
+    <Base {...p}>
+      <circle cx="7.5" cy="7" r="2.6" />
+      <circle cx="16.5" cy="7" r="2.6" />
+      <circle cx="12" cy="15.5" r="2.2" />
+      <path d="M3 18.5c0-2.6 2-4.4 4.5-4.4" />
+      <path d="M21 18.5c0-2.6-2-4.4-4.5-4.4" />
+      <path d="M8.6 21c.4-1.9 1.7-3 3.4-3s3 1.1 3.4 3" />
+    </Base>
+  );
+}
+
+/* Star — trust rating row */
+export function StarIcon(p: IconProps) {
+  return (
+    <Base {...p}>
+      <path d="m12 3.6 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9L12 3.6Z" />
+    </Base>
+  );
+}
+
+/* Social marks — footer */
+export function FacebookIcon(p: IconProps) {
+  return (
+    <Base {...p}>
+      <path d="M14.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5H17.6V4.4A21 21 0 0 0 15.3 4.3c-2.3 0-3.9 1.4-3.9 4v2.2H8.8v3h2.6V21" />
+    </Base>
+  );
+}
+
+export function InstagramIcon(p: IconProps) {
+  return (
+    <Base {...p}>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+      <circle cx="12" cy="12" r="3.8" />
+      <circle cx="16.9" cy="7.1" r="0.9" fill="currentColor" stroke="none" />
+    </Base>
+  );
+}
+
+export function YouTubeIcon(p: IconProps) {
+  return (
+    <Base {...p}>
+      <rect x="2.5" y="5.5" width="19" height="13" rx="4" />
+      <path d="m10.4 9.4 4.6 2.6-4.6 2.6V9.4Z" />
+    </Base>
+  );
+}

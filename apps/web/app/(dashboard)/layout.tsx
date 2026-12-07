@@ -1,15 +1,52 @@
 import { redirect } from "next/navigation";
 import { ShellHost } from "../../components/shell/ShellHost";
-import { getCurrentUser } from "../../lib/auth";
+import {
+  CLUB_ADMIN_NAV,
+  filterNavByPermissions,
+} from "../../components/shell/nav-config";
+import {
+  getWorkspace,
+  initials,
+  roleLabel,
+} from "../../lib/club-workspace";
 
-/* Club-admin shell. Server-guarded: no valid session -> sign in.
- * Handlers re-validate membership/permissions per request (see lib/auth). */
+/**
+ * Authenticated club-admin shell.
+ *
+ * The workspace is resolved on the SERVER on every request: session → active
+ * memberships → chosen club → membership → roles + deny-wins permissions.
+ * No client component is trusted with an authorisation decision.
+ */
 export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getCurrentUser();
-  if (!session) redirect("/sign-in?next=/overview");
-  return <ShellHost>{children}</ShellHost>;
+  const workspace = await getWorkspace();
+  // A stale tb_session cookie makes middleware bounce /sign-in straight back
+  // to /overview. Route through the handler that clears it first.
+  if (!workspace) redirect("/api/auth/session/reset?next=/overview");
+  if (!workspace.club) redirect("/welcome?reason=no_active_club");
+
+  const groups = filterNavByPermissions(CLUB_ADMIN_NAV, workspace.permissions);
+
+  return (
+    <ShellHost
+      groups={groups}
+      club={{
+        id: workspace.club.id,
+        name: workspace.club.name,
+        logoUrl: workspace.club.logoUrl,
+      }}
+      clubs={workspace.clubs.map((c) => ({ id: c.id, name: c.name }))}
+      user={{
+        name: workspace.user.name,
+        email: workspace.user.email,
+        initials: initials(workspace.user.name),
+      }}
+      roleLabel={roleLabel(workspace.roles)}
+    >
+      {children}
+    </ShellHost>
+  );
 }

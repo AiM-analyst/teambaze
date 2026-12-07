@@ -1,31 +1,33 @@
 "use client";
 
-/* Floating pill navigation for the landing page.
- * Client component: mobile menu toggle only. All links are plain anchors. */
+/* Fixed landing navigation — Stitch design.
+ * Client component: mobile menu toggle only. All links are plain anchors to
+ * sections that exist on the page, or to real routes (/sign-in, /sign-up). */
 
 import { useState } from "react";
-import { AccountIcon, MenuIcon } from "./LandingIcons";
+import { MenuIcon } from "./LandingIcons";
 
+/* Only sections that exist on the page are linked — no dead anchors. */
 const LINKS = [
-  { label: "Platform", href: "#matrix" },
-  { label: "Solutions", href: "#audiences" },
-  { label: "Sports", href: "#sports" },
+  { label: "Platform", href: "#platform" },
+  { label: "Solutions", href: "#roles" },
   { label: "Resources", href: "#resources" },
 ];
 
 export function LandingNav() {
   const [open, setOpen] = useState(false);
   return (
-    <header className="tb-pillnav">
-      <div className="tb-pillnav__inner">
-        <a className="tb-pillnav__brand" href="#main" aria-label="TeamBaze home">
-          <span className="tb-mark" aria-hidden="true">
+    <header className="tb-nav">
+      <div className="tb-nav__inner">
+        <a className="tb-nav__brand" href="#main" aria-label="TeamBaze home">
+          <span className="tb-nav__mark" aria-hidden="true">
             TB
           </span>
-          <span className="tb-pillnav__word">TeamBaze</span>
+          <span className="tb-nav__word">TeamBaze</span>
         </a>
-        <nav aria-label="Platform">
-          <ul className="tb-pillnav__links">
+
+        <nav className="tb-nav__links" aria-label="Platform">
+          <ul>
             {LINKS.map((l) => (
               <li key={l.label}>
                 <a href={l.href}>{l.label}</a>
@@ -33,22 +35,17 @@ export function LandingNav() {
             ))}
           </ul>
         </nav>
-        <div className="tb-pillnav__actions">
-          <a className="tb-pillnav__signin" href="/sign-in">
+
+        <div className="tb-nav__actions">
+          <a className="tb-nav__signin" href="/sign-in">
             Sign In
           </a>
-          <a className="tb-btn tb-btn--primary tb-btn--sm tb-pillnav__cta" href="/entry-points">
+          <a className="tb-btn tb-btn--primary tb-btn--sm" href="/sign-up">
             <span className="tb-btn__label">Get Started</span>
-            <span className="tb-btn__arrow" aria-hidden="true">
-              →
-            </span>
-          </a>
-          <a className="tb-pillnav__account" href="/sign-in" aria-label="Account — sign in">
-            <AccountIcon />
           </a>
           <button
             type="button"
-            className="tb-pillnav__menu"
+            className="tb-nav__menu"
             aria-expanded={open}
             aria-controls="tb-mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}
@@ -58,8 +55,9 @@ export function LandingNav() {
           </button>
         </div>
       </div>
+
       {open && (
-        <nav className="tb-pillnav__mobile" id="tb-mobile-menu" aria-label="Mobile">
+        <nav className="tb-nav__mobile" id="tb-mobile-menu" aria-label="Mobile">
           <ul>
             {LINKS.map((l) => (
               <li key={l.label}>

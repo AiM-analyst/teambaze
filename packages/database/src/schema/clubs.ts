@@ -1,5 +1,6 @@
 import {
   index,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -22,9 +23,14 @@ export const clubs = pgTable(
     name: varchar("name", { length: 200 }).notNull(),
     slug: varchar("slug", { length: 100 }).notNull().unique(),
     legalName: varchar("legal_name", { length: 255 }),
+    shortName: varchar("short_name", { length: 64 }),
     description: text("description"),
+    history: text("history"),
     logoUrl: text("logo_url"),
     coverImageUrl: text("cover_image_url"),
+    faviconAssetId: uuid("favicon_asset_id"),
+    coverAssetId: uuid("cover_asset_id"),
+    homeVenueId: uuid("home_venue_id"),
     primaryColour: varchar("primary_colour", { length: 16 }),
     secondaryColour: varchar("secondary_colour", { length: 16 }),
     contactEmail: varchar("contact_email", { length: 255 }),
@@ -39,6 +45,9 @@ export const clubs = pgTable(
     primarySportId: uuid("primary_sport_id").references(() => sports.id, {
       onDelete: "set null",
     }),
+    organisationType: varchar("organisation_type", { length: 32 }),
+    socialProfiles: jsonb("social_profiles").$type<Record<string, string>>().default({}).notNull(),
+    onboardingDraft: jsonb("onboarding_draft").$type<Record<string, unknown>>().default({}).notNull(),
     clubStatus: clubStatusEnum("club_status").notNull().default("draft"),
     ownerUserId: uuid("owner_user_id").references(() => users.id, {
       onDelete: "set null",

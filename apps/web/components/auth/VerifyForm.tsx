@@ -10,6 +10,7 @@ export function VerifyForm({ initialEmail = "" }: { initialEmail?: string }) {
   const [digits, setDigits] = React.useState<string[]>(["", "", "", "", "", ""]);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<{ tone: "success" | "warning"; text: string } | null>(null);
   const [done, setDone] = React.useState(false);
   const [already, setAlready] = React.useState(false);
   const [retryAfter, setRetryAfter] = React.useState(0);
@@ -24,6 +25,13 @@ export function VerifyForm({ initialEmail = "" }: { initialEmail?: string }) {
     if (token) void verifyLink(token);
     const em = params.get("email");
     if (em && !initialEmail) setEmail(em);
+    const delivery = params.get("delivery");
+    if (delivery === "failed") {
+      setNotice({
+        tone: "warning",
+        text: "Your account was created, but the verification email could not be sent. Ask the site administrator to check the mail service configuration, then resend when the timer allows.",
+      });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -82,20 +90,35 @@ export function VerifyForm({ initialEmail = "" }: { initialEmail?: string }) {
   }
 
   async function resend() {
-    if (loading || retryAfter > 0 || !email) return;
-    setLoading(true);
-    setError(null);
+ if (loading || retryAfter > 0 || !email) return;
+ setLoading(true);
+ setError(null);
+ setNotice(null);
     try {
       const res = await fetch("/api/auth/verify/resend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; retryAfter?: number; message?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      retryAfter?: number;
+      message?: string;
+      emailSent?: boolean;
+      emailError?: string | null;
+    };
       if (res.ok && data.ok) {
-        setRetryAfter(data.retryAfter ?? 60);
-        return;
-      }
+      setRetryAfter(data.retryAfter ?? 60);
+      setNotice(
+        data.emailSent === false
+          ? {
+              tone: "warning",
+              text: "A new code was created, but the email could not be sent. Check the mail service configuration before trying again.",
+            }
+          : { tone: "success", text: "A new verification email was sent." },
+      );
+      return;
+    }
       if (res.status === 429) setRetryAfter(data.retryAfter ?? 60);
       setError(data.message || "Couldn't resend right now. Try again shortly.");
     } catch {
@@ -139,14 +162,19 @@ export function VerifyForm({ initialEmail = "" }: { initialEmail?: string }) {
         {already
           ? "This address was already verified. Continue to sign in."
           : "Your email is verified. All verification credentials are now single-use and consumed."}{" "}
-        <a href="/sign-in">Continue to Sign In →</a>
+        <a href="/sign-in">Continue to Sign In</a>
       </Alert>
     );
   }
 
   return (
     <>
-      {error && <Alert tone="danger" title="Verification failed">{error}</Alert>}
+      {notice && (
+  <Alert tone={notice.tone} title={notice.tone === "warning" ? "Email not delivered" : "Verification email sent"}>
+    {notice.text}
+  </Alert>
+)}
+{error && <Alert tone="danger" title="Verification failed">{error}</Alert>}
       <p className="tb-auth__lede">
         We sent a 6-digit confirmation code and instant verification link to{" "}
         <strong>{email || "your inbox"}</strong>. It expires 15 minutes after issue.
@@ -164,7 +192,7 @@ export function VerifyForm({ initialEmail = "" }: { initialEmail?: string }) {
         </button>
       </div>
       <p className="tb-auth__help">
-        <a href="/sign-in">← Back to Sign In</a> ·{" "}
+        <a href="/sign-in">Back to Sign In</a> ·{" "}
         <button type="button" className="tb-linkbtn" onClick={() => setShowChange((s) => !s)}>
           Use a different email address
         </button>

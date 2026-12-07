@@ -12,16 +12,16 @@ export default function VerifyEmailPage({
       active="sign-up"
       stage={
         <AuthStage
-          live="TeamBaze Multi-Sport Grid"
+          live="Step 2 of 4 · Verify email"
           kicker="Safeguarding & Compliance First"
-          title="Verified identities across every team"
-          body="Verified contact details, credential checks, and emergency contact access across all teams."
+          title="Enter the code we emailed you"
+          body="Your 6-digit code and link expire 15 minutes after signup. After verification you sign in and create or join your club."
           metrics={[
-            { value: "Single-use", label: "Codes & links" },
-            { value: "15 min", label: "Code expiry" },
-            { value: "Verified", label: "Safeguarded access" },
+            { value: "6-digit", label: "Code or link" },
+            { value: "15 min", label: "Expires after signup" },
+            { value: "Next", label: "Sign in & set up club" },
           ]}
-          foot="— safeguarding-aware onboarding."
+          foot="— then sign in to continue setup."
         />
       }
     >

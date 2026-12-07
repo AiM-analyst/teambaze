@@ -1,5 +1,7 @@
+import { isGoogleConfigured } from "@teambaze/auth";
 import { AuthShell, AuthStage } from "../../components/auth/AuthShell";
 import { SignUpForm } from "../../components/auth/SignUpForm";
+import { ArrowRight, Check } from "lucide-react";
 
 /* Registration — real account creation via /api/auth/signup.
  * One central account; club roles come from invitations/approvals only. */
@@ -9,20 +11,20 @@ export default function SignUpPage() {
       active="sign-up"
       stage={
         <AuthStage
-          live="One Account, Every Team"
-          kicker="Verified Operator"
-          title="Run your whole club from one account"
-          body="Operations, rosters, fixtures, and revenue across your entire sports organisation — players, parents, fans and staff all sign in the same way."
+          live="Step 1 of 4 · Create account"
+          kicker="Verified accounts only"
+          title="Create your account, then verify it"
+          body="One account per person. Verify your email, sign in, then create or join your club. Staff and admin roles are granted by club invitation only — never by public signup."
           metrics={[
-            { value: "One", label: "Shared identity" },
-            { value: "Every", label: "Team in one hub" },
-            { value: "Invite", label: "Staff roles only" },
+            { value: "1", label: "Create account" },
+            { value: "2", label: "Verify email · 15 min code" },
+            { value: "3", label: "Sign in & set up club" },
           ]}
-          foot="— Stadium Operations Engine."
+          foot="— one verified identity per person."
         />
       }
     >
-      <p className="tb-auth__eyebrow">Organisational Registration</p>
+      <p className="tb-auth__eyebrow">Step 1 of 4 · Create account</p>
       <div>
         <h1>Create your TeamBaze account</h1>
         <p className="tb-auth__lede">
@@ -31,12 +33,12 @@ export default function SignUpPage() {
         </p>
       </div>
       <p className="tb-auth__switch">
-        Already registered? <a href="/sign-in">Sign in →</a>
+        Already registered? <a href="/sign-in">Sign in <ArrowRight size={16} aria-hidden="true" /></a>
       </p>
-      <SignUpForm />
+      <SignUpForm googleEnabled={isGoogleConfigured()} />
       <div className="tb-auth__trust">
-        <span>✓ Secure password hashing</span>
-        <span>✓ One account for every club</span>
+        <span><Check size={16} aria-hidden="true" /> Secure password hashing</span>
+        <span><Check size={16} aria-hidden="true" /> One account for every club</span>
       </div>
     </AuthShell>
   );

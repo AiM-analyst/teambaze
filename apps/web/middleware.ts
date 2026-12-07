@@ -46,7 +46,12 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (hasSession && AUTH_PAGES.includes(pathname)) {
+  // Bounce signed-in users away from auth pages — but only when they were
+  // not sent here deliberately. A server-side redirect to /sign-in (stale
+  // session, expired cookie) carries ?next=; honouring it prevents the
+  // /overview → /sign-in → /overview loop that shows as ERR_TOO_MANY_REDIRECTS.
+  const sentHere = req.nextUrl.searchParams.has("next");
+  if (hasSession && AUTH_PAGES.includes(pathname) && !sentHere) {
     const url = req.nextUrl.clone();
     url.pathname = "/overview";
     url.search = "";

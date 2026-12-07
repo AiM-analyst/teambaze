@@ -1,7 +1,27 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID, scryptSync } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { getDb, closeDb } from "../client.js";
 import * as s from "../schema/index.js";
+
+/**
+ * Demo sign-in password. Seeded users previously had no password_hash and no
+ * email_verified_at, so POST /api/auth/signin rejected them with a generic
+ * 401 — the "demo owner sign-in" step of the Club Admin journey could not be
+ * exercised at all. This mirrors @teambaze/auth hashPassword (scrypt, same
+ * parameters) without adding a package dependency to the data layer.
+ */
+const DEMO_PASSWORD = "DemoPass123!";
+const SCRYPT = { N: 16384, r: 8, p: 1, keyLen: 64 } as const;
+
+function demoPasswordHash(password: string): string {
+  const salt = randomBytes(16);
+  const hash = scryptSync(password, salt, SCRYPT.keyLen, {
+    N: SCRYPT.N,
+    r: SCRYPT.r,
+    p: SCRYPT.p,
+  });
+  return `scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$${salt.toString("hex")}$${hash.toString("hex")}`;
+}
 
 /**
  * Development-only seed. NEVER run in production.
@@ -191,10 +211,27 @@ async function main(): Promise<void> {
     { id: DEMO.fanId, email: "fan@demo.teambaze.local", displayName: "Demo Fan" },
   ];
   for (const u of demoUsers) {
+    // Upsert, not insert-ignore: a rerun must repair demo users created by an
+    // earlier seed that had no password and were therefore unable to sign in.
     await db
       .insert(s.users)
-      .values({ id: u.id, email: u.email, normalizedEmail: u.email.toLowerCase(), displayName: u.displayName })
-      .onConflictDoNothing({ target: s.users.id });
+      .values({
+        id: u.id,
+        email: u.email,
+        normalizedEmail: u.email.toLowerCase(),
+        displayName: u.displayName,
+        passwordHash: demoPasswordHash(DEMO_PASSWORD),
+        emailVerifiedAt: new Date(),
+        accountStatus: "active",
+      })
+      .onConflictDoUpdate({
+        target: s.users.id,
+        set: {
+          passwordHash: demoPasswordHash(DEMO_PASSWORD),
+          emailVerifiedAt: new Date(),
+          accountStatus: "active",
+        },
+      });
   }
 
   // Demo club
@@ -590,7 +627,9 @@ async function main(): Promise<void> {
     }).onConflictDoNothing({ target: s.invitations.id });
   }
 
-  console.log("Seed complete. Demo login emails: owner/coach/player/parent/fan @demo.teambaze.local");
+  console.log(
+    `Seed complete. Demo login: owner/coach/player/parent/fan @demo.teambaze.local — password ${DEMO_PASSWORD} (dev only, verified accounts)`,
+  );
   await closeDb();
 }
 

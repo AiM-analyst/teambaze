@@ -226,6 +226,35 @@ export async function checkAccountLockout(
   };
 }
 
+/**
+ * Count recent security events of one type for a user (or an IP).
+ * Used by the OTP and MFA challenge throttles.
+ */
+export async function countRecentEvents(opts: {
+  userId?: string;
+  ip?: string | null;
+  eventType: string;
+  windowMs: number;
+}): Promise<number> {
+  if (!opts.userId && !opts.ip) return 0;
+  const db = getDb();
+  const since = new Date(Date.now() - opts.windowMs);
+  const rows = await db
+    .select({ id: loginSecurityEvents.id })
+    .from(loginSecurityEvents)
+    .where(
+      and(
+        eq(loginSecurityEvents.eventType, opts.eventType),
+        gt(loginSecurityEvents.createdAt, since),
+        opts.userId
+          ? eq(loginSecurityEvents.userId, opts.userId)
+          : eq(loginSecurityEvents.ipAddress, opts.ip!),
+      ),
+    )
+    .limit(50);
+  return rows.length;
+}
+
 /** IP throttling: 10 failures in 15 min -> back off. */
 export async function checkIpLockout(ip: string | null): Promise<boolean> {
   if (!ip) return false;

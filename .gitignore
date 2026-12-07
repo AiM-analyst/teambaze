@@ -20,3 +20,9 @@ backups/
 .DS_Store
 *.pem
 *.key
+
+# Local media uploads (dev storage)
+apps/web/.data/
+
+# Local scratch scripts
+tmp-grant.ts

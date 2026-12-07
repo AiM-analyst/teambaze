@@ -36,7 +36,7 @@ export async function truncateAll(client: postgres.Sql): Promise<void> {
     permission_overrides, role_permissions, platform_admins, club_memberships,
     roles, permissions, sessions, verification_tokens, password_resets,
     email_change_requests, login_security_events, external_identities,
-    clubs, sports, users
+    onboarding_drafts, clubs, sports, users
     RESTART IDENTITY CASCADE`;
 }
 

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Alert, Button, TextInput } from "@teambaze/ui";
 import { PasswordField } from "./PasswordField";
 import { POLICY_LABELS, checkPasswordClient } from "./password-client";
+import { Check, Circle } from "lucide-react";
 
 /* Registration form: live policy (State 03), duplicate state (State 02),
  * posts to /api/auth/signup. Public types only — staff/admin by invitation. */
@@ -14,7 +15,12 @@ const TYPES = [
   { value: "fan", label: "Fan / Supporter" },
 ];
 
-export function SignUpForm() {
+export function SignUpForm({
+  googleEnabled = false,
+}: {
+  /** Server-decided: true only when GOOGLE_CLIENT_ID/SECRET are configured. */
+  googleEnabled?: boolean;
+}) {
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [type, setType] = React.useState("general");
@@ -64,9 +70,12 @@ export function SignUpForm() {
         message?: string;
         failures?: string[];
         error?: string;
+      emailSent?: boolean;
+      emailError?: string | null;
       };
       if (res.ok && data.ok) {
-        window.location.assign(`/verify-email?email=${encodeURIComponent(email.trim())}`);
+        const delivery = data.emailSent === false ? "&delivery=failed" : "";
+      window.location.assign(`/verify-email?email=${encodeURIComponent(email.trim())}${delivery}`);
         return;
       }
       if (data.error === "email_registered") setDuplicate(true);
@@ -87,25 +96,35 @@ export function SignUpForm() {
       {duplicate ? (
         <Alert tone="warning" title="Email Already Registered">
           This email is already linked to an active TeamBaze account. Did you mean to sign in?{" "}
-          <a href="/sign-in">Sign In Instead →</a> ·{" "}
+          <a href="/sign-in">Sign In Instead</a> ·{" "}
           <a href="/forgot-password">Reset Password for this Email</a>
         </Alert>
       ) : (
         error && <Alert tone="danger" title="Registration failed">{error}</Alert>
       )}
-      <Button variant="social" fullWidth disabled aria-describedby="google-note-signup">
-        Continue with Google
-      </Button>
-      <p className="tb-auth__help" id="google-note-signup">
-        Google sign-in is being configured — register with email for now.
-      </p>
+      {googleEnabled ? (
+        <a className="tb-auth__social-link" href="/api/auth/google/start">
+          <Button variant="social" fullWidth>
+            Continue with Google
+          </Button>
+        </a>
+      ) : (
+        <>
+          <Button variant="social" fullWidth disabled aria-describedby="google-note-signup">
+            Continue with Google
+          </Button>
+          <p className="tb-auth__help" id="google-note-signup">
+            Google sign-in is not configured on this deployment — register with email.
+          </p>
+        </>
+      )}
       <form className="tb-auth__form" onSubmit={onSubmit}>
         <TextInput
           label="Full Name"
           id="signup-name"
           name="name"
           autoComplete="name"
-          placeholder="e.g. Sarah Jenkins"
+          placeholder="Enter your full name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
@@ -116,7 +135,7 @@ export function SignUpForm() {
           name="email"
           type="email"
           autoComplete="email"
-          placeholder="name@organisation.com"
+          placeholder="Enter your email address"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -144,7 +163,7 @@ export function SignUpForm() {
           id="signup-code"
           name="code"
           autoComplete="off"
-          placeholder="Only if your club gave you one"
+          placeholder="Enter the code if your club gave you one"
           value={code}
           onChange={(e) => setCode(e.target.value)}
           hint="Codes select your registration route. They never grant staff roles."
@@ -166,12 +185,12 @@ export function SignUpForm() {
           <ul>
             {POLICY_LABELS.map((p) => (
               <li key={p.key} className={policy[p.key] ? "tb-policy__met" : "tb-policy__miss"}>
-                <span aria-hidden="true">{policy[p.key] ? "✓" : "○"}</span>{" "}
+                <span aria-hidden="true">{policy[p.key] ? <Check size={14} /> : <Circle size={14} />}</span>{" "}
                 {p.label} · {policy[p.key] ? "Met" : "Missing"}
               </li>
             ))}
             <li className={!mismatch && confirm.length > 0 ? "tb-policy__met" : "tb-policy__miss"}>
-              <span aria-hidden="true">{!mismatch && confirm.length > 0 ? "✓" : "○"}</span>{" "}
+              <span aria-hidden="true">{!mismatch && confirm.length > 0 ? <Check size={14} /> : <Circle size={14} />}</span>{" "}
               Passwords match · {mismatch ? "Mismatch" : confirm.length > 0 ? "Met" : "Missing"}
             </li>
           </ul>

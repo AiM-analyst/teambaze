@@ -19,10 +19,19 @@ import {
 } from "@teambaze/auth";
 import { dispatchEmail } from "../../../../lib/email";
 import {
+  countRecentEvents,
   recordAudit,
   recordSecurityEvent,
   requestContext,
 } from "../../../../lib/auth";
+
+/**
+ * Wrong-code throttle. A 6-digit OTP lives for 15 minutes; without a cap it
+ * is a 10⁶-space brute force. Five failures per account (or IP) in the
+ * cooldown window locks further attempts and forces a fresh code.
+ */
+const OTP_MAX_FAILURES = 5;
+const OTP_FAILURE_WINDOW_MS = 15 * 60 * 1000;
 import { welcomeEmailTemplate } from "@teambaze/notifications";
 
 export const dynamic = "force-dynamic";
@@ -80,6 +89,37 @@ export async function POST(req: Request): Promise<Response> {
   if (user.emailVerifiedAt)
     return Response.json({ ok: true, already: true });
 
+  // Throttle wrong codes per account and per IP before touching any token.
+  const [accountFailures, ipFailures] = await Promise.all([
+    countRecentEvents({
+      userId: user.id,
+      eventType: SECURITY_EVENTS.otpFailed,
+      windowMs: OTP_FAILURE_WINDOW_MS,
+    }),
+    countRecentEvents({
+      ip,
+      eventType: SECURITY_EVENTS.otpFailed,
+      windowMs: OTP_FAILURE_WINDOW_MS,
+    }),
+  ]);
+  if (accountFailures >= OTP_MAX_FAILURES || ipFailures >= OTP_MAX_FAILURES * 4) {
+    await recordSecurityEvent({
+      userId: user.id,
+      eventType: SECURITY_EVENTS.otpLocked,
+      ipAddress: ip,
+      userAgent,
+    });
+    return Response.json(
+      {
+        error: "too_many_attempts",
+        message:
+          "Too many incorrect codes. Request a new code and try again in a few minutes.",
+        retryAfter: Math.ceil(OTP_FAILURE_WINDOW_MS / 1000),
+      },
+      { status: 429 },
+    );
+  }
+
   // Compare against unconsumed OTP hashes (constant-time per candidate).
   const candidates = await db
     .select()
@@ -94,14 +134,34 @@ export async function POST(req: Request): Promise<Response> {
     );
   const match = candidates.find((c) => tokensMatch(c.tokenHash, sha256Hex(code)));
   if (!match) {
-    // Distinguish expired (had candidates but all gone) from wrong code.
-    const anyEver = candidates.length === 0;
+    await recordSecurityEvent({
+      userId: user.id,
+      eventType: SECURITY_EVENTS.otpFailed,
+      ipAddress: ip,
+      userAgent,
+      metadata: candidates.length === 0 ? "no_live_code" : "wrong_code",
+    });
+    // No live token at all = expired, already used, or never issued: say so,
+    // because the remedy (request a new code) differs from retyping.
+    if (candidates.length === 0) {
+      return Response.json(
+        {
+          error: "expired",
+          message:
+            "That code has expired or was already used. Request a new one.",
+        },
+        { status: 400 },
+      );
+    }
+    const remaining = Math.max(
+      0,
+      OTP_MAX_FAILURES - accountFailures - 1,
+    );
     return Response.json(
       {
-        error: anyEver ? "expired" : "invalid_code",
-        message: anyEver
-          ? "That code has expired. Request a new one."
-          : "That code isn't valid. Check it and try again.",
+        error: "invalid_code",
+        message: "That code isn't valid. Check it and try again.",
+        attemptsRemaining: remaining,
       },
       { status: 400 },
     );

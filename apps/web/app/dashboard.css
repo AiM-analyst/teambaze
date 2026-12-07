@@ -1,0 +1,1176 @@
+/* Club Admin dashboard design system — implemented from the supplied Stitch
+ * exports (Dashboard, Members, Teams, Calendar, Fixtures, Payments, Reports,
+ * Settings, Website Builder).
+ *
+ * Everything here is scoped under `.tb-shell` so the public landing page,
+ * sign-in, sign-up and onboarding keep their own styling. The Stitch palette
+ * is expressed as CSS variables on the shell root, then the shared
+ * @teambaze/ui primitives (Card, StatCard, Badge, Table, Button, forms) are
+ * re-skinned to match the design without changing their markup contracts.
+ *
+ * Stitch token names are kept in the comments so the mapping back to the
+ * design file stays obvious.
+ */
+
+/* The Stitch palette is declared on :root so every surface — landing page,
+ * auth, onboarding and the Club Admin shell — resolves the same --d-* values.
+ * Only the tokens are global; every rule below stays scoped to .tb-shell. */
+:root {
+  --d-surface: #f8f9ff; /* surface / background */
+  --d-surface-lowest: #ffffff; /* surface-container-lowest */
+  --d-surface-low: #eff4ff; /* surface-container-low */
+  --d-surface-container: #e5eeff; /* surface-container */
+  --d-surface-high: #dce9ff; /* surface-container-high */
+  --d-surface-highest: #d3e4fe; /* surface-container-highest */
+  --d-on-surface: #0b1c30; /* on-surface / on-background */
+  --d-on-surface-variant: #45474c; /* on-surface-variant */
+  --d-outline: #76777d; /* outline */
+  --d-outline-variant: #c6c6cc; /* outline-variant */
+  --d-primary-container: #151b2a; /* primary-container — sidebar */
+  --d-on-primary: #ffffff; /* on-primary */
+  --d-on-primary-container: #7d8496; /* on-primary-container — muted sidebar text */
+  --d-secondary: #006b56; /* secondary — links */
+  --d-secondary-fixed: #5cfcd3; /* secondary-fixed — primary CTA */
+  --d-secondary-fixed-dim: #33dfb7; /* secondary-fixed-dim — CTA hover */
+  --d-on-secondary-fixed: #002018; /* on-secondary-fixed */
+  --d-on-secondary-fixed-variant: #005140;
+  --d-secondary-container: #5cfcd3; /* secondary-container */
+  --d-on-secondary-container: #00725c;
+  --d-tertiary-container: #00105a;
+  --d-on-tertiary-container: #697ce4;
+  --d-tertiary-fixed: #dee0ff;
+  --d-on-tertiary-fixed: #00105a;
+  --d-error: #ba1a1a;
+  --d-error-container: #ffdad6;
+  --d-on-error-container: #93000a;
+  --d-radius: 0.25rem;
+  --d-radius-lg: 0.5rem;
+  --d-radius-xl: 0.75rem;
+  --d-radius-full: 9999px;
+  --d-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
+  --d-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  --d-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+  --d-space-xs: 0.25rem;
+  --d-space-sm: 0.5rem;
+  --d-space-md: 1rem;
+  --d-space-lg: 1.5rem;
+  --d-space-xl: 2rem;
+  --d-margin: 2rem;
+  --d-gutter: 1.5rem;
+  --d-font-heading: "Space Grotesk", system-ui, sans-serif;
+  --d-font-body: "Inter", system-ui, sans-serif;
+  --d-display-xl: 3.5rem; /* 56px */
+  --d-headline-lg: 2rem; /* 32px */
+  --d-headline-md: 1.5rem; /* 24px */
+  --d-headline-sm: 1rem; /* 16px */
+  --d-title-md: 1rem; /* 16px */
+  --d-body-lg: 1rem; /* 16px */
+  --d-body-md: 0.875rem; /* 14px */
+  --d-body-sm: 0.75rem; /* 12px */
+  --d-label-lg: 0.875rem; /* 14px */
+  --d-label-md: 0.75rem; /* 12px */
+  --d-label-sm: 0.6875rem; /* 11px */
+}
+
+.tb-shell {
+  background-color: var(--d-surface);
+  color: var(--d-on-surface);
+  font-family: var(--d-font-body);
+}
+
+/* Icon base — lucide-react renders <svg class="lucide lucide-<name>">, so the
+   `lucide` class is a stable hook. Sizing comes from each icon's `size` prop;
+   these rules only guard against squashing inside flex rows. */
+.tb-shell svg.lucide {
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* ==========================================================================
+   Page frame
+   ========================================================================== */
+
+.tb-shell .tb-shell__content {
+  padding: var(--d-space-lg) var(--d-margin);
+  max-width: 1600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.tb-shell .tb-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-space-lg);
+  align-content: start;
+}
+
+/* Page header: title block on the left, action cluster on the right. */
+.tb-shell .tb-page__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-space-md);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+@media (min-width: 1024px) {
+  .tb-shell .tb-page__head {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+.tb-shell .tb-page__head h1,
+.tb-shell .tb-page__head h2 {
+  font-family: var(--d-font-heading);
+  font-size: var(--d-headline-lg);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  color: var(--d-on-surface);
+  margin: 0;
+}
+.tb-shell .tb-page__head > div > p:not(.tb-auth__eyebrow) {
+  font-size: var(--d-body-md);
+  color: var(--d-on-surface-variant);
+  margin: var(--d-space-xs) 0 0;
+}
+
+/* The old eyebrow becomes the Stitch "live" micro-label. */
+.tb-shell .tb-auth__eyebrow {
+  font-family: var(--d-font-body);
+  font-size: var(--d-label-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--d-on-surface-variant);
+  margin: 0 0 var(--d-space-xs);
+}
+.tb-shell .tb-auth__help {
+  font-size: var(--d-body-md);
+  color: var(--d-on-surface-variant);
+  margin: 0;
+  text-align: left;
+}
+/* Inside the page header the help line is the page subtitle. */
+.tb-shell .tb-page__head .tb-auth__help {
+  margin-top: var(--d-space-xs);
+}
+
+/* ==========================================================================
+   Cards
+   ========================================================================== */
+
+.tb-shell .tb-card {
+  background-color: var(--d-surface-lowest);
+  border: 0;
+  border-radius: var(--d-radius-xl);
+  box-shadow: var(--d-shadow-sm);
+  padding: var(--d-space-lg);
+}
+.tb-shell .tb-card--flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.tb-shell .tb-cardhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--d-space-sm);
+  margin-bottom: var(--d-space-md);
+}
+.tb-shell .tb-cardhead h2,
+.tb-shell .tb-cardhead h3 {
+  font-family: var(--d-font-heading);
+  font-size: var(--d-headline-sm);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--d-on-surface);
+  margin: 0;
+}
+.tb-shell .tb-link {
+  font-size: var(--d-label-md);
+  font-weight: 700;
+  color: var(--d-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tb-shell .tb-link:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   KPI tiles — Stitch "high-contrast performance metric cards"
+   ========================================================================== */
+
+.tb-shell .tb-kpis {
+  display: grid;
+  gap: var(--d-space-md);
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+
+.tb-shell .tb-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--d-space-sm);
+  background-color: var(--d-surface-lowest);
+  border: 0;
+  border-top: 0;
+  border-radius: var(--d-radius-xl);
+  box-shadow: var(--d-shadow-sm);
+  padding: var(--d-space-md);
+  transition: box-shadow 140ms ease;
+}
+.tb-shell .tb-stat:hover {
+  box-shadow: var(--d-shadow-md);
+}
+.tb-shell .tb-stat__label {
+  font-size: var(--d-label-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--d-on-surface-variant);
+}
+.tb-shell .tb-stat__value {
+  font-family: var(--d-font-heading);
+  font-size: var(--d-headline-lg);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  color: var(--d-on-surface);
+  font-variant-numeric: tabular-nums;
+  margin-top: var(--d-space-xs);
+}
+.tb-shell .tb-stat__sub {
+  font-size: var(--d-body-sm);
+  line-height: 1.4;
+  color: var(--d-on-surface-variant);
+}
+
+/* ==========================================================================
+   Badges / chips
+   ========================================================================== */
+
+.tb-shell .tb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d-space-xs);
+  padding: 2px 0.5rem;
+  font-size: var(--d-label-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-radius: var(--d-radius-full);
+  border: 0;
+  white-space: nowrap;
+}
+.tb-shell .tb-badge--mint {
+  background-color: rgb(92 252 211 / 0.4);
+  color: var(--d-on-secondary-fixed-variant);
+}
+.tb-shell .tb-badge--periwinkle {
+  background-color: var(--d-tertiary-fixed);
+  color: var(--d-on-tertiary-fixed);
+}
+.tb-shell .tb-badge--slate {
+  background-color: var(--d-surface-container);
+  color: var(--d-on-surface);
+}
+.tb-shell .tb-badge--danger {
+  background-color: var(--d-error-container);
+  color: var(--d-on-error-container);
+}
+.tb-shell .tb-badge--warning {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+.tb-shell .tb-badge--neutral {
+  background-color: var(--d-surface-container);
+  color: var(--d-on-surface);
+}
+
+/* ==========================================================================
+   Buttons — Stitch primary is the mint "secondary-fixed" pill
+   ========================================================================== */
+
+.tb-shell .tb-btn {
+  border-radius: var(--d-radius-lg);
+  font-family: var(--d-font-body);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  transition: background-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+.tb-shell .tb-btn--sm {
+  font-size: var(--d-label-md);
+  padding: 0.375rem 0.75rem;
+}
+.tb-shell .tb-btn--md {
+  font-size: var(--d-label-lg);
+  padding: 0.5rem 1rem;
+}
+.tb-shell .tb-btn--lg {
+  font-size: var(--d-body-lg);
+  padding: 0.75rem 1.5rem;
+}
+
+.tb-shell .tb-btn--primary {
+  background-color: var(--d-secondary-fixed);
+  color: var(--d-on-secondary-fixed);
+  box-shadow: var(--d-shadow-sm);
+}
+.tb-shell .tb-btn--primary:hover:not(:disabled) {
+  background-color: var(--d-secondary-fixed-dim);
+  transform: none;
+  box-shadow: var(--d-shadow-md);
+}
+
+.tb-shell .tb-btn--secondary {
+  background-color: var(--d-surface-container);
+  color: var(--d-on-surface);
+  box-shadow: none;
+}
+.tb-shell .tb-btn--secondary:hover:not(:disabled) {
+  background-color: var(--d-surface-high);
+  transform: none;
+  box-shadow: none;
+}
+
+.tb-shell .tb-btn--ghost {
+  background-color: transparent;
+  color: var(--d-secondary);
+  border-color: var(--d-outline-variant);
+}
+.tb-shell .tb-btn--ghost:hover:not(:disabled) {
+  background-color: var(--d-surface-low);
+}
+
+.tb-shell .tb-btn--destructive {
+  background-color: var(--d-error);
+  color: #fff;
+}
+
+/* ==========================================================================
+   Forms
+   ========================================================================== */
+
+.tb-shell .tb-field__label {
+  font-size: var(--d-label-md);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--d-on-surface);
+}
+.tb-shell .tb-field__hint {
+  font-size: var(--d-body-sm);
+  color: var(--d-on-surface-variant);
+}
+.tb-shell .tb-input {
+  background-color: var(--d-surface-low);
+  border: 1px solid transparent;
+  border-radius: var(--d-radius-lg);
+  font-size: var(--d-body-md);
+  color: var(--d-on-surface);
+  padding: 0.5rem 0.75rem;
+}
+.tb-shell .tb-input::placeholder {
+  color: var(--d-outline);
+}
+.tb-shell .tb-input:hover:not(:disabled) {
+  border-color: var(--d-outline-variant);
+}
+.tb-shell .tb-input:focus {
+  outline: none;
+  background-color: var(--d-surface-lowest);
+  border-color: var(--d-secondary-fixed-dim);
+  box-shadow: 0 0 0 2px rgb(92 252 211 / 0.35);
+}
+
+/* ==========================================================================
+   Tables
+   ========================================================================== */
+
+.tb-shell .tb-table-wrap {
+  border: 0;
+  border-radius: var(--d-radius-xl);
+  background-color: var(--d-surface-lowest);
+  box-shadow: var(--d-shadow-sm);
+}
+.tb-shell .tb-table {
+  font-size: var(--d-body-md);
+}
+.tb-shell .tb-table thead th {
+  background-color: var(--d-surface-low);
+  color: var(--d-on-surface-variant);
+  font-size: var(--d-label-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--d-surface-high);
+}
+.tb-shell .tb-table tbody td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--d-surface-low);
+  color: var(--d-on-surface);
+}
+.tb-shell .tb-table tbody tr:hover {
+  background-color: var(--d-surface-low);
+}
+.tb-shell .tb-table__empty {
+  color: var(--d-on-surface-variant);
+}
+
+/* ==========================================================================
+   Lists / key-value blocks used by the existing pages
+   ========================================================================== */
+
+.tb-shell .tb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-space-sm);
+}
+.tb-shell .tb-list__item {
+  display: flex;
+  gap: var(--d-space-sm);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--d-space-sm);
+  border-radius: var(--d-radius-lg);
+  background-color: var(--d-surface);
+}
+.tb-shell .tb-list__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tb-shell .tb-list__title {
+  font-size: var(--d-label-lg);
+  font-weight: 600;
+  color: var(--d-on-surface);
+  margin: 0;
+}
+.tb-shell .tb-list__sub {
+  font-size: var(--d-body-sm);
+  color: var(--d-on-surface-variant);
+  margin: 0;
+}
+.tb-shell .tb-kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--d-space-sm) var(--d-space-md);
+  font-size: var(--d-body-md);
+  margin: 0;
+}
+.tb-shell .tb-kv dt {
+  color: var(--d-on-surface-variant);
+}
+.tb-shell .tb-kv dd {
+  margin: 0;
+  color: var(--d-on-surface);
+  font-weight: 600;
+  text-align: right;
+}
+
+/* ==========================================================================
+   Layout helpers
+   ========================================================================== */
+
+.tb-shell .tb-split {
+  display: grid;
+  gap: var(--d-space-lg);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: start;
+}
+.tb-shell .tb-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-space-lg);
+  align-content: start;
+}
+.tb-shell .tb-row {
+  display: flex;
+  gap: var(--d-space-sm);
+  flex-wrap: wrap;
+  align-items: center;
+}
+@media (max-width: 1024px) {
+  .tb-shell .tb-split {
+    grid-template-columns: 1fr;
+  }
+  .tb-shell .tb-shell__content {
+    padding: var(--d-space-md);
+  }
+}
+
+/* ==========================================================================
+   Stitch-specific building blocks
+   ========================================================================== */
+
+/* Toolbar of pill filters / selectors under a page header. */
+.tb-dash-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--d-space-sm);
+}
+.tb-dash-select {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d-space-xs);
+  padding: 0.5rem var(--d-space-md);
+  border-radius: var(--d-radius-lg);
+  background-color: var(--d-surface-lowest);
+  box-shadow: var(--d-shadow-sm);
+  color: var(--d-on-surface);
+  font-size: var(--d-label-md);
+  font-weight: 600;
+  border: 0;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+.tb-dash-select:hover {
+  background-color: var(--d-surface-low);
+}
+.tb-dash-select svg.lucide {
+  color: var(--d-outline);
+}
+
+/* KPI tile icon chip. */
+.tb-dash-kpiicon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--d-radius-lg);
+  background-color: var(--d-surface-low);
+  color: var(--d-on-surface);
+  flex-shrink: 0;
+}
+
+/* KPI tile header row. The generic .tb-row wraps, which drops the icon chip
+   below the value whenever the label is long ("Pending Applications"). Keep
+   the chip pinned top-right and let the label wrap instead. */
+.tb-shell .tb-stat .tb-row {
+  flex-wrap: nowrap;
+}
+.tb-shell .tb-stat .tb-row > div {
+  min-width: 0;
+}
+
+/* Segmented tab group (All / Players / Coaches / Guardians). */
+.tb-dash-tabs {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem;
+  border-radius: var(--d-radius-xl);
+  background-color: var(--d-surface-low);
+  box-shadow: var(--d-shadow-sm);
+}
+.tb-dash-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem var(--d-space-md);
+  border-radius: var(--d-radius-lg);
+  background: transparent;
+  border: 0;
+  color: var(--d-on-surface-variant);
+  font-size: var(--d-label-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+  white-space: nowrap;
+}
+.tb-dash-tab:hover {
+  color: var(--d-on-surface);
+}
+.tb-dash-tab--active {
+  background-color: var(--d-surface-lowest);
+  color: var(--d-on-surface);
+  box-shadow: var(--d-shadow-sm);
+}
+.tb-dash-tab__count {
+  padding: 0 0.375rem;
+  border-radius: var(--d-radius-full);
+  background-color: var(--d-surface-container);
+  color: var(--d-on-surface-variant);
+  font-size: var(--d-label-sm);
+  font-weight: 700;
+}
+
+/* Pill filter row (All / This Weekend / …). */
+.tb-dash-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--d-space-xs);
+}
+.tb-dash-pill {
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--d-radius-full);
+  background-color: var(--d-surface-container);
+  color: var(--d-on-surface);
+  font-size: var(--d-label-sm);
+  font-weight: 700;
+  border: 0;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+.tb-dash-pill:hover {
+  background-color: var(--d-surface-high);
+}
+.tb-dash-pill--active {
+  background-color: var(--d-on-surface);
+  color: var(--d-on-primary);
+}
+
+/* Section heading inside a card. */
+.tb-dash-section-title {
+  font-family: var(--d-font-heading);
+  font-size: var(--d-headline-sm);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--d-on-surface);
+  margin: 0;
+}
+
+/* Muted caption under a section title. */
+.tb-dash-caption {
+  font-size: var(--d-body-sm);
+  color: var(--d-on-surface-variant);
+  margin: 0;
+}
+
+/* Dark "Ask TeamBaze" copilot panel. */
+.tb-dash-copilot {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--d-radius-xl);
+  background-color: var(--d-primary-container);
+  color: var(--d-on-primary);
+  padding: var(--d-space-md);
+  box-shadow: var(--d-shadow-md);
+}
+@media (min-width: 1024px) {
+  .tb-dash-copilot {
+    padding: var(--d-space-lg);
+  }
+}
+.tb-dash-copilot__glow {
+  position: absolute;
+  right: -5rem;
+  top: -5rem;
+  width: 20rem;
+  height: 20rem;
+  border-radius: 50%;
+  background-color: rgb(92 252 211 / 0.1);
+  filter: blur(48px);
+  pointer-events: none;
+}
+.tb-dash-copilot__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-space-md);
+}
+.tb-dash-copilot__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-space-sm);
+  justify-content: space-between;
+}
+@media (min-width: 640px) {
+  .tb-dash-copilot__head {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+.tb-dash-copilot__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--d-radius-lg);
+  background-color: rgb(92 252 211 / 0.2);
+  color: var(--d-secondary-fixed);
+}
+.tb-dash-copilot__title {
+  font-family: var(--d-font-heading);
+  font-size: var(--d-headline-sm);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--d-on-primary);
+  margin: 0;
+}
+.tb-dash-copilot__tag {
+  padding: 2px 0.5rem;
+  border-radius: var(--d-radius-full);
+  background-color: rgb(92 252 211 / 0.3);
+  color: var(--d-secondary-fixed);
+  font-size: var(--d-label-sm);
+  font-weight: 700;
+}
+.tb-dash-copilot__sub {
+  font-size: var(--d-body-sm);
+  color: var(--d-on-primary-container);
+  margin: 0;
+}
+.tb-dash-copilot__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d-space-xs);
+  font-size: var(--d-label-sm);
+  color: var(--d-on-primary-container);
+}
+.tb-dash-copilot__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--d-secondary-fixed);
+}
+.tb-dash-copilot__inputrow {
+  display: flex;
+  align-items: center;
+  gap: var(--d-space-xs);
+  padding: var(--d-space-xs);
+  border-radius: var(--d-radius-xl);
+  background-color: rgb(211 228 254 / 0.1);
+}
+.tb-dash-copilot__input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  padding: 0.5rem;
+  font-size: var(--d-body-md);
+  color: var(--d-on-primary);
+}
+.tb-dash-copilot__input::placeholder {
+  color: rgb(125 132 150 / 0.8);
+}
+.tb-dash-copilot__input:focus {
+  outline: none;
+}
+.tb-dash-copilot__send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--d-radius-lg);
+  background-color: var(--d-secondary-fixed);
+  color: var(--d-on-secondary-fixed);
+  border: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.tb-dash-copilot__send:hover {
+  background-color: var(--d-secondary-fixed-dim);
+}
+.tb-dash-copilot__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--d-space-xs);
+}
+.tb-dash-copilot__chip {
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--d-radius-full);
+  background-color: rgb(211 228 254 / 0.1);
+  color: var(--d-on-primary);
+  font-size: var(--d-label-md);
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.tb-dash-copilot__chip:hover {
+  background-color: rgb(211 228 254 / 0.2);
+}
+
+/* Date / fixture pill used in list rows. */
+.tb-dash-datepill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--d-radius-lg);
+  background-color: var(--d-surface-highest);
+  color: var(--d-on-surface);
+  flex-shrink: 0;
+}
+.tb-dash-datepill__dow {
+  font-size: var(--d-label-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--d-on-surface-variant);
+}
+.tb-dash-datepill__day {
+  font-family: var(--d-font-heading);
+  font-size: var(--d-headline-sm);
+  font-weight: 700;
+  line-height: 1;
+}
+.tb-dash-datepill__mon {
+  font-size: 10px;
+  color: var(--d-on-surface-variant);
+}
+
+/* Row card used for fixtures / sessions / transactions. */
+.tb-dash-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-space-md);
+  justify-content: space-between;
+  padding: var(--d-space-md);
+  border-radius: var(--d-radius-xl);
+  background-color: var(--d-surface);
+  box-shadow: var(--d-shadow-sm);
+  transition: background-color 140ms ease;
+}
+.tb-dash-row:hover {
+  background-color: var(--d-surface-low);
+}
+@media (min-width: 768px) {
+  .tb-dash-row {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+.tb-dash-row__main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--d-space-md);
+  min-width: 0;
+}
+@media (min-width: 640px) {
+  .tb-dash-row__main {
+    align-items: center;
+  }
+}
+.tb-dash-row__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tb-dash-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--d-space-xs);
+  font-size: var(--d-label-sm);
+  color: var(--d-on-surface-variant);
+}
+.tb-dash-row__title {
+  font-family: var(--d-font-body);
+  font-size: var(--d-title-md);
+  font-weight: 700;
+  color: var(--d-on-surface);
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-dash-row__title span {
+  font-weight: 400;
+  color: var(--d-on-surface-variant);
+}
+.tb-dash-row__sub {
+  display: flex;
+  align-items: center;
+  gap: var(--d-space-xs);
+  font-size: var(--d-body-sm);
+  color: var(--d-on-surface-variant);
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-dash-row__side {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--d-space-xs);
+  flex-shrink: 0;
+}
+@media (min-width: 768px) {
+  .tb-dash-row__side {
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+  }
+}
+
+/* Week calendar grid. */
+.tb-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--d-space-sm);
+}
+@media (max-width: 1024px) {
+  .tb-cal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .tb-cal-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.tb-cal-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-space-sm);
+  min-height: 9rem;
+  padding: var(--d-space-sm);
+  border-radius: var(--d-radius-lg);
+  background-color: var(--d-surface);
+}
+.tb-cal-day--today {
+  background-color: var(--d-surface-low);
+  box-shadow: inset 0 0 0 2px var(--d-secondary-fixed);
+}
+.tb-cal-day__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--d-space-xs);
+}
+.tb-cal-day__dow {
+  font-size: var(--d-label-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--d-on-surface-variant);
+}
+.tb-cal-day__num {
+  font-family: var(--d-font-heading);
+  font-size: var(--d-headline-sm);
+  font-weight: 700;
+  color: var(--d-on-surface);
+}
+.tb-cal-day__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-space-xs);
+  flex: 1;
+}
+.tb-cal-day__empty {
+  color: var(--d-outline-variant);
+  font-size: var(--d-body-sm);
+}
+.tb-cal-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--d-radius-lg);
+  background-color: var(--d-surface-lowest);
+  box-shadow: var(--d-shadow-sm);
+  border-left: 3px solid var(--d-secondary-fixed);
+}
+.tb-cal-chip__time {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--d-secondary);
+}
+.tb-cal-chip__title {
+  font-size: var(--d-label-md);
+  font-weight: 700;
+  color: var(--d-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-cal-chip__team {
+  font-size: 10px;
+  color: var(--d-on-surface-variant);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Progress meter (payments collected vs outstanding). */
+.tb-dash-meter {
+  display: flex;
+  width: 100%;
+  height: 0.625rem;
+  border-radius: var(--d-radius-full);
+  overflow: hidden;
+  background-color: var(--d-surface-container);
+}
+.tb-dash-meter__fill {
+  height: 100%;
+  background-color: var(--d-secondary-fixed);
+}
+.tb-dash-meter__rest {
+  height: 100%;
+  background-color: var(--d-error);
+}
+
+/* Timeline used by the activity panel. */
+.tb-dash-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-space-md);
+  padding-left: var(--d-space-sm);
+}
+.tb-dash-timeline::before {
+  content: "";
+  position: absolute;
+  left: 1.25rem;
+  top: 0.75rem;
+  bottom: 0.75rem;
+  width: 2px;
+  background-color: var(--d-surface-container);
+}
+.tb-dash-timeline__item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--d-space-md);
+}
+.tb-dash-timeline__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background-color: var(--d-surface-high);
+  color: var(--d-on-surface);
+  flex-shrink: 0;
+  z-index: 1;
+}
+.tb-dash-timeline__icon--accent {
+  background-color: rgb(92 252 211 / 0.4);
+  color: var(--d-secondary);
+}
+.tb-dash-timeline__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.tb-dash-timeline__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--d-space-xs);
+}
+.tb-dash-timeline__title {
+  font-size: var(--d-label-md);
+  font-weight: 700;
+  color: var(--d-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-dash-timeline__time {
+  font-size: var(--d-label-sm);
+  color: var(--d-on-surface-variant);
+  flex-shrink: 0;
+}
+.tb-dash-timeline__text {
+  font-size: var(--d-body-sm);
+  color: var(--d-on-surface-variant);
+  margin: 2px 0 0;
+}
+
+/* Empty state inside a Stitch card. */
+.tb-shell .tb-empty {
+  color: var(--d-on-surface-variant);
+}
+
+/* Website builder preview frame. */
+.tb-web-preview {
+  border-radius: var(--d-radius-xl);
+  overflow: hidden;
+  background-color: var(--d-surface-low);
+  box-shadow: inset 0 0 0 1px var(--d-surface-high);
+}
+.tb-web-preview__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  background-color: var(--d-surface-container);
+}
+.tb-web-preview__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--d-outline-variant);
+}
+.tb-web-preview__url {
+  margin-left: var(--d-space-sm);
+  font-size: var(--d-label-sm);
+  color: var(--d-on-surface-variant);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-web-preview__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--d-space-sm);
+  padding: var(--d-space-lg);
+  text-align: center;
+  color: var(--d-on-surface-variant);
+}
+.tb-web-preview__body svg.lucide {
+  color: var(--d-outline);
+}
+
+/* Tabs re-skin — Stitch segmented underline. */
+.tb-shell .tb-tabs__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--d-space-xs);
+  border-bottom: 0;
+  padding: 0.25rem;
+  border-radius: var(--d-radius-xl);
+  background-color: var(--d-surface-low);
+  box-shadow: var(--d-shadow-sm);
+  width: fit-content;
+  max-width: 100%;
+}
+.tb-shell .tb-tabs__tab {
+  padding: 0.5rem var(--d-space-md);
+  border-radius: var(--d-radius-lg);
+  border-bottom: 0;
+  margin-bottom: 0;
+  font-size: var(--d-label-md);
+  font-weight: 600;
+  color: var(--d-on-surface-variant);
+  background: transparent;
+}
+.tb-shell .tb-tabs__tab:hover {
+  color: var(--d-on-surface);
+}
+.tb-shell .tb-tabs__tab--active {
+  background-color: var(--d-surface-lowest);
+  color: var(--d-on-surface);
+  box-shadow: var(--d-shadow-sm);
+}
+.tb-shell .tb-tabs__panel {
+  padding-top: var(--d-space-lg);
+}
+
+/* Alert re-skin. */
+.tb-shell .tb-alert {
+  border-radius: var(--d-radius-xl);
+  border: 0;
+  box-shadow: var(--d-shadow-sm);
+}

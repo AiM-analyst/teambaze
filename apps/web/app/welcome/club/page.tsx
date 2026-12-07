@@ -1,91 +1,23 @@
-import { Badge, Card, Select, TextInput } from "@teambaze/ui";
-import { DemoForm } from "../../../components/onboarding/DemoForm";
-import { ClubFlow } from "./ClubShell";
+import { Badge } from "@teambaze/ui";
+import { OnboardingShell } from "../../../components/onboarding/OnboardingShell";
+import { ClubIdentityForm } from "../../../components/onboarding/OnboardingFlow";
+import { onboardingContext } from "../../../lib/onboarding-page";
 
-/* Step 1 — Club Identity. Demo copy: Apex Athletic Club, Austin Texas. */
-export default function ClubIdentityPage() {
-  return (
-    <ClubFlow
-      step="identity"
-      stepLabel="Step 2 of 5 · Club identity"
-      done={0}
-      title="Tell us about your club"
-      lede="Name, home ground, and brand — shown on member invites, fixtures, and the public site. All copy here is illustrative."
-      backHref="/welcome/org-type"
-      backLabel="Back to organisation type"
-      nextHref="/welcome/club/rosters"
-      nextLabel="Continue to disciplines & rosters"
-    >
-      <DemoForm label="Club identity (demo)" className="tb-club__form">
-        <div className="tb-club__grid">
-          <TextInput
-            label="Club name"
-            id="club-name"
-            name="club-name"
-            placeholder="e.g. Apex Athletic Club"
-            defaultValue="Apex Athletic Club"
-            hint="Appears on invites, fixtures, and the club site (demo copy)"
-          />
-          <TextInput
-            label="Short code"
-            id="club-code"
-            name="club-code"
-            placeholder="e.g. APEX"
-            defaultValue="APEX"
-            hint="3–6 letters for fixtures and tables (demo copy)"
-          />
-        </div>
-        <div className="tb-club__grid">
-          <TextInput
-            label="Home ground / city"
-            id="club-city"
-            name="club-city"
-            placeholder="e.g. Austin, Texas"
-            defaultValue="Austin, Texas"
-          />
-          <Select
-            label="Primary sport"
-            id="club-sport"
-            name="club-sport"
-            options={[
-              { value: "multi", label: "Multi-sport" },
-              { value: "football", label: "Football" },
-              { value: "basketball", label: "Basketball" },
-              { value: "cricket", label: "Cricket" },
-              { value: "rugby", label: "Rugby" },
-            ]}
-            defaultValue="multi"
-          />
-        </div>
-        <Card className="tb-onb__why">
-          <span className="tb-gate__icon" aria-hidden="true">
-            ✓
-          </span>
-          <div>
-            <h2>Why identity matters (demo copy)</h2>
-            <p>
-              A verified identity unlocks the club website, branded invites,
-              and payment payouts. Verification itself is not built — this
-              panel is descriptive copy only.
-            </p>
-          </div>
-        </Card>
-      </DemoForm>
-      <Card>
-        <div className="tb-cardhead">
-          <h2>Brand preview</h2>
-          <Badge tone="mint">Illustrative</Badge>
-        </div>
-        <div className="tb-scenario__club">
-          <span className="tb-gate__icon" aria-hidden="true">
-            A
-          </span>
-          <div>
-            <h3>Apex Athletic Club · APEX</h3>
-            <p>Austin, Texas • Multi-sport • Tier 1 Club (demo copy)</p>
-          </div>
-        </div>
-      </Card>
-    </ClubFlow>
-  );
+export const dynamic = "force-dynamic";
+export default async function ClubIdentityPage({ searchParams }: { searchParams: { clubId?: string } }) {
+ const ctx = await onboardingContext(searchParams.clubId);
+ const draftData = (ctx.state.draft?.data ?? ctx.club?.onboardingDraft ?? {}) as Record<string, string>;
+ return (
+ <OnboardingShell userLabel={ctx.userLabel} step="identity">
+ <div className="tb-join"><p className="tb-onb__stepmeta"><Badge tone="periwinkle">Step 2 of 4</Badge><span>Club identity</span></p><h1>{ctx.club ? "Review your club identity" : "Tell us about your club"}</h1><p>Saved fields persist. Your club is created with an active owner membership and club_owner role.</p></div>
+ <ClubIdentityForm organisationType={ctx.club?.organisationType ?? ctx.state.draft?.organisationType ?? "club"} initial={{
+ name: ctx.club?.name ?? draftData.name ?? "", shortName: ctx.club?.shortName ?? draftData.shortName ?? "",
+ description: ctx.club?.description ?? draftData.description ?? "", history: ctx.club?.history ?? draftData.history ?? "",
+ contactEmail: ctx.club?.contactEmail ?? draftData.contactEmail ?? "", contactPhone: ctx.club?.contactPhone ?? draftData.contactPhone ?? "",
+ websiteUrl: ctx.club?.websiteUrl ?? draftData.websiteUrl ?? "", address: ctx.club?.address ?? draftData.address ?? "",
+ city: ctx.club?.city ?? draftData.city ?? "", state: ctx.club?.state ?? draftData.state ?? "", country: ctx.club?.country ?? draftData.country ?? "",
+ timezone: ctx.club?.timezone ?? "Europe/London", currency: ctx.club?.currency ?? "GBP",
+ }} existingClubId={ctx.club?.id} />
+ </OnboardingShell>
+ );
 }

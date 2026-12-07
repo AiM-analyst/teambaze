@@ -4,6 +4,7 @@ import * as React from "react";
 import { Alert, Button } from "@teambaze/ui";
 import { PasswordField } from "./PasswordField";
 import { POLICY_LABELS, checkPasswordClient } from "./password-client";
+import { Check, Circle } from "lucide-react";
 
 /* Set-new-password: token from ?token=, live policy, success = State 06. */
 export function ResetForm() {
@@ -58,7 +59,7 @@ export function ResetForm() {
     return (
       <Alert tone="warning" title="No reset link">
         Open the one-time link from your TeamBaze email to set a new password.{" "}
-        <a href="/forgot-password">Request a new link →</a>
+        <a href="/forgot-password">Request a new link</a>
       </Alert>
     );
   }
@@ -67,7 +68,7 @@ export function ResetForm() {
     return (
       <Alert tone="success" title="Password updated!">
         Password successfully updated! You can now sign in with your new password.
-        All other sessions were signed out. <a href="/sign-in">Continue to Sign In →</a>
+        All other sessions were signed out. <a href="/sign-in">Continue to Sign In</a>
       </Alert>
     );
   }
@@ -90,7 +91,7 @@ export function ResetForm() {
           <ul>
             {POLICY_LABELS.map((p) => (
               <li key={p.key} className={policy[p.key] ? "tb-policy__met" : "tb-policy__miss"}>
-                <span aria-hidden="true">{policy[p.key] ? "✓" : "○"}</span>{" "}
+                <span aria-hidden="true">{policy[p.key] ? <Check size={14} /> : <Circle size={14} />}</span>{" "}
                 {p.label} · {policy[p.key] ? "Met" : "Missing"}
               </li>
             ))}

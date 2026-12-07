@@ -1,0 +1,18 @@
+/* Fixtures workspace — shared list/card tokens plus row actions. */
+
+.tb-fixture-row__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--tb-space-2, 8px);
+}
+
+.tb-fixture-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--tb-space-2, 8px);
+  margin-top: var(--tb-space-3, 12px);
+}
+
+.tb-fixture-modal__actions button {
+  min-width: 120px;
+}

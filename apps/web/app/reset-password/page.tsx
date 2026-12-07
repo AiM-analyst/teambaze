@@ -1,5 +1,6 @@
 import { AuthShell, AuthStage } from "../../components/auth/AuthShell";
 import { ResetForm } from "../../components/auth/ResetForm";
+import { Check } from "lucide-react";
 
 /* Set a new password via the one-time link — revokes all other sessions. */
 export default function ResetPasswordPage() {
@@ -31,8 +32,8 @@ export default function ResetPasswordPage() {
       </div>
       <ResetForm />
       <div className="tb-auth__trust">
-        <span>✓ Encrypted in transit</span>
-        <span>✓ All sessions signed out on reset</span>
+        <span><Check size={16} aria-hidden="true" /> Encrypted in transit</span>
+        <span><Check size={16} aria-hidden="true" /> All sessions signed out on reset</span>
       </div>
     </AuthShell>
   );

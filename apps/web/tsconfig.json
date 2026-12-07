@@ -17,7 +17,8 @@
 "@teambaze/ui": ["../../packages/ui/src/index.ts"],
 "@teambaze/auth": ["../../packages/auth/src/index.ts"],
 "@teambaze/database": ["../../packages/database/src/index.ts"],
-"@teambaze/notifications": ["../../packages/notifications/src/index.ts"]
+"@teambaze/notifications": ["../../packages/notifications/src/index.ts"],
+"@teambaze/storage": ["../../packages/storage/src/index.ts"]
 },
 "plugins": [
 {

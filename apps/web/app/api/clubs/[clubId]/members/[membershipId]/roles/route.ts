@@ -16,7 +16,7 @@
  * effective permissions with denials winning), so it is preserved: removing
  * a grant here cannot override an explicit user-level denial.
  */
-import { getDb, getMemberRecord, setMembershipRoles } from "@teambaze/database";
+import { getDb, getMemberRecord, listAssignableClubRoles, setMembershipRoles } from "@teambaze/database";
 import { withClubAccess } from "../../../../../../../lib/club-route";
 import {
   canSeeMemberEmail,
@@ -36,6 +36,25 @@ export const dynamic = "force-dynamic";
 
 interface RouteParams {
   params: { clubId: string; membershipId: string };
+}
+
+/**
+ * GET /api/clubs/:clubId/members/:membershipId/roles
+ *
+ * Catalogue for the role picker. The membership id is validated against the
+ * club so a caller cannot probe another tenant; roles.manage is required.
+ * Platform-scoped and protected roles are excluded from the catalogue, but
+ * the PATCH handler remains the authority on what may actually be assigned.
+ */
+export async function GET(_req: Request, { params }: RouteParams): Promise<Response> {
+  return withClubAccess(params.clubId, ["roles.manage"], async ({ clubId }) => {
+    const membershipId = params.membershipId?.trim() ?? "";
+    if (!isMembershipId(membershipId)) return invalidMembershipId();
+    const db = getDb();
+    const member = await getMemberRecord(db, clubId, membershipId);
+    if (!member) return notFoundMember();
+    return Response.json({ ok: true, clubId, roles: await listAssignableClubRoles(db) });
+  });
 }
 
 export async function PATCH(req: Request, { params }: RouteParams): Promise<Response> {

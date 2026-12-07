@@ -1,0 +1,326 @@
+/**
+ * Client-safe typed access to the club operations APIs (teams, fixtures,
+ * website, finance, guardians, member import).
+ *
+ * Every URL is built from the SERVER-PROVIDED clubId — a client never picks
+ * a tenant. Errors are normalised by apiFetch so components can show an
+ * honest message without echoing raw server bodies.
+ */
+import { apiFetch, type ApiResult } from "./member-api";
+
+export type { ApiResult };
+
+const base = (clubId: string, path: string) =>
+  `/api/clubs/${encodeURIComponent(clubId)}${path}`;
+
+/* ------------------------------- teams -------------------------------- */
+
+export interface TeamSummary {
+  id: string;
+  name: string;
+  slug: string;
+  ageGroup: string | null;
+  status: string;
+  playerCount: number;
+  coachCount: number;
+}
+
+export interface RosterEntry {
+  teamMembershipId: string;
+  userId: string;
+  name: string;
+  email: string;
+  membershipType: string;
+  jerseyNumber: number | null;
+  joinedAt: string;
+}
+
+export interface AssignableMember {
+  userId: string;
+  name: string;
+  email: string;
+  membershipType: string;
+}
+
+export const teamApi = {
+  list: (clubId: string) =>
+    apiFetch<{ ok: true; teams: TeamSummary[] }>(base(clubId, "/teams")),
+
+  detail: (clubId: string, teamId: string) =>
+    apiFetch<{ ok: true; roster: RosterEntry[]; assignable: AssignableMember[] }>(
+      base(clubId, `/teams/${encodeURIComponent(teamId)}`),
+    ),
+
+  create: (clubId: string, input: { name: string; ageGroup?: string }) =>
+    apiFetch<{ ok: true; team: { id: string } }>(base(clubId, "/teams"), {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  update: (
+    clubId: string,
+    teamId: string,
+    input: { name?: string; ageGroup?: string | null; status?: string },
+  ) =>
+    apiFetch<{ ok: true }>(base(clubId, `/teams/${encodeURIComponent(teamId)}`), {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+
+  addMember: (
+    clubId: string,
+    teamId: string,
+    input: { userId: string; membershipType?: string; jerseyNumber?: number | null },
+  ) =>
+    apiFetch<{ ok: true; teamMembershipId: string }>(
+      base(clubId, `/teams/${encodeURIComponent(teamId)}/members`),
+      { method: "POST", body: JSON.stringify(input) },
+    ),
+
+  removeMember: (clubId: string, teamId: string, userId: string) =>
+    apiFetch<{ ok: true }>(
+      base(clubId, `/teams/${encodeURIComponent(teamId)}/members?userId=${encodeURIComponent(userId)}`),
+      { method: "DELETE" },
+    ),
+};
+
+/* ------------------------------ fixtures ------------------------------ */
+
+export interface Fixture {
+  id: string;
+  homeTeamId: string | null;
+  awayTeamId: string | null;
+  homeTeamName: string | null;
+  awayTeamName: string | null;
+  venueName: string | null;
+  seasonName: string | null;
+  scheduledAt: string | null;
+  fixtureStatus: string;
+  homeScore: string | null;
+  awayScore: string | null;
+  resultSummary: string | null;
+}
+
+export const fixtureApi = {
+  list: (clubId: string) =>
+    apiFetch<{ ok: true; fixtures: Fixture[] }>(base(clubId, "/fixtures")),
+
+  create: (
+    clubId: string,
+    input: {
+      homeTeamId?: string | null;
+      awayTeamId?: string | null;
+      scheduledAt?: string | null;
+      fixtureStatus?: string;
+    },
+  ) =>
+    apiFetch<{ ok: true; fixtureId: string }>(base(clubId, "/fixtures"), {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  update: (
+    clubId: string,
+    fixtureId: string,
+    input: {
+      scheduledAt?: string | null;
+      fixtureStatus?: string;
+      homeScore?: string | null;
+      awayScore?: string | null;
+      resultSummary?: string | null;
+    },
+  ) =>
+    apiFetch<{ ok: true }>(base(clubId, `/fixtures/${encodeURIComponent(fixtureId)}`), {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+};
+
+/* ------------------------------- website ------------------------------ */
+
+export interface ContentBlock {
+  kind: string;
+  text?: string;
+}
+
+export interface WebsitePage {
+  id: string;
+  slug: string;
+  title: string;
+  published: boolean;
+  sortOrder: number;
+  blocks: ContentBlock[];
+}
+
+export interface WebsiteState {
+  websiteId: string;
+  subdomain: string | null;
+  publicationStatus: string;
+  pages: WebsitePage[];
+}
+
+export const websiteApi = {
+  get: (clubId: string) =>
+    apiFetch<{ ok: true; website: WebsiteState }>(base(clubId, "/website")),
+
+  publishSite: (clubId: string) =>
+    apiFetch<{ ok: true }>(base(clubId, "/website"), { method: "POST" }),
+
+  createPage: (clubId: string, input: { title: string }) =>
+    apiFetch<{ ok: true; pageId: string }>(base(clubId, "/website/pages"), {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  savePage: (
+    clubId: string,
+    pageId: string,
+    input: { title?: string; blocks?: ContentBlock[] },
+  ) =>
+    apiFetch<{ ok: true }>(base(clubId, `/website/pages/${encodeURIComponent(pageId)}`), {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+
+  setPublished: (clubId: string, pageId: string, published: boolean) =>
+    apiFetch<{ ok: true }>(base(clubId, `/website/pages/${encodeURIComponent(pageId)}`), {
+      method: "PATCH",
+      body: JSON.stringify({ published }),
+    }),
+};
+
+/* ------------------------------- finance ------------------------------ */
+
+export interface Invoice {
+  id: string;
+  invoiceNumber: string;
+  billedUserId: string | null;
+  billedName: string | null;
+  currency: string;
+  amountDue: number;
+  amountPaid: number;
+  status: string;
+  issuedAt: string | null;
+  dueAt: string | null;
+  createdAt: string;
+}
+
+export interface Payment {
+  id: string;
+  amount: number;
+  currency: string;
+  method: string;
+  status: string;
+  providerReference: string | null;
+  receivedAt: string | null;
+  createdAt: string;
+  payerName: string | null;
+}
+
+export interface BillableMember {
+  userId: string;
+  name: string;
+  email: string;
+}
+
+export const financeApi = {
+  invoices: (clubId: string) =>
+    apiFetch<{ ok: true; invoices: Invoice[]; members: BillableMember[] }>(
+      base(clubId, "/finance/invoices"),
+    ),
+
+  createInvoice: (
+    clubId: string,
+    input: { amountDue: number; billedUserId?: string | null; dueAt?: string | null },
+  ) =>
+    apiFetch<{ ok: true; invoiceId: string; invoiceNumber: string }>(
+      base(clubId, "/finance/invoices"),
+      { method: "POST", body: JSON.stringify(input) },
+    ),
+
+  payments: (clubId: string) =>
+    apiFetch<{ ok: true; payments: Payment[] }>(base(clubId, "/finance/payments")),
+
+  recordPayment: (
+    clubId: string,
+    input: {
+      amount: number;
+      method: string;
+      invoiceId?: string | null;
+      providerReference?: string | null;
+    },
+  ) =>
+    apiFetch<{ ok: true; paymentId: string }>(base(clubId, "/finance/payments"), {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+};
+
+/* ------------------------------ guardians ----------------------------- */
+
+export interface GuardianLink {
+  id: string;
+  parentUserId: string;
+  parentName: string;
+  parentEmail: string;
+  childUserId: string;
+  childName: string;
+  childEmail: string;
+  relationshipType: string;
+  verificationStatus: string;
+  verifiedAt: string | null;
+  createdAt: string;
+}
+
+export const guardianApi = {
+  list: (clubId: string) =>
+    apiFetch<{ ok: true; links: GuardianLink[] }>(base(clubId, "/guardians")),
+
+  link: (
+    clubId: string,
+    input: { parentUserId: string; childUserId: string; verify?: boolean },
+  ) =>
+    apiFetch<{ ok: true; linkId: string }>(base(clubId, "/guardians"), {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  revoke: (clubId: string, linkId: string) =>
+    apiFetch<{ ok: true }>(
+      base(clubId, `/guardians?linkId=${encodeURIComponent(linkId)}`),
+      { method: "DELETE" },
+    ),
+};
+
+/* --------------------------- member import ---------------------------- */
+
+export interface ImportOutcome {
+  line: number;
+  email: string;
+  status: "membership_created" | "invited" | "already_member" | "failed";
+  message?: string;
+  inviteToken?: string;
+  team?: string | null;
+}
+
+export interface ImportResponse {
+  ok: true;
+  summary: {
+    rows: number;
+    created: number;
+    invited: number;
+    skipped: number;
+    duplicatesInFile: number;
+    invalidRows: number;
+  };
+  outcomes: ImportOutcome[];
+  rowErrors: Array<{ line: number; message: string }>;
+}
+
+export const importApi = {
+  run: (clubId: string, csv: string, inviteUnknown: boolean) =>
+    apiFetch<ImportResponse>(base(clubId, "/members/import"), {
+      method: "POST",
+      body: JSON.stringify({ csv, inviteUnknown }),
+    }),
+};

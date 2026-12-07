@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Check } from "lucide-react";
 
 export type AuthTab = "sign-in" | "sign-up" | "recovery";
 
@@ -59,9 +60,9 @@ export function AuthShell({
       </main>
       <footer className="tb-auth__foot">
         <ul>
-          <li><span aria-hidden="true">✓</span> Encrypted in transit</li>
-          <li><span aria-hidden="true">✓</span> Privacy-respecting by design</li>
-          <li><span aria-hidden="true">✓</span> Safeguarding-aware workflows</li>
+          <li><Check size={16} aria-hidden="true" /> Encrypted in transit</li>
+          <li><Check size={16} aria-hidden="true" /> Privacy-respecting by design</li>
+          <li><Check size={16} aria-hidden="true" /> Safeguarding-aware workflows</li>
         </ul>
         <p>© 2025 TeamBaze Technologies. All sports operations secured.</p>
       </footer>

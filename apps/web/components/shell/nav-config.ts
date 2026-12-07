@@ -10,6 +10,12 @@ export interface NavLink {
   id: string;
   label: string;
   href: string;
+  /**
+   * Key into the sidebar icon map (NAV_ICONS in Sidebar.tsx). Kept as a plain
+   * string so this module stays framework-free — it is imported by the server
+   * layout and by unit tests, neither of which should pull in React components.
+   */
+  icon?: string;
 }
 
 export interface NavGroup {
@@ -24,21 +30,21 @@ export const CLUB_ADMIN_NAV: Array<NavGroup> = [
   {
     id: "overview",
     heading: "Overview",
-    links: [{ id: "overview", label: "Overview", href: "/overview" }],
+    links: [{ id: "overview", label: "Overview", href: "/overview", icon: "LayoutDashboard" }],
   },
   {
     id: "club-management",
     heading: "Club Management",
     links: [
-      { id: "members", label: "Members", href: "/members" },
-      { id: "teams", label: "Teams & Squads", href: "/teams" },
-      { id: "fixtures", label: "Fixtures & Results", href: "/fixtures" },
-      { id: "calendar", label: "Calendar & Training", href: "/calendar" },
-      { id: "seasons", label: "Seasons", href: "/seasons" },
-      { id: "payments", label: "Payments & Finance", href: "/payments" },
-      { id: "reports", label: "Reports & Analytics", href: "/reports" },
-      { id: "website", label: "Website", href: "/website" },
-      { id: "settings", label: "Settings", href: "/settings" },
+      { id: "members", label: "Members", href: "/members", icon: "Users" },
+      { id: "teams", label: "Teams & Squads", href: "/teams", icon: "UsersRound" },
+      { id: "calendar", label: "Calendar & Training", href: "/calendar", icon: "CalendarDays" },
+      { id: "fixtures", label: "Fixtures & Matchday", href: "/fixtures", icon: "Goal" },
+      { id: "seasons", label: "Seasons", href: "/seasons", icon: "Repeat" },
+      { id: "payments", label: "Payments & Finance", href: "/payments", icon: "Receipt" },
+      { id: "reports", label: "Reports & Analytics", href: "/reports", icon: "ChartColumn" },
+      { id: "website", label: "Website Builder", href: "/website", icon: "Globe" },
+      { id: "settings", label: "Settings", href: "/settings", icon: "Settings" },
     ],
   },
 ];
@@ -116,3 +122,38 @@ export const NAV_BY_ROLE: Record<ShellRole, Array<NavGroup>> = {
   coach: COACH_NAV,
   member: MEMBER_NAV,
 };
+
+/**
+ * Permission gate for each Club Admin link. Computed on the SERVER from the
+ * active membership's resolved permissions (deny-wins), then handed to the
+ * shell as an already-filtered list. Links with no key (Overview, Ask AI) are
+ * available to any active member.
+ */
+export const NAV_REQUIRED_PERMISSION: Record<string, string> = {
+  members: "members.view",
+  teams: "teams.view",
+  fixtures: "fixtures.view",
+  calendar: "fixtures.view",
+  seasons: "fixtures.view",
+  payments: "finance.view",
+  reports: "reports.view",
+  website: "website.view",
+  settings: "club.view",
+};
+
+/** Pure filter: returns the same design groups with forbidden links removed. */
+export function filterNavByPermissions(
+  groups: Array<NavGroup>,
+  permissions: ReadonlySet<string> | readonly string[],
+): Array<NavGroup> {
+  const held = permissions instanceof Set ? permissions : new Set(permissions);
+  return groups
+    .map((group) => ({
+      ...group,
+      links: group.links.filter((link) => {
+        const needed = NAV_REQUIRED_PERMISSION[link.id];
+        return !needed || held.has(needed);
+      }),
+    }))
+    .filter((group) => group.links.length > 0);
+}

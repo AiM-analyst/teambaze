@@ -1,0 +1,89 @@
+/* Public club site — light mode, brand tokens, no app chrome. */
+
+.tb-public {
+  --tb-public-accent: #29d9b2;
+  min-height: 100vh;
+  background: #f6f8fc;
+  color: #0b1220;
+  font-family: var(--tb-font-body, Inter, system-ui, sans-serif);
+  padding: 48px 20px 64px;
+}
+
+.tb-public__header {
+  max-width: 880px;
+  margin: 0 auto 40px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.tb-public__logo {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+}
+
+.tb-public__header h1 {
+  font-family: var(--tb-font-heading, "Space Grotesk", system-ui, sans-serif);
+  font-size: 32px;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.tb-public__section {
+  max-width: 880px;
+  margin: 0 auto 32px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 28px 32px;
+}
+
+.tb-public__page-title {
+  font-family: var(--tb-font-heading, "Space Grotesk", system-ui, sans-serif);
+  font-size: 22px;
+  margin: 0 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--tb-public-accent);
+  display: inline-block;
+}
+
+.tb-public__section h2:not(.tb-public__page-title) {
+  font-family: var(--tb-font-heading, "Space Grotesk", system-ui, sans-serif);
+  font-size: 18px;
+  margin: 20px 0 8px;
+}
+
+.tb-public__section p {
+  color: #334155;
+  line-height: 1.65;
+  margin: 0 0 12px;
+}
+
+.tb-public__contact,
+.tb-public__teams,
+.tb-public__fixtures {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #334155;
+}
+
+.tb-public__contact a {
+  color: #0b1220;
+  text-decoration: underline;
+}
+
+.tb-public__footer {
+  max-width: 880px;
+  margin: 40px auto 0;
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+}

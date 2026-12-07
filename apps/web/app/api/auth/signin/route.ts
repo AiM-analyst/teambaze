@@ -24,6 +24,11 @@ import {
   requestContext,
   sessionCookieHeader,
 } from "../../../../lib/auth";
+import {
+  MFA_CHALLENGE_COOKIE,
+  MFA_CHALLENGE_TTL_MS,
+  createChallenge,
+} from "../../../../lib/mfa";
 
 export const dynamic = "force-dynamic";
 
@@ -133,6 +138,44 @@ export async function POST(req: Request): Promise<Response> {
       },
       { status: 403 },
     );
+  }
+
+  // Second factor: when MFA is on, the password step mints a short-lived
+  // challenge instead of a session. The session only exists after
+  // POST /api/auth/mfa/verify succeeds, so a stolen password alone is useless.
+  if (user.mfaEnabled) {
+    const challenge = await createChallenge(user.id);
+    const ctx = Buffer.from(
+      JSON.stringify({ remember, next: isSafeNext(body.next) ? body.next! : "" }),
+    ).toString("base64url");
+    const res = Response.json(
+      {
+        ok: true,
+        mfaRequired: true,
+        email: maskEmail(email),
+        message: "Enter the code from your authenticator app to finish signing in.",
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+    res.headers.append(
+      "Set-Cookie",
+      `${MFA_CHALLENGE_COOKIE}=${challenge.token}; Path=/api/auth; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(
+        MFA_CHALLENGE_TTL_MS / 1000,
+      )}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`,
+    );
+    res.headers.append(
+      "Set-Cookie",
+      `tb_mfa_ctx=${ctx}; Path=/api/auth; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(
+        MFA_CHALLENGE_TTL_MS / 1000,
+      )}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`,
+    );
+    await recordSecurityEvent({
+      userId: user.id,
+      eventType: "mfa_challenge_issued",
+      ipAddress: ip,
+      userAgent,
+    });
+    return res;
   }
 
   const { token } = await createSession(user.id, remember, {

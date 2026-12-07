@@ -1,0 +1,19 @@
+/* Finance workspace — shared list/card tokens plus header actions. */
+
+.tb-finance-head__actions {
+  display: flex;
+  gap: var(--tb-space-2, 8px);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.tb-finance-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--tb-space-2, 8px);
+  margin-top: var(--tb-space-3, 12px);
+}
+
+.tb-finance-modal__actions button {
+  min-width: 130px;
+}

@@ -263,7 +263,26 @@ export const SECURITY_EVENTS = {
   passwordChanged: "password_changed",
   sessionRevoked: "session_revoked",
   accountSuspended: "account_suspended",
+  // OTP / MFA throttling + outcomes
+  otpFailed: "otp_failed",
+  otpLocked: "otp_locked",
+  oauthAccountLinked: "oauth_account_linked",
+  oauthSignIn: "oauth_signin",
+  oauthSignUp: "oauth_signup",
+  oauthRejected: "oauth_rejected",
+  mfaEnrolled: "mfa_enrolled",
+  mfaDisabled: "mfa_disabled",
+  mfaChallengePassed: "mfa_challenge_passed",
+  mfaChallengeFailed: "mfa_challenge_failed",
+  mfaRecoveryUsed: "mfa_recovery_used",
 } as const;
 
 export type SecurityEvent =
   (typeof SECURITY_EVENTS)[keyof typeof SECURITY_EVENTS];
+
+/* ------------------------------------------------------------------ */
+/* Re-exports: OAuth protocol helpers (pure) and MFA primitives        */
+/* ------------------------------------------------------------------ */
+
+export * from "./oauth.js";
+export * from "./mfa.js";

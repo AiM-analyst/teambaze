@@ -10,6 +10,7 @@ import "../components/demo/DemoBanner.css";
 import "../components/demo/AiBanner.css";
 import "../components/demo/demo.css";
 import "./landing.css";
+import "./dashboard.css";
 import "../components/auth/auth.css";
 import "../components/onboarding/onboarding.css";
 
@@ -36,6 +37,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={heading.className}>
+      <head>
+      </head>
       <body className={body.className}>{children}</body>
     </html>
   );

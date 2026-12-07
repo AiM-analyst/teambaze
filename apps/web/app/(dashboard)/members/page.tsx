@@ -1,44 +1,46 @@
-import { Badge, Card, SearchInput, Select, Table } from "@teambaze/ui";
-import { DemoBanner } from "../../../components/demo/DemoBanner";
+import { Alert } from "@teambaze/ui";
+import { GuardiansPanel } from "../../../components/members/GuardiansPanel";
+import { MembersWorkspace } from "../../../components/members/MembersWorkspace";
+import { getWorkspace } from "../../../lib/club-workspace";
 
-/* Members management demo. Search/filters are static; rows are Figma samples. */
-interface MemberRow { name: string; squad: string; status: string; tone: "mint" | "periwinkle" | "slate" | "danger" | "warning"; dues: string; }
+/**
+ * Members Management — the Figma Members frame backed by the existing
+ * protected member APIs. The server passes only the authorised clubId and
+ * resolved permissions; the client never chooses a tenant.
+ */
+export const dynamic = "force-dynamic";
 
-const ROWS: Array<MemberRow> = [
-  { name: "Alexandre Silva", squad: "Academy U19 — Premier Flight", status: "Match Ready", tone: "mint", dues: "Paid" },
-  { name: "Ethan Miller (#12)", squad: "U-14 Colts", status: "Squad Reserve", tone: "slate", dues: "Pending Dues Clearance" },
-  { name: "Marcus Vance", squad: "Senior Men (First XI)", status: "Confirmed Starting XI", tone: "mint", dues: "Paid" },
-  { name: "Liam Foster", squad: "U-12 Development Squad", status: "Pending Clearance", tone: "warning", dues: "Pending" },
-];
+export default async function MembersPage() {
+  const workspace = await getWorkspace();
 
-export default function MembersPage() {
+  if (!workspace?.club) {
+    return (
+      <div className="tb-page">
+        <Alert tone="warning" title="No active club">
+          You need an active club membership to view members.
+        </Alert>
+      </div>
+    );
+  }
+  if (!workspace.permissions.includes("members.view")) {
+    return (
+      <div className="tb-page">
+        <Alert tone="warning" title="Members are not available to your role">
+          Ask a club administrator if you need access to the member directory.
+        </Alert>
+      </div>
+    );
+  }
+
   return (
-    <div className="tb-page">
-      <DemoBanner area="Members" />
-      <Card>
-        <div className="tb-cardhead">
-          <h2>Members</h2>
-          <div className="tb-row">
-            <SearchInput label="Search by name, email, jersey number, role, or ID" placeholder="Search by name, email, jersey #, role, or ID..." />
-          </div>
-        </div>
-        <div className="tb-row">
-          <Select id="demo-role" label="Role filter" options={[{ value: "all", label: "All Roles" }]} defaultValue="all" />
-          <Select id="demo-squad" label="Squad filter" options={[{ value: "all", label: "All Squads / Teams" }]} defaultValue="all" />
-          <Select id="demo-dues" label="Dues filter" options={[{ value: "all", label: "All Dues & Status" }]} defaultValue="all" />
-        </div>
-      </Card>
-      <Table<MemberRow>
-        caption="Club members (sample rows)"
-        columns={[
-          { key: "name", header: "Member", render: (r) => r.name },
-          { key: "squad", header: "Squad", render: (r) => r.squad },
-          { key: "status", header: "Status", render: (r) => <Badge tone={r.tone}>{r.status}</Badge> },
-          { key: "dues", header: "Dues", render: (r) => r.dues },
-        ]}
-        rows={ROWS}
-        getRowId={(r) => r.name}
+    <>
+      <MembersWorkspace
+        clubId={workspace.club.id}
+        permissions={workspace.permissions}
       />
-    </div>
+      <div className="tb-page">
+        <GuardiansPanel clubId={workspace.club.id} permissions={workspace.permissions} />
+      </div>
+    </>
   );
 }
