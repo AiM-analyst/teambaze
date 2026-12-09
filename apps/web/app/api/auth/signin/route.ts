@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 import {
   clubMemberships,
   getDb,
+  getMembershipRoles,
   users,
 } from "@teambaze/database";
 import {
@@ -204,7 +205,27 @@ export async function POST(req: Request): Promise<Response> {
     )
     .limit(2);
 
-  const fallback = memberships.length > 0 ? "/overview" : "/welcome";
+  // Role-aware landing: coach-type roles land in the Coach Workspace, plain
+  // players in the Player Portal, everyone else in the Club Admin overview.
+  // Previously every role landed on /overview, so a player's first screen was
+  // the club-admin dashboard — the "player flow looks like the coach flow" bug.
+  let fallback = "/welcome";
+  if (memberships.length > 0) {
+    fallback = "/overview";
+    const roles = await getMembershipRoles(db, memberships[0].id);
+    if (
+      roles.includes("coach") ||
+      roles.includes("team_manager")
+    ) {
+      fallback = "/coach";
+    } else if (
+      !roles.some((r) =>
+        ["club_owner", "club_admin", "finance_officer"].includes(r),
+      )
+    ) {
+      fallback = "/player";
+    }
+  }
   const next = isSafeNext(body.next) ? body.next! : fallback;
 
   return Response.json(
