@@ -26,3 +26,7 @@ apps/web/.data/
 
 # Local scratch scripts
 tmp-grant.ts
+
+# Per-instance dev build dirs (parallel role servers)
+apps/web/.next-coach/
+apps/web/.next-player/
