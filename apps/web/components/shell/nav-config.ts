@@ -105,6 +105,26 @@ export const COACH_NAV: Array<NavGroup> = [
   },
 ];
 
+/**
+ * Player Portal navigation.
+ *
+ * Every href resolves to a real Player Portal screen. Links are added as
+ * each screen is built — an href to a screen that does not exist would break
+ * the "all nav hrefs must resolve" rule, so unbuilt areas are simply absent.
+ */
+export const PLAYER_NAV: Array<NavGroup> = [
+  {
+    id: "player",
+    heading: "Player Portal",
+    links: [
+      { id: "player-overview", label: "Overview", href: "/player", icon: "LayoutDashboard" },
+      { id: "player-profile", label: "My Profile", href: "/player/profile", icon: "Users" },
+      { id: "player-squad", label: "My Squad", href: "/player/squad", icon: "UsersRound" },
+      { id: "player-training", label: "Training Calendar", href: "/player/training", icon: "CalendarDays" },
+    ],
+  },
+];
+
 export const MEMBER_NAV: Array<NavGroup> = [
   {
     id: "core",

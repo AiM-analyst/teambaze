@@ -115,6 +115,22 @@ export type {
   CoachPerPlayerAttendance,
 } from "./coach-management.js";
 export {
+  PLAYER_MEMBERSHIP_TYPE,
+  getPlayerPortalSummary,
+  getPlayerTrainingCalendar,
+} from "./player-portal.js";
+export type {
+  PlayerTeam,
+  PlayerFixture,
+  PlayerTrainingSession,
+  PlayerAttendanceSummary,
+  PlayerFinanceSummary,
+  PlayerNotice,
+  PlayerPortalSummary,
+  PlayerTrainingEntry,
+  PlayerTrainingCalendar,
+} from "./player-portal.js";
+export {
   FIXTURE_STATUS_VALUES,
   listClubFixtures,
   createClubFixture,
