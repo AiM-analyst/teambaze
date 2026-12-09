@@ -84,22 +84,21 @@ export const LEAGUE_ADMIN_NAV: Array<NavGroup> = [
   },
 ];
 
+/**
+ * Coach Workspace navigation.
+ *
+ * Every href resolves to a real Coach Workspace screen. Links are added as
+ * each screen is built — an href to a screen that does not exist would break
+ * the "all nav hrefs must resolve" rule, so unbuilt areas are simply absent.
+ */
 export const COACH_NAV: Array<NavGroup> = [
   {
     id: "core",
     heading: "Core Operations",
     links: [
-      { id: "dashboard", label: "Dashboard", href: "/overview" },
-      { id: "squads", label: "My Squads", href: "/overview" },
-      { id: "fixtures", label: "Fixtures & Events", href: "/overview" },
-    ],
-  },
-  {
-    id: "program",
-    heading: "Sport Program",
-    links: [
-      { id: "sessions", label: "Training Sessions", href: "/overview" },
-      { id: "availability", label: "Availability", href: "/overview" },
+      { id: "coach-overview", label: "Overview", href: "/coach", icon: "LayoutDashboard" },
+      { id: "coach-squads", label: "My Squads", href: "/coach/squads", icon: "UsersRound" },
+      { id: "coach-fixtures", label: "Fixtures & Matchday", href: "/coach/fixtures", icon: "Goal" },
     ],
   },
 ];
@@ -130,6 +129,9 @@ export const NAV_BY_ROLE: Record<ShellRole, Array<NavGroup>> = {
  * available to any active member.
  */
 export const NAV_REQUIRED_PERMISSION: Record<string, string> = {
+  "coach-overview": "club.view",
+  "coach-squads": "teams.view",
+  "coach-fixtures": "fixtures.view",
   members: "members.view",
   teams: "teams.view",
   fixtures: "fixtures.view",

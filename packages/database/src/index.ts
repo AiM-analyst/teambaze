@@ -86,6 +86,29 @@ export type {
   RosterWriteResult,
 } from "./team-management.js";
 export {
+  COACH_MEMBERSHIP_TYPE,
+  listCoachSquads,
+  isCoachOfSquad,
+  listCoachFixtures,
+  listCoachResults,
+  listCoachTraining,
+  listCoachAttendance,
+  getCoachSquadRoster,
+  getCoachDashboard,
+  getCoachFixture,
+  getCoachPlayerDetail,
+} from "./coach-management.js";
+export type {
+  CoachSquad,
+  CoachFixture,
+  CoachFixtureDetail,
+  CoachPlayerDetail,
+  CoachTrainingSession,
+  AttendanceRoll,
+  CoachSquadRoster,
+  CoachDashboardSummary,
+} from "./coach-management.js";
+export {
   FIXTURE_STATUS_VALUES,
   listClubFixtures,
   createClubFixture,

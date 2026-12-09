@@ -17,6 +17,9 @@ const ROUTES: Record<string, { title: string; activeId?: string }> = {
   "/website": { title: "Website", activeId: "website" },
   "/settings": { title: "Settings", activeId: "settings" },
   "/ask-ai": { title: "Ask TeamBaze AI" },
+  "/coach": { title: "Coach Overview", activeId: "coach-overview" },
+  "/coach/squads": { title: "My Squads", activeId: "coach-squads" },
+  "/coach/fixtures": { title: "Fixtures & Matchday", activeId: "coach-fixtures" },
 };
 
 export interface ShellHostProps {
@@ -25,13 +28,23 @@ export interface ShellHostProps {
   clubs: TopbarClub[];
   user: { name: string; email: string; initials: string };
   roleLabel: string;
+  /** Topbar title for routes not in the map (detail pages, e.g. a squad). */
+  fallbackTitle?: string;
   children: React.ReactNode;
 }
 
 /** Client-only concern: which route is active. All security data is server-provided. */
-export function ShellHost({ groups, club, clubs, user, roleLabel, children }: ShellHostProps) {
+export function ShellHost({
+  groups,
+  club,
+  clubs,
+  user,
+  roleLabel,
+  fallbackTitle = "Club Admin",
+  children,
+}: ShellHostProps) {
   const pathname = usePathname();
-  const route = ROUTES[pathname] ?? { title: "Club Admin" };
+  const route = ROUTES[pathname] ?? { title: fallbackTitle };
   return (
     <AppShell
       groups={groups}

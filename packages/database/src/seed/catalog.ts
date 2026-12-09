@@ -139,8 +139,17 @@ async function main(): Promise<void> {
   await closeDb();
 }
 
-main().catch(async (err) => {
-  console.error(err);
-  try { await closeDb(); } catch { /* noop */ }
-  process.exit(1);
-});
+// Only run the standalone CLI flow when executed directly. When imported
+// (e.g. by seed/index.ts), importing this module must not seed + closeDb,
+// which would kill the importer's shared connection mid-run.
+const isDirectRun =
+  process.argv[1] !== undefined &&
+  import.meta.url === `file://${process.argv[1]}`;
+
+if (isDirectRun) {
+  main().catch(async (err) => {
+    console.error(err);
+    try { await closeDb(); } catch { /* noop */ }
+    process.exit(1);
+  });
+}

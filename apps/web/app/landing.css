@@ -17,7 +17,10 @@
   --ld-primary-container: var(--d-secondary-fixed, #5cfcd3);
   --ld-on-primary-container: var(--d-on-secondary-fixed, #002018);
   --ld-on-primary-fixed-variant: var(--d-on-secondary-fixed-variant, #005236);
-  --ld-secondary: var(--d-tertiary-fixed, #8295ff);
+  /* Kept as the original Stitch value: the role-card icon and "Learn more"
+ * accent must stay the vivid periwinkle. Aliasing this onto --d-tertiary-fixed
+ * (#dee0ff, a pale chip background) washed the icon and link text out. */
+ --ld-secondary: #8295ff;
   --ld-secondary-container: var(--d-tertiary-container, #00105a);
   --ld-background: var(--d-surface, #f8f9ff);
   --ld-on-background: var(--d-on-surface, #0b1c30);

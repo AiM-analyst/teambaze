@@ -12,6 +12,7 @@ const SESSION_COOKIE = "tb_session";
 
 const PROTECTED_PREFIXES = [
   "/overview",
+  "/coach",
   "/members",
   "/teams",
   "/fixtures",
@@ -63,6 +64,7 @@ export function middleware(req: NextRequest) {
 export const config = {
   matcher: [
     "/overview/:path*",
+    "/coach/:path*",
     "/members/:path*",
     "/teams/:path*",
     "/fixtures/:path*",

@@ -1,0 +1,618 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {"colors":{"secondary":"#006b56","outline-variant":"#c6c6cc","primary-fixed":"#dce2f6","on-secondary":"#ffffff","inverse-on-surface":"#eaf1ff","inverse-surface":"#213145","surface":"#f8f9ff","surface-container":"#e5eeff","secondary-fixed":"#5cfcd3","on-background":"#0b1c30","on-secondary-fixed":"#002018","primary":"#000000","on-tertiary-container":"#697ce4","on-error":"#ffffff","on-tertiary-fixed":"#00105a","error-container":"#ffdad6","tertiary-fixed":"dee0ff","surface-tint":"#585e6f","surface-container-high":"#dce9ff","on-tertiary-fixed-variant":"#273ca2","surface-dim":"#cbdbf5","on-secondary-fixed-variant":"#005140","surface-bright":"#f8f9ff","on-error-container":"#93000a","surface-container-low":"#eff4ff","on-tertiary":"#ffffff","surface-variant":"#d3e4fe","on-primary-fixed-variant":"#404757","on-primary":"#ffffff","primary-container":"#151b2a","tertiary":"#000000","inverse-primary":"#c0c6da","secondary-container":"#5cfcd3","on-secondary-container":"#00725c","on-primary-fixed":"#151b2a","surface-container-lowest":"#ffffff","on-surface":"#0b1c30","background":"#f8f9ff","secondary-fixed-dim":"#33dfb7","primary-fixed-dim":"#c0c6da","tertiary-container":"#00105a","on-primary-container":"#7d8496","on-surface-variant":"#45474c","tertiary-fixed-dim":"#bac3ff","surface-container-highest":"#d3e4fe","error":"#ba1a1a","outline":"#76777d"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"gutter-sm":"1rem","space-xl":"2rem","space-md":"1rem","space-xs":"0.25rem","margin":"2rem","space-sm":"0.5rem","margin-mobile":"1rem","space-lg":"1.5rem","gutter":"1.5rem"},"fontFamily":{"headline-sm":["Space Grotesk"],"headline-md":["Space Grotesk"],"display-xl-mobile":["Space Grotesk"],"label-sm":["Inter"],"body-md":["Inter"],"label-md":["Inter"],"headline-lg-mobile":["Space Grotesk"],"body-sm":["Inter"],"headline-lg":["Space Grotesk"],"body-lg":["Inter"],"label-lg":["Inter"],"title-md":["Inter"],"display-xl":["Space Grotesk"]},"fontSize":{"headline-sm":["20px",{"lineHeight":"28px","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-md":["24px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"600"}],"display-xl-mobile":["36px",{"lineHeight":"44px","letterSpacing":"-0.02em","fontWeight":"700"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.04em","fontWeight":"700"}],"body-md":["14px",{"lineHeight":"20px","letterSpacing":"0em","fontWeight":"400"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"600"}],"headline-lg-mobile":["26px",{"lineHeight":"32px","letterSpacing":"-0.02em","fontWeight":"700"}],"body-sm":["12px",{"lineHeight":"16px","letterSpacing":"0.01em","fontWeight":"400"}],"headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"700"}],"body-lg":["16px",{"lineHeight":"24px","letterSpacing":"0em","fontWeight":"400"}],"label-lg":["14px",{"lineHeight":"20px","letterSpacing":"0.01em","fontWeight":"600"}],"title-md":["16px",{"lineHeight":"24px","letterSpacing":"0em","fontWeight":"600"}],"display-xl":["56px",{"lineHeight":"64px","letterSpacing":"-0.03em","fontWeight":"700"}]}}
+  }
+}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-[1024px] w-64 bg-primary-container z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]" data-stitch-vh="h-[1024px]===h-screen"><div class="flex flex-col flex-1 overflow-y-auto"><div class="p-space-lg flex flex-col gap-space-xs"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center"><span class="material-symbols-outlined text-on-secondary text-[20px]">sports_cricket</span></div><div><span class="font-headline-sm text-headline-sm text-surface-container-lowest tracking-tight">TeamBaze</span><span class="ml-1 text-[10px] font-label-sm uppercase tracking-wider text-secondary-fixed bg-secondary/30 px-1.5 py-0.5 rounded">Coach</span></div></div><p class="text-[11px] font-label-sm text-on-primary-container tracking-wide">Everything Behind the Game</p></div><div class="px-space-md py-space-xs"><div class="p-space-sm rounded-lg bg-inverse-surface/40 flex items-center justify-between"><div class="flex items-center gap-space-sm min-w-0"><div class="w-7 h-7 rounded-full bg-secondary/20 flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-secondary-fixed text-[16px]">shield</span></div><div class="min-w-0"><p class="text-[12px] font-label-md text-surface-container-lowest truncate">Luddites Cricket Club</p><p class="text-[10px] font-body-sm text-on-primary-container truncate">Yorkshire Premier Div</p></div></div><span class="material-symbols-outlined text-on-primary-container text-[18px]">unfold_more</span></div></div><div class="px-space-md mt-space-md"><span class="text-[10px] font-label-sm uppercase tracking-widest text-on-primary-container px-space-sm">Coach Workspace</span></div><nav class="flex-1 px-space-md py-space-sm space-y-1 flex flex-col" data-active-classes="bg-secondary-container text-on-secondary-container font-label-lg font-bold rounded-lg shadow-sm"><a aria-current="page" class="flex items-center gap-space-sm px-space-md py-2.5 transition-colors bg-secondary-container text-on-secondary-container font-label-lg font-bold rounded-lg shadow-sm" data-path="overview" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span>Overview</span></a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg text-on-primary-container hover:bg-surface-variant/10 hover:text-surface-container-lowest transition-colors font-label-md text-label-md" data-path="my-squads" href="#"><span class="material-symbols-outlined text-[20px]">groups</span><span>My Squads</span></a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg text-on-primary-container hover:bg-surface-variant/10 hover:text-surface-container-lowest transition-colors font-label-md text-label-md" data-path="players" href="#"><span class="material-symbols-outlined text-[20px]">person_search</span><span>Players</span></a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg text-on-primary-container hover:bg-surface-variant/10 hover:text-surface-container-lowest transition-colors font-label-md text-label-md" data-path="fixtures" href="#"><span class="material-symbols-outlined text-[20px]">calendar_month</span><span>Fixtures</span></a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg text-on-primary-container hover:bg-surface-variant/10 hover:text-surface-container-lowest transition-colors font-label-md text-label-md" data-path="training" href="#"><span class="material-symbols-outlined text-[20px]">fitness_center</span><span>Training</span></a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg text-on-primary-container hover:bg-surface-variant/10 hover:text-surface-container-lowest transition-colors font-label-md text-label-md" data-path="attendance" href="#"><span class="material-symbols-outlined text-[20px]">fact_check</span><span>Attendance</span></a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg text-on-primary-container hover:bg-surface-variant/10 hover:text-surface-container-lowest transition-colors font-label-md text-label-md" data-path="team-reports" href="#"><span class="material-symbols-outlined text-[20px]">query_stats</span><span>Team Reports</span></a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg text-on-primary-container hover:bg-surface-variant/10 hover:text-surface-container-lowest transition-colors font-label-md text-label-md" data-path="communications" href="#"><span class="material-symbols-outlined text-[20px]">chat_bubble</span><span>Communications</span></a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg text-on-primary-container hover:bg-surface-variant/10 hover:text-surface-container-lowest transition-colors font-label-md text-label-md" data-path="my-profile" href="#"><span class="material-symbols-outlined text-[20px]">badge</span><span>My Profile</span></a></nav></div><div class="p-space-md bg-inverse-surface/60"><div class="flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-2 h-2 rounded-full bg-secondary-fixed animate-pulse"></div><span class="text-[11px] font-label-sm text-surface-container-lowest">Sync Active</span></div><span class="text-[10px] font-body-sm text-on-primary-container">v2.4.1</span></div></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-lg"><div class="flex items-center gap-space-md"><img alt="TeamBaze exact athletic forward-slanted monogram logo and wordmark for light background as shown in the brand showcase" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrB8LX4qHt2RzfFGw4EpKNdT_3V9T3dg6AQRkDTockLS3IykoNLnPIBCc5Lxhlq_aZHFNDkpjzEkWN782Uu6vyuh5LTJsIVu0ObJgcBw3kMtuVQF_IBWisQuA9UqxbwzrUBQnBHrLzjHypaBN4LFRPQNU0Efx0NqRpe9PRb9bEJX70BI3POC0mM1VeVLAcWMZNHJqceXY-9-rtRDFI4u-Z4c52V6Jfs1pCy9PvI-lG0T"><div class="flex items-center gap-space-xs"><span class="font-label-lg text-label-lg text-on-surface font-semibold">Luddites Cricket Club</span><span class="text-outline-variant">•</span><span class="font-label-sm text-label-sm text-on-surface-variant">Head Coach (1st XI &amp; U19 Academy)</span></div></div><div class="flex-1 max-w-md mx-space-lg"><div class="relative flex items-center"><span class="material-symbols-outlined absolute left-3 text-outline text-[18px]">search</span><input class="w-full h-10 pl-9 pr-space-md rounded-lg bg-surface-container-low text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm focus:outline-none focus:bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] transition-all" placeholder="Search players, drills, tactics, fixtures..." type="text"></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary/10"><span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span><span class="text-[11px] font-label-sm text-secondary font-bold uppercase tracking-wider">Matchday Live</span></div><button class="w-9 h-9 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors relative" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-error"></span></button><div class="flex items-center gap-space-sm pl-space-sm"><div class="text-right"><p class="font-label-md text-label-md text-on-surface font-semibold leading-tight">Coach Ahmed</p><p class="text-[11px] font-body-sm text-on-surface-variant leading-tight">Head Coach</p></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-16 bg-surface px-space-lg pb-space-xl"><div class="flex flex-col w-full">
+<!-- Top Coach Context & Actions Bar -->
+<section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md mb-space-lg">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-sm flex-wrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm uppercase tracking-wide">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+          Luddites CC • Premier Div
+        </span>
+<span class="text-outline-variant">•</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">sports_cricket</span>
+          2 Squads Under Supervision (40 Athletes)
+        </span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">
+        Welcome back, Coach Ahmed <span class="inline-block hover:rotate-12 transition-transform cursor-default">👋</span>
+</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">
+        Here is what requires your tactical focus today across your 2 assigned squads at Luddites CC.
+      </p>
+</div>
+<!-- Quick Coaching Actions -->
+<div class="flex items-center gap-space-sm flex-wrap shrink-0">
+<button class="inline-flex items-center gap-2 px-space-md py-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px] text-secondary">campaign</span>
+<span>Broadcast Notice</span>
+</button>
+<button class="inline-flex items-center gap-2 px-space-md py-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px] text-secondary">assignment_turned_in</span>
+<span>Record Team Sheet</span>
+</button>
+<button class="inline-flex items-center gap-2 px-space-md py-2.5 rounded-lg bg-secondary text-on-secondary font-label-md text-label-md shadow-sm hover:bg-secondary-fixed-dim hover:text-on-secondary-fixed transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">add_circle</span>
+<span>Schedule Training</span>
+</button>
+</div>
+</section>
+<!-- Coach KPI Metric Pods Grid -->
+<section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md mb-space-lg">
+<!-- Metric 1: Assigned Squads -->
+<div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-[12px] font-label-md text-on-surface-variant uppercase tracking-wider">Supervised Rosters</span>
+<div class="mt-2 flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-on-surface">2 Squads</span>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">Active</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[22px]">diversity_3</span>
+</div>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>40 Registered Athletes</span>
+<span class="font-label-sm text-label-sm text-on-surface">22 1st XI • 18 U19</span>
+</div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-secondary to-secondary-fixed"></div>
+</div>
+<!-- Metric 2: Matchday Readiness -->
+<div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-[12px] font-label-md text-on-surface-variant uppercase tracking-wider">Matchday Readiness</span>
+<div class="mt-2 flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-on-surface">94%</span>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">Available</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[22px]">sports_score</span>
+</div>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>19 / 20 Confirmed</span>
+<span class="font-label-sm text-label-sm text-error font-medium">1 Fitness Test</span>
+</div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-secondary"></div>
+</div>
+<!-- Metric 3: Weekly Training Attendance -->
+<div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-[12px] font-label-md text-on-surface-variant uppercase tracking-wider">Training Attendance</span>
+<div class="mt-2 flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-on-surface">91.5%</span>
+<span class="inline-flex items-center font-label-sm text-label-sm text-secondary">
+<span class="material-symbols-outlined text-[14px]">arrow_upward</span>3.2%
+            </span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[22px]">check_circle</span>
+</div>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Tuesday Net Sessions</span>
+<span class="font-label-sm text-label-sm text-on-surface">36 / 40 Present</span>
+</div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-surface-variant"></div>
+</div>
+<!-- Metric 4: Next Fixture Countdown -->
+<div class="p-space-lg rounded-xl bg-primary-container text-on-primary-container shadow-sm flex flex-col justify-between relative overflow-hidden">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-[12px] font-label-sm text-secondary-fixed uppercase tracking-wider">Derby Countdown</span>
+<div class="mt-2 flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-surface-container-lowest">2 Days</span>
+<span class="text-[11px] font-label-sm text-secondary-fixed bg-secondary/30 px-1.5 py-0.5 rounded">Sat 13:00</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-inverse-surface/60 flex items-center justify-center text-secondary-fixed">
+<span class="material-symbols-outlined text-[22px]">timer</span>
+</div>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between text-[11px] font-body-sm text-on-primary-container">
+<span class="truncate">vs Headingley Strikers</span>
+<span class="text-surface-container-lowest font-label-sm shrink-0">St. George Oval</span>
+</div>
+</div>
+</section>
+<!-- Main Coaching Grid: 2-Column Responsive Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+<!-- LEFT MAIN OPERATIONAL AREA (approx 65% on desktop -> 8 cols) -->
+<div class="lg:col-span-8 flex flex-col gap-space-lg">
+<!-- HERO MATCHDAY SPOTLIGHT: Next Fixture Prep Card -->
+<section class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+<!-- Spotlight Header Banner -->
+<div class="p-space-lg bg-gradient-to-r from-primary-container via-inverse-surface to-primary-container text-surface-container-lowest flex flex-col md:flex-row md:items-center justify-between gap-space-md relative">
+<div class="flex flex-col gap-1 z-10">
+<div class="flex items-center gap-space-sm">
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm uppercase tracking-wider">
+                Yorkshire Premier Division
+              </span>
+<span class="text-on-primary-container text-[12px]">Matchday 18 of 22</span>
+</div>
+<h2 class="font-headline-md text-headline-md tracking-tight text-surface-container-lowest mt-1">
+              Headingley Strikers (H)
+            </h2>
+<p class="font-body-sm text-body-sm text-on-primary-container flex items-center gap-space-sm flex-wrap">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">location_on</span> St. George Oval, Pitch 1
+              </span>
+<span>•</span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">wb_sunny</span> 18°C Sunny Intervals, Dry Surface
+              </span>
+<span>•</span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">schedule</span> 13:00 BST Start
+              </span>
+</p>
+</div>
+<div class="flex items-center gap-space-sm z-10">
+<div class="px-space-md py-space-xs rounded-lg bg-inverse-surface/80 flex flex-col items-center">
+<span class="font-label-sm text-label-sm text-secondary-fixed">League Rank</span>
+<span class="font-headline-sm text-headline-sm text-surface-container-lowest font-bold">2nd</span>
+</div>
+<div class="px-space-md py-space-xs rounded-lg bg-inverse-surface/80 flex flex-col items-center">
+<span class="font-label-sm text-label-sm text-on-primary-container">Opponent</span>
+<span class="font-headline-sm text-headline-sm text-surface-container-lowest font-bold">4th</span>
+</div>
+</div>
+</div>
+<!-- Spotlight Content Body -->
+<div class="p-space-lg flex flex-col gap-space-lg">
+<!-- Selection & Availability Status Bar -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-space-md p-space-md rounded-lg bg-surface-container-low">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-bold text-label-md">
+                11
+              </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Starters Locked</span>
+<span class="text-[11px] font-body-sm text-on-surface-variant">Team sheet verified</span>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center font-bold text-label-md">
+                3
+              </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Reserves Assigned</span>
+<span class="text-[11px] font-body-sm text-on-surface-variant">Traveling bench ready</span>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-error-container text-on-error-container flex items-center justify-center font-bold text-label-md">
+                1
+              </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Pending Medical</span>
+<span class="text-[11px] font-body-sm text-error font-medium">T. Davies (Hamstring test)</span>
+</div>
+</div>
+</div>
+<!-- Tactical Scouting Note -->
+<div class="p-space-md rounded-lg bg-surface-container flex gap-space-md items-start">
+<span class="material-symbols-outlined text-secondary text-[24px] shrink-0 mt-0.5">psychology</span>
+<div class="flex flex-col gap-1 min-w-0">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-bold">Coach Scouting Note • Headingley Strikers</span>
+<p class="font-body-md text-body-md text-on-surface">
+                Headingley has won their last 3 away fixtures. Their off-spinner (M. Bairstow) averages a stingy 4.2 economy in middle overs. Instruct top order to attack the seamers early and set deep boundary catchers for overs 12–20.
+              </p>
+</div>
+</div>
+<!-- Action Buttons Bar -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs">
+<div class="flex items-center gap-space-sm">
+<button class="inline-flex items-center gap-2 px-space-md py-2 rounded-lg bg-secondary text-on-secondary font-label-md text-label-md shadow-sm hover:bg-secondary-fixed-dim hover:text-on-secondary-fixed transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">fact_check</span>
+<span>Submit Final Lineup</span>
+</button>
+<button class="inline-flex items-center gap-2 px-space-md py-2 rounded-lg bg-surface-container-low text-on-surface font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">file_download_done</span>
+<span>Pitch Scouting Report</span>
+</button>
+</div>
+<a class="font-label-sm text-label-sm text-secondary hover:underline flex items-center gap-1" href="#">
+<span>Open Match Center</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</section>
+<!-- ASSIGNED SQUADS OVERVIEW (2 Cards: Senior 1st XI & U19 Academy) -->
+<section class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[20px]">groups</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Supervised Squad Rosters</h2>
+</div>
+<span class="text-[12px] font-label-sm text-on-surface-variant">2 Rosters Assigned</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Card 1: Senior Men 1st XI -->
+<div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-space-md hover:shadow-md transition-shadow">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-start justify-between">
+<div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-secondary"></span>
+<h3 class="font-title-md text-title-md text-on-surface font-bold">Senior Men 1st XI</h3>
+</div>
+<p class="text-[12px] font-body-sm text-on-surface-variant mt-0.5">Yorkshire Premier League • Division 1</p>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface">
+                  22 Players
+                </span>
+</div>
+<!-- Readiness & Injury Snapshot -->
+<div class="flex items-center gap-space-sm text-[12px] font-body-sm text-on-surface-variant pt-space-xs">
+<span class="inline-flex items-center gap-1 text-secondary font-medium">
+<span class="w-2 h-2 rounded-full bg-secondary"></span> 18 Fit
+                </span>
+<span>•</span>
+<span class="inline-flex items-center gap-1 text-on-surface-variant">
+<span class="w-2 h-2 rounded-full bg-outline-variant"></span> 3 Doubtful
+                </span>
+<span>•</span>
+<span class="inline-flex items-center gap-1 text-error">
+<span class="w-2 h-2 rounded-full bg-error"></span> 1 Resting
+                </span>
+</div>
+<!-- Recent Form -->
+<div class="p-space-sm rounded-lg bg-surface-container-low flex items-center justify-between">
+<span class="text-[11px] font-label-sm uppercase tracking-wider text-on-surface-variant">Recent Form</span>
+<div class="flex items-center gap-1.5">
+<span class="w-5 h-5 rounded flex items-center justify-center bg-secondary text-on-secondary text-[10px] font-bold">W</span>
+<span class="w-5 h-5 rounded flex items-center justify-center bg-secondary text-on-secondary text-[10px] font-bold">W</span>
+<span class="w-5 h-5 rounded flex items-center justify-center bg-error text-on-error text-[10px] font-bold">L</span>
+<span class="w-5 h-5 rounded flex items-center justify-center bg-secondary text-on-secondary text-[10px] font-bold">W</span>
+<span class="w-5 h-5 rounded flex items-center justify-center bg-secondary text-on-secondary text-[10px] font-bold">W</span>
+<span class="ml-1 text-[11px] font-label-sm text-on-surface font-semibold">(2nd • 42 pts)</span>
+</div>
+</div>
+</div>
+<div class="pt-space-sm flex items-center justify-between">
+<span class="text-[12px] font-body-sm text-on-surface-variant">Next: vs Headingley (Sat 13:00)</span>
+<button class="font-label-sm text-label-sm text-secondary hover:underline inline-flex items-center gap-1" type="button">
+<span>Manage 1st XI</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Card 2: U19 Development Academy -->
+<div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-space-md hover:shadow-md transition-shadow">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-start justify-between">
+<div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-on-tertiary-container"></span>
+<h3 class="font-title-md text-title-md text-on-surface font-bold">U19 Development Academy</h3>
+</div>
+<p class="text-[12px] font-body-sm text-on-surface-variant mt-0.5">Youth Pathway • County Youth Cup</p>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface">
+                  18 Players
+                </span>
+</div>
+<!-- Readiness Snapshot -->
+<div class="flex items-center gap-space-sm text-[12px] font-body-sm text-on-surface-variant pt-space-xs">
+<span class="inline-flex items-center gap-1 text-secondary font-medium">
+<span class="w-2 h-2 rounded-full bg-secondary"></span> 17 Fit &amp; Eligible
+                </span>
+<span>•</span>
+<span class="inline-flex items-center gap-1 text-error">
+<span class="w-2 h-2 rounded-full bg-error"></span> 1 Shoulder Rehab
+                </span>
+</div>
+<!-- Recent Form -->
+<div class="p-space-sm rounded-lg bg-surface-container-low flex items-center justify-between">
+<span class="text-[11px] font-label-sm uppercase tracking-wider text-on-surface-variant">Cup Progression</span>
+<div class="flex items-center gap-1.5">
+<span class="w-5 h-5 rounded flex items-center justify-center bg-secondary text-on-secondary text-[10px] font-bold">W</span>
+<span class="w-5 h-5 rounded flex items-center justify-center bg-secondary text-on-secondary text-[10px] font-bold">W</span>
+<span class="w-5 h-5 rounded flex items-center justify-center bg-secondary text-on-secondary text-[10px] font-bold">W</span>
+<span class="w-5 h-5 rounded flex items-center justify-center bg-surface-variant text-on-surface-variant text-[10px] font-bold">D</span>
+<span class="w-5 h-5 rounded flex items-center justify-center bg-secondary text-on-secondary text-[10px] font-bold">W</span>
+<span class="ml-1 text-[11px] font-label-sm text-on-secondary-container font-semibold">(Semi-finalist)</span>
+</div>
+</div>
+</div>
+<div class="pt-space-sm flex items-center justify-between">
+<span class="text-[12px] font-body-sm text-on-surface-variant">Next: vs Harrogate Jrs (Sun 10:30)</span>
+<button class="font-label-sm text-label-sm text-secondary hover:underline inline-flex items-center gap-1" type="button">
+<span>Manage U19</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- UPCOMING TRAINING SCHEDULE: Next 3 Sessions -->
+<section class="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[20px]">fitness_center</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Training Schedule</h2>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="text-[12px] font-label-md text-secondary hover:underline flex items-center gap-1" type="button">
+<span>Full Calendar</span>
+<span class="material-symbols-outlined text-[14px]">calendar_month</span>
+</button>
+</div>
+</div>
+<div class="flex flex-col gap-space-sm">
+<!-- Session 1 -->
+<div class="p-space-md rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div class="flex items-start gap-space-md min-w-0">
+<div class="px-space-md py-space-sm rounded-lg bg-surface-container-lowest text-center shrink-0 shadow-sm">
+<span class="block text-[11px] font-label-sm text-on-surface-variant uppercase">Thu</span>
+<span class="block font-headline-sm text-headline-sm text-on-surface font-bold">26</span>
+<span class="block text-[10px] font-label-sm text-secondary">17:30</span>
+</div>
+<div class="flex flex-col gap-1 min-w-0">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="px-2 py-0.5 rounded text-[11px] font-label-sm bg-secondary-container text-on-secondary-container font-semibold">
+                    Senior 1st XI
+                  </span>
+<span class="text-[12px] font-body-sm text-on-surface-variant">St. George Oval Nets</span>
+</div>
+<h4 class="font-title-md text-title-md text-on-surface font-bold truncate">
+                  Tactical Nets &amp; Fielding Pressure Drills
+                </h4>
+<p class="text-[12px] font-body-sm text-on-surface-variant">
+                  Focus: Death overs seam discipline &amp; ring-fielding boundary relays.
+                </p>
+</div>
+</div>
+<div class="flex items-center gap-space-md shrink-0 justify-between md:justify-end">
+<div class="text-right">
+<span class="font-label-sm text-label-sm text-secondary font-bold block">21 / 22 Confirmed</span>
+<span class="text-[11px] font-body-sm text-on-surface-variant">1 Player Excused</span>
+</div>
+<button class="px-space-sm py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface text-[12px] font-label-md shadow-sm" type="button">
+                Drill Plan
+              </button>
+</div>
+</div>
+<!-- Session 2 -->
+<div class="p-space-md rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div class="flex items-start gap-space-md min-w-0">
+<div class="px-space-md py-space-sm rounded-lg bg-surface-container-lowest text-center shrink-0 shadow-sm">
+<span class="block text-[11px] font-label-sm text-on-surface-variant uppercase">Fri</span>
+<span class="block font-headline-sm text-headline-sm text-on-surface font-bold">27</span>
+<span class="block text-[10px] font-label-sm text-secondary">16:30</span>
+</div>
+<div class="flex flex-col gap-1 min-w-0">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="px-2 py-0.5 rounded text-[11px] font-label-sm bg-surface-variant text-on-surface-variant font-semibold">
+                    U19 Academy
+                  </span>
+<span class="text-[12px] font-body-sm text-on-surface-variant">Indoor Pavilion Barn</span>
+</div>
+<h4 class="font-title-md text-title-md text-on-surface font-bold truncate">
+                  Pace Bowling Mechanics &amp; Running Between Wickets
+                </h4>
+<p class="text-[12px] font-body-sm text-on-surface-variant">
+                  Focus: Non-striker backing up and slip catching reflex drills with coaching cam.
+                </p>
+</div>
+</div>
+<div class="flex items-center gap-space-md shrink-0 justify-between md:justify-end">
+<div class="text-right">
+<span class="font-label-sm text-label-sm text-secondary font-bold block">17 / 18 Confirmed</span>
+<span class="text-[11px] font-body-sm text-on-surface-variant">1 Physio Assessment</span>
+</div>
+<button class="px-space-sm py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface text-[12px] font-label-md shadow-sm" type="button">
+                Drill Plan
+              </button>
+</div>
+</div>
+<!-- Session 3 -->
+<div class="p-space-md rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div class="flex items-start gap-space-md min-w-0">
+<div class="px-space-md py-space-sm rounded-lg bg-surface-container-lowest text-center shrink-0 shadow-sm">
+<span class="block text-[11px] font-label-sm text-on-surface-variant uppercase">Mon</span>
+<span class="block font-headline-sm text-headline-sm text-on-surface font-bold">30</span>
+<span class="block text-[10px] font-label-sm text-secondary">18:00</span>
+</div>
+<div class="flex flex-col gap-1 min-w-0">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="px-2 py-0.5 rounded text-[11px] font-label-sm bg-inverse-surface/10 text-on-surface font-semibold">
+                    Joint Session (All Squads)
+                  </span>
+<span class="text-[12px] font-body-sm text-on-surface-variant">Club Media Suite</span>
+</div>
+<h4 class="font-title-md text-title-md text-on-surface font-bold truncate">
+                  Post-Match Video Analysis &amp; Recovery Debrief
+                </h4>
+<p class="text-[12px] font-body-sm text-on-surface-variant">
+                  Review Headingley derby footage + tactical review for U19 Cup Semi-final.
+                </p>
+</div>
+</div>
+<div class="flex items-center gap-space-md shrink-0 justify-between md:justify-end">
+<div class="text-right">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-bold block">Invites Dispatched</span>
+<span class="text-[11px] font-body-sm text-on-surface-variant">Mandatory video room</span>
+</div>
+<button class="px-space-sm py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface text-[12px] font-label-md shadow-sm" type="button">
+                Agenda
+              </button>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- RIGHT COACH UTILITY COLUMN (approx 35% on desktop -> 4 cols) -->
+<div class="lg:col-span-4 flex flex-col gap-space-lg">
+<!-- ACTION ITEMS: Squad Alerts & Pending Responses -->
+<section class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[20px]">notifications_active</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Coaching Alerts</h2>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-bold">
+            3 Action Required
+          </span>
+</div>
+<div class="flex flex-col gap-space-sm">
+<!-- Pending Responses Alert -->
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-start justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-error animate-pulse"></span>
+                2 Pending Availability
+              </span>
+<button class="text-[11px] font-label-sm text-secondary hover:underline font-bold" type="button">
+                Nudge All
+              </button>
+</div>
+<p class="text-[12px] font-body-sm text-on-surface-variant">
+              Liam O&#39;Connor &amp; Maya Lin haven&#39;t confirmed selection response for Saturday fixture.
+            </p>
+</div>
+<!-- Physio Clearance -->
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-start justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-surface-tint"></span>
+                Physio Clearance Update
+              </span>
+<span class="text-[10px] font-label-sm text-secondary-container bg-on-secondary-container px-1.5 py-0.5 rounded">
+                80% Passed
+              </span>
+</div>
+<p class="text-[12px] font-body-sm text-on-surface-variant">
+              Tariq Davies completed 80% sprint mechanics. Final fitness evaluation scheduled with Dr. Henderson Friday 15:00.
+            </p>
+</div>
+<!-- Player Milestone -->
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-start justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-secondary">workspace_premium</span>
+                Milestone Cap
+              </span>
+<span class="text-[10px] font-label-sm text-on-surface-variant">Sat Derby</span>
+</div>
+<p class="text-[12px] font-body-sm text-on-surface-variant">
+              James Patel will make his <strong>50th Club Appearance</strong> for Luddites CC 1st XI this weekend.
+            </p>
+</div>
+</div>
+</section>
+<!-- RECENT ATTENDANCE TRACKER -->
+<section class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[20px]">fact_check</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Recent Attendance</h2>
+</div>
+<button class="text-[12px] font-label-md text-secondary hover:underline" type="button">
+            Roll Call →
+          </button>
+</div>
+<!-- Attendance mini bar visuals -->
+<div class="flex flex-col gap-space-md">
+<!-- Session A -->
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between text-[12px]">
+<span class="font-label-md text-label-md text-on-surface">Tuesday Fielding Drills</span>
+<span class="font-label-sm text-label-sm text-secondary font-bold">95% (38/40)</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden flex">
+<div class="h-full bg-secondary" style="width: 95%;"></div>
+<div class="h-full bg-surface-variant" style="width: 2.5%;"></div>
+<div class="h-full bg-error" style="width: 2.5%;"></div>
+</div>
+<div class="flex items-center justify-between text-[10px] font-body-sm text-on-surface-variant">
+<span>38 Present</span>
+<span>1 Excused • 1 Unexcused</span>
+</div>
+</div>
+<!-- Session B -->
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between text-[12px]">
+<span class="font-label-md text-label-md text-on-surface">Sunday Recovery &amp; Mobility</span>
+<span class="font-label-sm text-label-sm text-on-surface font-bold">88% (35/40)</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden flex">
+<div class="h-full bg-secondary" style="width: 88%;"></div>
+<div class="h-full bg-surface-variant" style="width: 12%;"></div>
+</div>
+<div class="flex items-center justify-between text-[10px] font-body-sm text-on-surface-variant">
+<span>35 Present</span>
+<span>5 Authorized Rest</span>
+</div>
+</div>
+</div>
+<button class="w-full py-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md flex items-center justify-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">qr_code_scanner</span>
+<span>Take Today&#39;s Attendance</span>
+</button>
+</section>
+<!-- SQUAD COMMUNICATIONS & NOTICES -->
+<section class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[20px]">chat_bubble_outline</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Squad Notices</h2>
+</div>
+<button class="text-[12px] font-label-md text-secondary hover:underline" type="button">
+            Compose
+          </button>
+</div>
+<div class="flex flex-col gap-space-sm">
+<!-- Bulletin 1 -->
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="text-[11px] font-label-sm uppercase tracking-wide text-secondary font-bold">Sent to 1st XI</span>
+<span class="text-[10px] font-body-sm text-on-surface-variant">Yesterday 18:20</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface font-medium">
+              Matchday uniform: White kit with emerald crest trim. Arrival 11:30 AM sharp at Pavilion for warmups.
+            </p>
+<div class="mt-1 flex items-center justify-between text-[10px] font-body-sm text-on-surface-variant">
+<span class="flex items-center gap-1 text-secondary">
+<span class="material-symbols-outlined text-[12px]">done_all</span> Read by 20/22
+              </span>
+<span class="text-outline">Pin to top</span>
+</div>
+</div>
+<!-- Bulletin 2 -->
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="text-[11px] font-label-sm uppercase tracking-wide text-on-tertiary-container font-bold">Sent to U19 Academy</span>
+<span class="text-[10px] font-body-sm text-on-surface-variant">Oct 24</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface font-medium">
+              Harrogate away bus departs north gate at 08:30 AM Sunday. Confirm parent consent forms.
+            </p>
+<div class="mt-1 flex items-center justify-between text-[10px] font-body-sm text-on-surface-variant">
+<span class="flex items-center gap-1 text-secondary">
+<span class="material-symbols-outlined text-[12px]">done_all</span> Read by 18/18
+              </span>
+</div>
+</div>
+</div>
+<button class="w-full py-2 rounded-lg bg-secondary text-on-secondary font-label-md text-label-md hover:bg-secondary-fixed-dim hover:text-on-secondary-fixed transition-colors flex items-center justify-center gap-2" type="button">
+<span class="material-symbols-outlined text-[16px]">send</span>
+<span>Draft Squad Message</span>
+</button>
+</section>
+</div>
+</div>
+</div></main></div></body></html>
