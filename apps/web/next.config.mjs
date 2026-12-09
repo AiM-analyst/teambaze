@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Per-instance build dir so parallel dev servers (different ports/roles)
+  // never share .next.
+  distDir: process.env.TB_DIST_DIR || ".next",
   // Workspace packages ship untranspiled TS; compile them here.
   transpilePackages: ["@teambaze/ui", "@teambaze/auth", "@teambaze/database", "@teambaze/notifications"],
   webpack: (config) => {

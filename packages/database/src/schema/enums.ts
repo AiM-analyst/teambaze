@@ -188,3 +188,24 @@ export const competitionStatusEnum = pgEnum("competition_status", [
   "completed",
   "archived",
 ]);
+
+/** A player's availability response to a fixture. */
+export const rsvpStatusEnum = pgEnum("rsvp_status", [
+  "pending",
+  "available",
+  "unavailable",
+  "tentative",
+]);
+
+export const injurySeverityEnum = pgEnum("injury_severity", [
+  "minor",
+  "moderate",
+  "serious",
+]);
+
+/** Injury lifecycle — medical staff close rows with `cleared`. */
+export const injuryStatusEnum = pgEnum("injury_status", [
+  "active",
+  "recovering",
+  "cleared",
+]);

@@ -17,11 +17,17 @@ import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-o
 import {
   attendanceRecords,
   clubMemberships,
+  competitionEntries,
+  competitionStandings,
+  competitions,
   financialCategories,
+  fixtureRsvps,
   fixtures,
   invoices,
   notifications,
   payments,
+  playerInjuryRecords,
+  playerPerformanceStats,
   playerProfiles,
   seasons,
   teamMemberships,
@@ -828,4 +834,235 @@ export async function getPlayerPayments(
     outstandingMinor,
     currency: invoiceRows[0]?.currency ?? null,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Performance, injury status, RSVP and standings (migration 0008)     */
+/* ------------------------------------------------------------------ */
+
+export interface PlayerPerfRow {
+  statId: string;
+  fixtureId: string | null;
+  appearances: number;
+  minutesPlayed: number | null;
+  metrics: Record<string, number | string>;
+  recordedAt: Date;
+}
+
+export interface PlayerInjuryStatus {
+  /** Human label only — diagnosis detail stays behind staff permissions. */
+  status: "active" | "recovering" | "cleared" | null;
+  expectedReturnDate: string | null;
+}
+
+export interface PlayerPerformanceSummary {
+  season: PlayerPerfRow | null;
+  recent: PlayerPerfRow[];
+  injury: PlayerInjuryStatus;
+}
+
+/** The player's OWN performance figures + their own injury status label. */
+export async function getPlayerPerformanceSummary(
+  db: Db,
+  clubId: string,
+  userId: string,
+): Promise<PlayerPerformanceSummary> {
+  const [seasonRows, recentRows, injuryRows] = await Promise.all([
+    db
+      .select({
+        statId: playerPerformanceStats.id,
+        fixtureId: playerPerformanceStats.fixtureId,
+        appearances: playerPerformanceStats.appearances,
+        minutesPlayed: playerPerformanceStats.minutesPlayed,
+        metrics: playerPerformanceStats.metrics,
+        recordedAt: playerPerformanceStats.recordedAt,
+      })
+      .from(playerPerformanceStats)
+      .where(
+        and(
+          eq(playerPerformanceStats.clubId, clubId),
+          eq(playerPerformanceStats.userId, userId),
+          isNull(playerPerformanceStats.fixtureId),
+        ),
+      )
+      .orderBy(desc(playerPerformanceStats.recordedAt))
+      .limit(1),
+    db
+      .select({
+        statId: playerPerformanceStats.id,
+        fixtureId: playerPerformanceStats.fixtureId,
+        appearances: playerPerformanceStats.appearances,
+        minutesPlayed: playerPerformanceStats.minutesPlayed,
+        metrics: playerPerformanceStats.metrics,
+        recordedAt: playerPerformanceStats.recordedAt,
+      })
+      .from(playerPerformanceStats)
+      .where(
+        and(
+          eq(playerPerformanceStats.clubId, clubId),
+          eq(playerPerformanceStats.userId, userId),
+          sql`${playerPerformanceStats.fixtureId} is not null`,
+        ),
+      )
+      .orderBy(desc(playerPerformanceStats.recordedAt))
+      .limit(5),
+    db
+      .select({
+        status: playerInjuryRecords.status,
+        expectedReturnDate: playerInjuryRecords.expectedReturnDate,
+      })
+      .from(playerInjuryRecords)
+      .where(
+        and(
+          eq(playerInjuryRecords.clubId, clubId),
+          eq(playerInjuryRecords.userId, userId),
+        ),
+      )
+      .orderBy(desc(playerInjuryRecords.createdAt))
+      .limit(1),
+  ]);
+
+  const injury = injuryRows[0] ?? null;
+  return {
+    season: seasonRows[0]
+      ? { ...seasonRows[0], metrics: seasonRows[0].metrics ?? {} }
+      : null,
+    recent: recentRows.map((r) => ({ ...r, metrics: r.metrics ?? {} })),
+    injury: {
+      status: injury?.status ?? null,
+      expectedReturnDate: injury?.expectedReturnDate ?? null,
+    },
+  };
+}
+
+export interface PlayerFixtureRsvp {
+  fixtureId: string;
+  rsvpStatus: string;
+  note: string | null;
+  respondedAt: Date | null;
+}
+
+/** The player's own RSVP for one of their teams' fixtures (null = not answered). */
+export async function getPlayerFixtureRsvp(
+  db: Db,
+  clubId: string,
+  userId: string,
+  fixtureId: string,
+): Promise<PlayerFixtureRsvp | null> {
+  const rows = await db
+    .select({
+      fixtureId: fixtureRsvps.fixtureId,
+      rsvpStatus: fixtureRsvps.rsvpStatus,
+      note: fixtureRsvps.note,
+      respondedAt: fixtureRsvps.respondedAt,
+    })
+    .from(fixtureRsvps)
+    .where(
+      and(
+        eq(fixtureRsvps.clubId, clubId),
+        eq(fixtureRsvps.userId, userId),
+        eq(fixtureRsvps.fixtureId, fixtureId),
+      ),
+    )
+    .limit(1);
+  return rows[0] ? { ...rows[0] } : null;
+}
+
+export interface PlayerStandingRow {
+  teamId: string;
+  teamName: string;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  scoredFor: number;
+  scoredAgainst: number;
+  points: number;
+  position: number | null;
+  isMyTeam: boolean;
+}
+
+export interface PlayerStandings {
+  competitionName: string;
+  rows: PlayerStandingRow[];
+}
+
+/**
+ * Standings for competitions that include one of the player's active teams.
+ * Only rows for those competitions are returned — a player never sees other
+ * competitions their club runs.
+ */
+export async function getPlayerStandings(
+  db: Db,
+  clubId: string,
+  userId: string,
+): Promise<PlayerStandings[]> {
+  const teamIds = await myActiveTeamIds(db, clubId, userId);
+  if (teamIds.length === 0) return [];
+
+  const entryRows = await db
+    .select({
+      competitionId: competitionEntries.competitionId,
+      competitionName: competitions.name,
+    })
+    .from(competitionEntries)
+    .innerJoin(competitions, eq(competitionEntries.competitionId, competitions.id))
+    .where(
+      and(
+        eq(competitions.clubId, clubId),
+        inArray(competitionEntries.teamId, teamIds),
+      ),
+    );
+  const compIds = [...new Set(entryRows.map((r) => r.competitionId).filter(Boolean))];
+  if (compIds.length === 0) return [];
+  const nameById = new Map(
+    entryRows.map((r) => [r.competitionId as string, r.competitionName]),
+  );
+
+  const standingRows = await db
+    .select({
+      competitionId: competitionStandings.competitionId,
+      teamId: competitionStandings.teamId,
+      teamName: teams.name,
+      played: competitionStandings.played,
+      won: competitionStandings.won,
+      drawn: competitionStandings.drawn,
+      lost: competitionStandings.lost,
+      scoredFor: competitionStandings.scoredFor,
+      scoredAgainst: competitionStandings.scoredAgainst,
+      points: competitionStandings.points,
+      position: competitionStandings.position,
+    })
+    .from(competitionStandings)
+    .innerJoin(teams, eq(competitionStandings.teamId, teams.id))
+    .where(
+      and(
+        eq(competitionStandings.clubId, clubId),
+        inArray(competitionStandings.competitionId, compIds),
+      ),
+    )
+    .orderBy(asc(competitionStandings.position), desc(competitionStandings.points));
+
+  const byComp = new Map<string, PlayerStandingRow[]>();
+  for (const r of standingRows) {
+    const list = byComp.get(r.competitionId) ?? [];
+    list.push({
+      teamId: r.teamId,
+      teamName: r.teamName,
+      played: r.played,
+      won: r.won,
+      drawn: r.drawn,
+      lost: r.lost,
+      scoredFor: r.scoredFor,
+      scoredAgainst: r.scoredAgainst,
+      points: r.points,
+      position: r.position,
+      isMyTeam: teamIds.includes(r.teamId),
+    });
+    byComp.set(r.competitionId, list);
+  }
+  return [...byComp.entries()].map(([compId, rows]) => ({
+    competitionName: nameById.get(compId) ?? "Competition",
+    rows,
+  }));
 }

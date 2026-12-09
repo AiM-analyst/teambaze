@@ -183,7 +183,9 @@ export const AUTH_TTL = {
   maxLoginAttempts: 5,
 } as const;
 
-export const SESSION_COOKIE = "tb_session";
+/** Cookie name, overridable per dev server instance so parallel ports on
+ * localhost keep separate session cookies (cookies ignore ports). */
+export const SESSION_COOKIE = process.env.SESSION_COOKIE_NAME ?? "tb_session";
 
 /**
  * Pure lockout evaluation over a list of recent failure timestamps.

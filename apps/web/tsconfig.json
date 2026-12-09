@@ -1,38 +1,50 @@
 {
-"extends": "../../tsconfig.base.json",
-"compilerOptions": {
-"target": "ES2022",
-"lib": [
-"ES2022",
-"DOM",
-"DOM.Iterable"
-],
-"jsx": "preserve",
-"incremental": true,
-"allowJs": true,
-"checkJs": false,
-"noEmit": true,
-"baseUrl": ".",
-"paths": {
-"@teambaze/ui": ["../../packages/ui/src/index.ts"],
-"@teambaze/auth": ["../../packages/auth/src/index.ts"],
-"@teambaze/database": ["../../packages/database/src/index.ts"],
-"@teambaze/notifications": ["../../packages/notifications/src/index.ts"],
-"@teambaze/storage": ["../../packages/storage/src/index.ts"]
-},
-"plugins": [
-{
-"name": "next"
-}
-]
-},
-"include": [
-"next-env.d.ts",
-"**/*.ts",
-"**/*.tsx",
-".next/types/**/*.ts"
-],
-"exclude": [
-"node_modules"
-]
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "jsx": "preserve",
+    "incremental": true,
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@teambaze/ui": [
+        "../../packages/ui/src/index.ts"
+      ],
+      "@teambaze/auth": [
+        "../../packages/auth/src/index.ts"
+      ],
+      "@teambaze/database": [
+        "../../packages/database/src/index.ts"
+      ],
+      "@teambaze/notifications": [
+        "../../packages/notifications/src/index.ts"
+      ],
+      "@teambaze/storage": [
+        "../../packages/storage/src/index.ts"
+      ]
+    },
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ]
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next-coach/types/**/*.ts",
+    ".next-player/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }

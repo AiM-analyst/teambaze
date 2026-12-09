@@ -6,6 +6,18 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--workspace=@teambaze/web"],
       "port": 3000
+    },
+    {
+      "name": "web-coach",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": ["-c", "SESSION_COOKIE_NAME=tb_session_coach TB_DIST_DIR=.next-coach PORT=3001 npm run dev --workspace=@teambaze/web"],
+      "port": 3001
+    },
+    {
+      "name": "web-player",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": ["-c", "SESSION_COOKIE_NAME=tb_session_player TB_DIST_DIR=.next-player PORT=3002 npm run dev --workspace=@teambaze/web"],
+      "port": 3002
     }
   ]
 }

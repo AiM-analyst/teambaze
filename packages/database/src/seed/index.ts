@@ -527,6 +527,149 @@ async function main(): Promise<void> {
     }).onConflictDoNothing({ target: s.invitations.id });
   }
 
+  // Performance / RSVP / injury / standings TEST rows (migration 0008).
+  // Find-or-create by natural key so reruns stay idempotent.
+  const existingPerf = await db
+    .select({ id: s.playerPerformanceStats.id })
+    .from(s.playerPerformanceStats)
+    .where(
+      and(
+        eq(s.playerPerformanceStats.clubId, DEMO.clubId),
+        eq(s.playerPerformanceStats.userId, DEMO.playerId),
+        eq(s.playerPerformanceStats.notes, "TEST fixture performance"),
+      ),
+    )
+    .limit(1);
+  if (existingPerf.length === 0) {
+    await db.insert(s.playerPerformanceStats).values({
+      id: "a1a1a1a1-1111-4111-8111-1111111111a1",
+      clubId: DEMO.clubId,
+      userId: DEMO.playerId,
+      teamId: DEMO.team1Id,
+      fixtureId,
+      appearances: 1,
+      minutesPlayed: 74,
+      metrics: { runs: 42, ballsFaced: 51, strikeRate: 82.4, catches: 2 },
+      notes: "TEST fixture performance",
+    }).onConflictDoNothing({ target: s.playerPerformanceStats.id });
+    // Season aggregate row (fixtureId null) for the dashboard tiles.
+    await db.insert(s.playerPerformanceStats).values({
+      id: "a1a1a1a1-1111-4111-8111-1111111111a2",
+      clubId: DEMO.clubId,
+      userId: DEMO.playerId,
+      teamId: DEMO.team1Id,
+      fixtureId: null,
+      appearances: 6,
+      minutesPlayed: 412,
+      metrics: { runs: 236, battingAverage: 39.3, highestScore: 71, catches: 5 },
+      notes: "TEST season aggregate",
+    }).onConflictDoNothing({ target: s.playerPerformanceStats.id });
+  }
+
+  const existingRsvp = await db
+    .select({ id: s.fixtureRsvps.id })
+    .from(s.fixtureRsvps)
+    .where(
+      and(
+        eq(s.fixtureRsvps.clubId, DEMO.clubId),
+        eq(s.fixtureRsvps.userId, DEMO.playerId),
+        eq(s.fixtureRsvps.fixtureId, fixtureId),
+      ),
+    )
+    .limit(1);
+  if (existingRsvp.length === 0) {
+    await db.insert(s.fixtureRsvps).values({
+      id: "b2b2b2b2-2222-4222-8222-2222222222b2",
+      clubId: DEMO.clubId,
+      fixtureId,
+      userId: DEMO.playerId,
+      rsvpStatus: "available",
+      note: "TEST RSVP",
+      respondedAt: new Date(),
+    }).onConflictDoNothing({ target: s.fixtureRsvps.id });
+  }
+
+  const existingInjury = await db
+    .select({ id: s.playerInjuryRecords.id })
+    .from(s.playerInjuryRecords)
+    .where(
+      and(
+        eq(s.playerInjuryRecords.clubId, DEMO.clubId),
+        eq(s.playerInjuryRecords.userId, DEMO.playerId),
+        eq(s.playerInjuryRecords.notes, "TEST injury record"),
+      ),
+    )
+    .limit(1);
+  if (existingInjury.length === 0) {
+    await db.insert(s.playerInjuryRecords).values({
+      id: "c3c3c3c3-3333-4333-8333-3333333333c3",
+      clubId: DEMO.clubId,
+      userId: DEMO.playerId,
+      teamId: DEMO.team1Id,
+      injuryType: "Hamstring strain (TEST)",
+      severity: "minor",
+      status: "recovering",
+      onsetDate: new Date(Date.now() - 21 * 86400000).toISOString().slice(0, 10),
+      expectedReturnDate: new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10),
+      notes: "TEST injury record",
+    }).onConflictDoNothing({ target: s.playerInjuryRecords.id });
+  }
+
+  // TEST competition + standings for both demo teams.
+  const existingComp = await db
+    .select({ id: s.competitions.id })
+    .from(s.competitions)
+    .where(
+      and(
+        eq(s.competitions.clubId, DEMO.clubId),
+        eq(s.competitions.name, "Demo Summer League (TEST)"),
+      ),
+    )
+    .limit(1);
+  const competitionId =
+    existingComp.length > 0 ? existingComp[0].id : "d4d4d4d4-4444-4444-8444-4444444444d4";
+  if (existingComp.length === 0) {
+    await db.insert(s.competitions).values({
+      id: competitionId,
+      clubId: DEMO.clubId,
+      seasonId: DEMO.seasonId,
+      name: "Demo Summer League (TEST)",
+      format: "league",
+      status: "active",
+    }).onConflictDoNothing({ target: s.competitions.id });
+  }
+  const existingStandings = await db
+    .select({ id: s.competitionStandings.id })
+    .from(s.competitionStandings)
+    .where(
+      and(
+        eq(s.competitionStandings.clubId, DEMO.clubId),
+        eq(s.competitionStandings.competitionId, competitionId),
+        eq(s.competitionStandings.teamId, DEMO.team1Id),
+      ),
+    )
+    .limit(1);
+  if (existingStandings.length === 0) {
+    await db.insert(s.competitionStandings).values([
+      {
+        id: "e5e5e5e5-5555-4555-8555-5555555555e5",
+        clubId: DEMO.clubId,
+        competitionId,
+        teamId: DEMO.team1Id,
+        played: 6, won: 4, drawn: 1, lost: 1,
+        scoredFor: 118, scoredAgainst: 84, points: 13, position: 1,
+      },
+      {
+        id: "e5e5e5e5-5555-4555-8555-5555555555e6",
+        clubId: DEMO.clubId,
+        competitionId,
+        teamId: DEMO.team2Id,
+        played: 6, won: 2, drawn: 1, lost: 3,
+        scoredFor: 76, scoredAgainst: 98, points: 7, position: 3,
+      },
+    ]).onConflictDoNothing({ target: s.competitionStandings.id });
+  }
+
   console.log(
     `Seed complete. Demo login: owner/coach/player/parent/fan @demo.teambaze.local — password ${DEMO_PASSWORD} (dev only, verified accounts)`,
   );

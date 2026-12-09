@@ -1,6 +1,11 @@
 import { Alert, Badge, Card, EmptyState, ProgressBar } from "@teambaze/ui";
 import Link from "next/link";
-import { getDb, getPlayerPortalSummary } from "@teambaze/database";
+import { Fragment } from "react";
+import {
+  getDb,
+  getPlayerPerformanceSummary,
+  getPlayerPortalSummary,
+} from "@teambaze/database";
 import { CalendarCheck, Receipt, UsersRound } from "lucide-react";
 import { getPlayerPortal } from "../../../lib/player-portal";
 import {
@@ -68,8 +73,12 @@ export default async function PlayerOverviewPage() {
   }
 
   let data;
+  let perf;
   try {
-    data = await getPlayerPortalSummary(getDb(), club.id, workspace.user.id);
+    [data, perf] = await Promise.all([
+      getPlayerPortalSummary(getDb(), club.id, workspace.user.id),
+      getPlayerPerformanceSummary(getDb(), club.id, workspace.user.id),
+    ]);
   } catch {
     return (
       <div className="tb-page">
@@ -200,11 +209,46 @@ export default async function PlayerOverviewPage() {
         </div>
       </section>
 
-      {/* ---- Not-tracked-yet strip ---- */}
-      <Alert tone="info" title="Performance stats not tracked yet">
-        Batting average, dismissals and match-fitness figures have no data source in
-        the club system yet, so they are not shown here rather than guessed.
-      </Alert>
+      {/* ---- Performance figures (real rows now — migration 0008) ---- */}
+      <Card>
+        <div className="tb-cardhead">
+          <div>
+            <h2>Performance</h2>
+            <p className="tb-dash-caption">Your recorded season figures</p>
+          </div>
+          {perf.injury.status && perf.injury.status !== "cleared" && (
+            <Badge tone="warning">
+              {perf.injury.status === "recovering" ? "Recovering" : "Injury active"}
+              {perf.injury.expectedReturnDate
+                ? ` · expected back ${perf.injury.expectedReturnDate}`
+                : ""}
+            </Badge>
+          )}
+        </div>
+        {perf.season ? (
+          <dl className="tb-kv">
+            <dt>Appearances</dt>
+            <dd>{formatCount(perf.season.appearances)}</dd>
+            <dt>Minutes played</dt>
+            <dd>
+              {perf.season.minutesPlayed != null
+                ? formatCount(perf.season.minutesPlayed)
+                : "—"}
+            </dd>
+            {Object.entries(perf.season.metrics).map(([key, value]) => (
+              <Fragment key={key}>
+                <dt>{key}</dt>
+                <dd>{String(value)}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        ) : (
+          <EmptyState
+            title="No performance figures yet"
+            description="Your coach or club administrator records match performance; figures appear here once recorded."
+          />
+        )}
+      </Card>
 
       {/* ---- Two columns ---- */}
       <div className="tb-split">

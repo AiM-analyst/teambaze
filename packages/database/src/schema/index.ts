@@ -15,3 +15,4 @@ export * from "./notifications.js";
 export * from "./files.js";
 export * from "./audit.js";
 export * from "./onboarding.js";
+export * from "./performance.js";

@@ -122,6 +122,9 @@ export {
   getPlayerAttendanceHistory,
   getPlayerNotices,
   getPlayerPayments,
+  getPlayerPerformanceSummary,
+  getPlayerFixtureRsvp,
+  getPlayerStandings,
 } from "./player-portal.js";
 export type {
   PlayerTeam,
@@ -139,6 +142,12 @@ export type {
   PlayerInvoiceEntry,
   PlayerPaymentEntry,
   PlayerPaymentsSummary,
+  PlayerPerfRow,
+  PlayerInjuryStatus,
+  PlayerPerformanceSummary,
+  PlayerFixtureRsvp,
+  PlayerStandingRow,
+  PlayerStandings,
 } from "./player-portal.js";
 export {
   FIXTURE_STATUS_VALUES,

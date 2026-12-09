@@ -8,7 +8,7 @@ import type { NextRequest } from "next/server";
 
 // Mirrors SESSION_COOKIE from @teambaze/auth. Importing that package here
 // would pull node:crypto into the Edge runtime, so the value is duplicated.
-const SESSION_COOKIE = "tb_session";
+const SESSION_COOKIE = process.env.SESSION_COOKIE_NAME ?? "tb_session";
 
 const PROTECTED_PREFIXES = [
   "/overview",
