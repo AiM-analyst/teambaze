@@ -118,6 +118,10 @@ export {
   PLAYER_MEMBERSHIP_TYPE,
   getPlayerPortalSummary,
   getPlayerTrainingCalendar,
+  getPlayerFixtureDetail,
+  getPlayerAttendanceHistory,
+  getPlayerNotices,
+  getPlayerPayments,
 } from "./player-portal.js";
 export type {
   PlayerTeam,
@@ -129,6 +133,12 @@ export type {
   PlayerPortalSummary,
   PlayerTrainingEntry,
   PlayerTrainingCalendar,
+  PlayerFixtureDetail,
+  PlayerAttendanceEntry,
+  PlayerAttendanceHistory,
+  PlayerInvoiceEntry,
+  PlayerPaymentEntry,
+  PlayerPaymentsSummary,
 } from "./player-portal.js";
 export {
   FIXTURE_STATUS_VALUES,

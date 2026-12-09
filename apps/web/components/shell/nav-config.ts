@@ -121,6 +121,9 @@ export const PLAYER_NAV: Array<NavGroup> = [
       { id: "player-profile", label: "My Profile", href: "/player/profile", icon: "Users" },
       { id: "player-squad", label: "My Squad", href: "/player/squad", icon: "UsersRound" },
       { id: "player-training", label: "Training Calendar", href: "/player/training", icon: "CalendarDays" },
+      { id: "player-attendance", label: "Attendance", href: "/player/attendance", icon: "CalendarCheck" },
+      { id: "player-announcements", label: "Announcements", href: "/player/announcements", icon: "Megaphone" },
+      { id: "player-payments", label: "Payments", href: "/player/payments", icon: "Receipt" },
     ],
   },
 ];

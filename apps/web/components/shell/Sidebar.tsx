@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavGroup } from "./nav-config";
 import {
+  CalendarCheck,
   CalendarDays,
   ChartColumn,
   ChevronRight,
@@ -11,6 +12,7 @@ import {
   Globe,
   Goal,
   LayoutDashboard,
+  Megaphone,
   Receipt,
   Repeat,
   Settings,
@@ -26,6 +28,8 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   Users,
   UsersRound,
   CalendarDays,
+  CalendarCheck,
+  Megaphone,
   Goal,
   Repeat,
   Receipt,

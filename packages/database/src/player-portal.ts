@@ -17,9 +17,11 @@ import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-o
 import {
   attendanceRecords,
   clubMemberships,
+  financialCategories,
   fixtures,
   invoices,
   notifications,
+  payments,
   playerProfiles,
   seasons,
   teamMemberships,
@@ -512,5 +514,318 @@ export async function getPlayerTrainingCalendar(
   return {
     upcoming: upcomingRows.map(toEntry),
     recentPast: pastRows.map(toEntry),
+  };
+}
+
+/** My active team ids (same rule as everywhere else in this module). */
+async function myActiveTeamIds(db: Db, clubId: string, userId: string): Promise<string[]> {
+  const rows = await db
+    .select({ teamId: teamMemberships.teamId })
+    .from(teamMemberships)
+    .where(
+      and(
+        eq(teamMemberships.clubId, clubId),
+        eq(teamMemberships.userId, userId),
+        eq(teamMemberships.membershipType, PLAYER_MEMBERSHIP_TYPE),
+        eq(teamMemberships.status, "active"),
+        isNull(teamMemberships.leftAt),
+      ),
+    );
+  return rows.map((r) => r.teamId);
+}
+
+/** ---- Fixture details (Match Center) ---- */
+
+export interface PlayerFixtureDetail {
+  fixtureId: string;
+  fixtureStatus: string;
+  scheduledAt: Date | null;
+  venueName: string | null;
+  seasonName: string | null;
+  homeTeamId: string | null;
+  homeTeamName: string | null;
+  awayTeamId: string | null;
+  awayTeamName: string | null;
+  /** The caller's own team in this fixture, or null. */
+  myTeamId: string | null;
+}
+
+/**
+ * One fixture for the Match Center screen. SCOPING: a fixture id supplied by
+ * the client can only ever resolve to a row when (a) it belongs to the
+ * caller's club AND (b) one of its teams is a team the caller actively plays
+ * for. Anything else returns null — a crafted id never widens the read.
+ */
+export async function getPlayerFixtureDetail(
+  db: Db,
+  clubId: string,
+  userId: string,
+  fixtureId: string,
+): Promise<PlayerFixtureDetail | null> {
+  const myTeamIds = await myActiveTeamIds(db, clubId, userId);
+  if (!myTeamIds.length) return null;
+
+  const rows = await db
+    .select({
+      fixtureId: fixtures.id,
+      fixtureStatus: fixtures.fixtureStatus,
+      scheduledAt: fixtures.scheduledAt,
+      venueName: venues.name,
+      seasonName: seasons.name,
+      homeTeamId: fixtures.homeTeamId,
+      awayTeamId: fixtures.awayTeamId,
+    })
+    .from(fixtures)
+    .leftJoin(venues, eq(fixtures.venueId, venues.id))
+    .leftJoin(seasons, eq(fixtures.seasonId, seasons.id))
+    .where(and(eq(fixtures.id, fixtureId), eq(fixtures.clubId, clubId)))
+    .limit(1);
+  const row = rows[0];
+  if (!row) return null;
+
+  const myTeamId = myTeamIds.includes(row.homeTeamId ?? "")
+    ? row.homeTeamId
+    : myTeamIds.includes(row.awayTeamId ?? "")
+      ? row.awayTeamId
+      : null;
+  if (!myTeamId) return null;
+
+  const teamIds = [row.homeTeamId, row.awayTeamId].filter(
+    (id): id is string => Boolean(id),
+  );
+  const teamRows = teamIds.length
+    ? await db
+        .select({ id: teams.id, name: teams.name })
+        .from(teams)
+        .where(inArray(teams.id, teamIds))
+    : [];
+  const nameById = new Map(teamRows.map((t) => [t.id, t.name]));
+
+  return {
+    fixtureId: row.fixtureId,
+    fixtureStatus: row.fixtureStatus,
+    scheduledAt: row.scheduledAt,
+    venueName: row.venueName,
+    seasonName: row.seasonName,
+    homeTeamId: row.homeTeamId,
+    homeTeamName: row.homeTeamId ? nameById.get(row.homeTeamId) ?? null : null,
+    awayTeamId: row.awayTeamId,
+    awayTeamName: row.awayTeamId ? nameById.get(row.awayTeamId) ?? null : null,
+    myTeamId,
+  };
+}
+
+/** ---- Attendance history ---- */
+
+export interface PlayerAttendanceEntry {
+  recordId: string;
+  sessionId: string;
+  title: string;
+  startsAt: Date;
+  venueName: string | null;
+  teamName: string | null;
+  status: string;
+  notes: string | null;
+  markedAt: Date;
+}
+
+export interface PlayerAttendanceHistory {
+  entries: PlayerAttendanceEntry[];
+  summary: PlayerAttendanceSummary;
+  /** Consecutive present/late marks, newest first. */
+  streak: number;
+}
+
+/** The player's own attendance ledger: every mark they hold, newest first. */
+export async function getPlayerAttendanceHistory(
+  db: Db,
+  clubId: string,
+  userId: string,
+): Promise<PlayerAttendanceHistory> {
+  const rows = await db
+    .select({
+      recordId: attendanceRecords.id,
+      sessionId: attendanceRecords.sessionId,
+      title: trainingSessions.title,
+      startsAt: trainingSessions.startsAt,
+      venueName: venues.name,
+      teamName: teams.name,
+      status: attendanceRecords.attendanceStatus,
+      notes: attendanceRecords.notes,
+      markedAt: attendanceRecords.markedAt,
+    })
+    .from(attendanceRecords)
+    .innerJoin(trainingSessions, eq(attendanceRecords.sessionId, trainingSessions.id))
+    .leftJoin(venues, eq(trainingSessions.venueId, venues.id))
+    .leftJoin(teams, eq(trainingSessions.teamId, teams.id))
+    .where(
+      and(
+        eq(attendanceRecords.clubId, clubId),
+        eq(attendanceRecords.userId, userId),
+      ),
+    )
+    .orderBy(desc(trainingSessions.startsAt))
+    .limit(50);
+
+  const counts = await db
+    .select({
+      status: attendanceRecords.attendanceStatus,
+      total: sql<number>`count(*)::int`,
+    })
+    .from(attendanceRecords)
+    .where(
+      and(eq(attendanceRecords.clubId, clubId), eq(attendanceRecords.userId, userId)),
+    )
+    .groupBy(attendanceRecords.attendanceStatus);
+
+  const countOf = (status: string) => counts.find((r) => r.status === status)?.total ?? 0;
+  const present = countOf("present");
+  const late = countOf("late");
+  const absent = countOf("absent");
+  const excused = countOf("excused");
+  const markedTotal = present + late + absent + excused;
+
+  let streak = 0;
+  for (const entry of rows) {
+    if (entry.status === "absent") break;
+    if (entry.status === "present" || entry.status === "late") streak += 1;
+    // excused neither counts nor breaks the run
+  }
+
+  return {
+    entries: rows.map((r) => ({
+      recordId: r.recordId,
+      sessionId: r.sessionId,
+      title: r.title,
+      startsAt: r.startsAt,
+      venueName: r.venueName,
+      teamName: r.teamName,
+      status: r.status,
+      notes: r.notes,
+      markedAt: r.markedAt,
+    })),
+    summary: {
+      present,
+      late,
+      absent,
+      excused,
+      total: markedTotal,
+      attendedRate: markedTotal ? Math.round(((present + late) / markedTotal) * 1000) / 10 : null,
+    },
+    streak,
+  };
+}
+
+/** ---- Announcements ---- */
+
+/** The player's own notices, newest first. */
+export async function getPlayerNotices(
+  db: Db,
+  clubId: string,
+  userId: string,
+  limit = 25,
+): Promise<PlayerNotice[]> {
+  const rows = await db
+    .select({
+      id: notifications.id,
+      subject: notifications.subject,
+      body: notifications.body,
+      createdAt: notifications.createdAt,
+    })
+    .from(notifications)
+    .where(
+      and(eq(notifications.userId, userId), eq(notifications.clubId, clubId)),
+    )
+    .orderBy(desc(notifications.createdAt))
+    .limit(limit);
+  return rows.map((r) => ({
+    id: r.id,
+    subject: r.subject,
+    body: r.body,
+    createdAt: r.createdAt,
+  }));
+}
+
+/** ---- Payments ---- */
+
+export interface PlayerInvoiceEntry {
+  invoiceId: string;
+  invoiceNumber: string;
+  categoryName: string | null;
+  status: string;
+  currency: string;
+  amountDue: number;
+  amountPaid: number;
+  issuedAt: Date | null;
+  dueAt: Date | null;
+}
+
+export interface PlayerPaymentEntry {
+  paymentId: string;
+  amountMinor: number;
+  status: string;
+  method: string;
+  receivedAt: Date | null;
+  createdAt: Date;
+}
+
+export interface PlayerPaymentsSummary {
+  invoices: PlayerInvoiceEntry[];
+  payments: PlayerPaymentEntry[];
+  outstandingMinor: number;
+  currency: string | null;
+}
+
+/** Every invoice and payment recorded against the caller — nothing else. */
+export async function getPlayerPayments(
+  db: Db,
+  clubId: string,
+  userId: string,
+): Promise<PlayerPaymentsSummary> {
+  const [invoiceRows, paymentRows] = await Promise.all([
+    db
+      .select({
+        invoiceId: invoices.id,
+        invoiceNumber: invoices.invoiceNumber,
+        categoryName: financialCategories.name,
+        status: invoices.status,
+        currency: invoices.currency,
+        amountDue: invoices.amountDue,
+        amountPaid: invoices.amountPaid,
+        issuedAt: invoices.issuedAt,
+        dueAt: invoices.dueAt,
+      })
+      .from(invoices)
+      .leftJoin(financialCategories, eq(invoices.categoryId, financialCategories.id))
+      .where(
+        and(eq(invoices.clubId, clubId), eq(invoices.billedUserId, userId)),
+      )
+      .orderBy(desc(invoices.issuedAt))
+      .limit(50),
+    db
+      .select({
+        paymentId: payments.id,
+        amountMinor: payments.amount,
+        status: payments.status,
+        method: payments.method,
+        receivedAt: payments.receivedAt,
+        createdAt: payments.createdAt,
+      })
+      .from(payments)
+      .where(and(eq(payments.clubId, clubId), eq(payments.payerUserId, userId)))
+      .orderBy(desc(payments.createdAt))
+      .limit(25),
+  ]);
+
+  const OUTSTANDING = ["issued", "partially_paid", "overdue"];
+  const outstandingMinor = invoiceRows
+    .filter((r) => OUTSTANDING.includes(r.status))
+    .reduce((sum, r) => sum + Math.max(r.amountDue - r.amountPaid, 0), 0);
+
+  return {
+    invoices: invoiceRows.map((r) => ({ ...r })),
+    payments: paymentRows.map((r) => ({ ...r })),
+    outstandingMinor,
+    currency: invoiceRows[0]?.currency ?? null,
   };
 }

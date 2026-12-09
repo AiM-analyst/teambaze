@@ -1,4 +1,5 @@
 import { Alert, Badge, Card, EmptyState, ProgressBar } from "@teambaze/ui";
+import Link from "next/link";
 import { getDb, getPlayerPortalSummary } from "@teambaze/database";
 import { CalendarCheck, Receipt, UsersRound } from "lucide-react";
 import { getPlayerPortal } from "../../../lib/player-portal";
@@ -256,6 +257,9 @@ export default async function PlayerOverviewPage() {
                     </>
                   )}
                 </dl>
+                <Link href={`/player/fixtures/${next.fixtureId}`}>
+                  View Match Center →
+                </Link>
               </div>
             ) : (
               <EmptyState
