@@ -769,3 +769,303 @@ export async function getCoachPlayerDetail(
     playingPosition: row.playingPosition,
   };
 }
+
+export interface CoachSessionRollRow {
+  userId: string;
+  name: string;
+  jerseyNumber: number | null;
+  status: "present" | "late" | "absent" | "excused" | null;
+  notes: string | null;
+  markedAt: Date | null;
+}
+
+export interface CoachSessionRoll {
+  sessionId: string;
+  teamId: string;
+  teamName: string;
+  title: string;
+  description: string | null;
+  startsAt: Date;
+  venueName: string | null;
+  sessionStatus: string;
+  roster: CoachSessionRollRow[];
+}
+
+/**
+ * The full roll-call for ONE training session on ONE assigned squad: every
+ * active player member with their current mark (null when unmarked). Gated by
+ * isCoachOfSquad() — a session id from another club or squad returns null.
+ */
+export async function getCoachSessionRoll(
+  db: Db,
+  clubId: string,
+  userId: string,
+  sessionId: string,
+): Promise<CoachSessionRoll | null> {
+  const [session] = await db
+    .select({
+      id: trainingSessions.id,
+      teamId: trainingSessions.teamId,
+      title: trainingSessions.title,
+      description: trainingSessions.description,
+      startsAt: trainingSessions.startsAt,
+      sessionStatus: trainingSessions.sessionStatus,
+      venueName: venues.name,
+    })
+    .from(trainingSessions)
+    .leftJoin(venues, eq(venues.id, trainingSessions.venueId))
+    .where(and(eq(trainingSessions.id, sessionId), eq(trainingSessions.clubId, clubId)))
+    .limit(1);
+
+  if (!session?.teamId) return null;
+  if (!(await isCoachOfSquad(db, clubId, userId, session.teamId))) return null;
+
+  const squad = (await listCoachSquads(db, clubId, userId)).find(
+    (s) => s.teamId === session.teamId,
+  );
+
+  const members = await db
+    .select({
+      userId: teamMemberships.userId,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      displayName: users.displayName,
+      email: users.email,
+      jerseyNumber: teamMemberships.jerseyNumber,
+    })
+    .from(teamMemberships)
+    .innerJoin(users, eq(users.id, teamMemberships.userId))
+    .where(
+      and(
+        eq(teamMemberships.clubId, clubId),
+        eq(teamMemberships.teamId, session.teamId),
+        eq(teamMemberships.membershipType, "player"),
+        eq(teamMemberships.status, "active"),
+        isNull(teamMemberships.leftAt),
+      ),
+    )
+    .orderBy(asc(teamMemberships.jerseyNumber), asc(users.lastName));
+
+  const marks = await db
+    .select({
+      userId: attendanceRecords.userId,
+      status: attendanceRecords.attendanceStatus,
+      notes: attendanceRecords.notes,
+      markedAt: attendanceRecords.markedAt,
+    })
+    .from(attendanceRecords)
+    .where(
+      and(
+        eq(attendanceRecords.clubId, clubId),
+        eq(attendanceRecords.sessionId, sessionId),
+      ),
+    );
+  const markByUser = new Map(marks.map((m) => [m.userId, m]));
+
+  return {
+    sessionId: session.id,
+    teamId: session.teamId,
+    teamName: squad?.name ?? "Squad",
+    title: session.title,
+    description: session.description,
+    startsAt: session.startsAt,
+    venueName: session.venueName,
+    sessionStatus: session.sessionStatus,
+    roster: members.map((m) => {
+      const mark = markByUser.get(m.userId);
+      return {
+        userId: m.userId,
+        name:
+          m.displayName?.trim() ||
+          [m.firstName, m.lastName].filter(Boolean).join(" ").trim() ||
+          m.email,
+        jerseyNumber: m.jerseyNumber,
+        status: mark?.status ?? null,
+        notes: mark?.notes ?? null,
+        markedAt: mark?.markedAt ?? null,
+      };
+    }),
+  };
+}
+
+export interface CoachPerPlayerAttendance {
+  userId: string;
+  name: string;
+  marked: number;
+  present: number;
+  late: number;
+  absent: number;
+  excused: number;
+  unexcusedRate: number | null;
+}
+
+export interface CoachReportsSummary {
+  squads: CoachSquad[];
+  playedFixtures: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  /** present + late as a percentage of everyone marked, or null. */
+  attendanceRate: number | null;
+  sessionsMarked: number;
+  players: CoachPerPlayerAttendance[];
+  recentResults: CoachFixture[];
+}
+
+/**
+ * Team Reports aggregates: win/loss record across completed fixtures of the
+ * user's squads plus per-player attendance from real marks. Nothing here
+ * invents batting/bowling figures — those have no schema yet.
+ */
+export async function getCoachReports(
+  db: Db,
+  clubId: string,
+  userId: string,
+): Promise<CoachReportsSummary> {
+  const squads = await listCoachSquads(db, clubId, userId);
+  const squadIds = squads.map((s) => s.teamId);
+  const [recentResults, attendance] = await Promise.all([
+    listCoachResults(db, clubId, userId, 100),
+    (async (): Promise<
+      { sessionId: string; status: string; total: number }[]
+    > => {
+      if (!squadIds.length) return [];
+      return db
+        .select({
+          sessionId: attendanceRecords.sessionId,
+          status: attendanceRecords.attendanceStatus,
+          total: sql<number>`count(*)::int`,
+        })
+        .from(attendanceRecords)
+        .innerJoin(
+          trainingSessions,
+          eq(trainingSessions.id, attendanceRecords.sessionId),
+        )
+        .where(
+          and(
+            eq(attendanceRecords.clubId, clubId),
+            eq(trainingSessions.sessionStatus, "completed"),
+            inArray(trainingSessions.teamId, squadIds),
+          ),
+        )
+        .groupBy(attendanceRecords.sessionId, attendanceRecords.attendanceStatus);
+    })(),
+  ]);
+
+  let wins = 0;
+  let draws = 0;
+  let losses = 0;
+  for (const f of recentResults) {
+    if (f.homeScore == null || f.awayScore == null) continue;
+    const home = Number(f.homeScore);
+    const away = Number(f.awayScore);
+    if (!Number.isFinite(home) || !Number.isFinite(away)) continue;
+    const mine = f.squadId === f.homeTeamId ? home : away;
+    const theirs = f.squadId === f.homeTeamId ? away : home;
+    if (mine > theirs) wins += 1;
+    else if (mine < theirs) losses += 1;
+    else draws += 1;
+  }
+
+  // Per-player tallies from marks, restricted to sessions of assigned squads.
+  const players: CoachPerPlayerAttendance[] = [];
+  if (squadIds.length) {
+    const rosterRows = await db
+      .select({
+        userId: teamMemberships.userId,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        displayName: users.displayName,
+        email: users.email,
+      })
+      .from(teamMemberships)
+      .innerJoin(users, eq(users.id, teamMemberships.userId))
+      .where(
+        and(
+          eq(teamMemberships.clubId, clubId),
+          inArray(teamMemberships.teamId, squadIds),
+          eq(teamMemberships.membershipType, "player"),
+          eq(teamMemberships.status, "active"),
+          isNull(teamMemberships.leftAt),
+        ),
+      );
+    const tallies = new Map<string, CoachPerPlayerAttendance>();
+    for (const row of rosterRows) {
+      tallies.set(row.userId, {
+        userId: row.userId,
+        name:
+          row.displayName?.trim() ||
+          [row.firstName, row.lastName].filter(Boolean).join(" ").trim() ||
+          row.email,
+        marked: 0,
+        present: 0,
+        late: 0,
+        absent: 0,
+        excused: 0,
+        unexcusedRate: null,
+      });
+    }
+
+    const perUser = await db
+      .select({
+        userId: attendanceRecords.userId,
+        status: attendanceRecords.attendanceStatus,
+        total: sql<number>`count(*)::int`,
+      })
+      .from(attendanceRecords)
+      .innerJoin(
+        trainingSessions,
+        eq(trainingSessions.id, attendanceRecords.sessionId),
+      )
+      .where(
+        and(
+          eq(attendanceRecords.clubId, clubId),
+          eq(trainingSessions.sessionStatus, "completed"),
+          inArray(trainingSessions.teamId, squadIds),
+        ),
+      )
+      .groupBy(attendanceRecords.userId, attendanceRecords.attendanceStatus);
+
+    for (const row of perUser) {
+      const tally = tallies.get(row.userId);
+      if (!tally) continue;
+      if (row.status === "present") tally.present += row.total;
+      else if (row.status === "late") tally.late += row.total;
+      else if (row.status === "absent") tally.absent += row.total;
+      else if (row.status === "excused") tally.excused += row.total;
+      tally.marked += row.total;
+    }
+
+    for (const tally of tallies.values()) {
+      const missed = tally.absent;
+      tally.unexcusedRate = tally.marked
+        ? Math.round((missed / tally.marked) * 1000) / 10
+        : null;
+    }
+    players.push(...tallies.values());
+  }
+
+  // Aggregate rate across all marks on completed sessions of assigned squads.
+  let presentLate = 0;
+  let allMarked = 0;
+  const sessionIds = new Set<string>();
+  for (const row of attendance) {
+    sessionIds.add(row.sessionId);
+    if (row.status === "present" || row.status === "late") presentLate += row.total;
+    allMarked += row.total;
+  }
+
+  return {
+    squads,
+    playedFixtures: recentResults.length,
+    wins,
+    draws,
+    losses,
+    attendanceRate: allMarked
+      ? Math.round((presentLate / allMarked) * 1000) / 10
+      : null,
+    sessionsMarked: sessionIds.size,
+    players,
+    recentResults,
+  };
+}

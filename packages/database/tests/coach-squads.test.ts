@@ -12,6 +12,8 @@ import {
   getCoachDashboard,
   getCoachFixture,
   getCoachPlayerDetail,
+  getCoachReports,
+  getCoachSessionRoll,
   getCoachSquadRoster,
   isCoachOfSquad,
   listCoachAttendance,
@@ -486,5 +488,121 @@ maybe("coach fixture and player detail scoping", () => {
     });
     // A player membership is not a coaching assignment.
     expect(await getCoachPlayerDetail(db, club, secondPlayer, squad, player)).toBeNull();
+  });
+});
+
+maybe("coach session roll and reports", () => {
+  const { db, client, schema } = testDb();
+  let club = "";
+  let coach = "";
+  let otherCoach = "";
+  let squad = "";
+  let otherSquad = "";
+  let sessionId = "";
+  let otherSessionId = "";
+  let p1 = "";
+  let p2 = "";
+
+  beforeAll(async () => {
+    await truncateAll(client);
+
+    club = await createClub(db, "roll-club");
+    coach = await createUser(db, "roll.coach@r.test");
+    otherCoach = await createUser(db, "roll.other@r.test");
+    p1 = await createUser(db, "roll.p1@r.test");
+    p2 = await createUser(db, "roll.p2@r.test");
+    await addMembership(db, club, coach, "active");
+    await addMembership(db, club, otherCoach, "active");
+
+    squad = crypto.randomUUID();
+    otherSquad = crypto.randomUUID();
+    await db.insert(schema.teams).values([
+      { id: squad, clubId: club, name: "1st XI", slug: "roll-1st-xi" },
+      { id: otherSquad, clubId: club, name: "2nd XI", slug: "roll-2nd-xi" },
+    ]);
+    await db.insert(schema.teamMemberships).values([
+      { id: crypto.randomUUID(), clubId: club, teamId: squad, userId: coach, membershipType: "coach", status: "active" },
+      { id: crypto.randomUUID(), clubId: club, teamId: otherSquad, userId: otherCoach, membershipType: "coach", status: "active" },
+      { id: crypto.randomUUID(), clubId: club, teamId: squad, userId: p1, membershipType: "player", status: "active", jerseyNumber: 7 },
+      { id: crypto.randomUUID(), clubId: club, teamId: squad, userId: p2, membershipType: "player", status: "active" },
+    ]);
+
+    sessionId = crypto.randomUUID();
+    otherSessionId = crypto.randomUUID();
+    await db.insert(schema.trainingSessions).values([
+      { id: sessionId, clubId: club, teamId: squad, title: "Nets", startsAt: new Date(Date.now() - DAY), sessionStatus: "completed" },
+      { id: otherSessionId, clubId: club, teamId: otherSquad, title: "Other squad session", startsAt: new Date(Date.now() - DAY), sessionStatus: "completed" },
+    ]);
+    await db.insert(schema.attendanceRecords).values([
+      { id: crypto.randomUUID(), clubId: club, sessionId, userId: p1, attendanceStatus: "present" },
+      { id: crypto.randomUUID(), clubId: club, sessionId, userId: p2, attendanceStatus: "absent" },
+    ]);
+  });
+
+  afterAll(async () => {
+    await client.end({ timeout: 5 });
+  });
+
+  it("getCoachSessionRoll returns the roster with real marks", async () => {
+    const roll = await getCoachSessionRoll(db, club, coach, sessionId);
+    expect(roll?.roster.length).toBe(2);
+    const byName = new Map(roll?.roster.map((r) => [r.userId, r]));
+    expect(byName.get(p1)?.status).toBe("present");
+    expect(byName.get(p2)?.status).toBe("absent");
+  });
+
+  it("getCoachSessionRoll refuses a session for another coach's squad", async () => {
+    expect(await getCoachSessionRoll(db, club, otherCoach, sessionId)).toBeNull();
+    expect(await getCoachSessionRoll(db, club, coach, otherSessionId)).toBeNull();
+  });
+
+  it("getCoachReports tallies wins, losses and attendance from real rows", async () => {
+    // One completed fixture for the coach's squad: a win.
+    await db.insert(schema.fixtures).values({
+      id: crypto.randomUUID(),
+      clubId: club,
+      homeTeamId: squad,
+      awayTeamId: otherSquad,
+      scheduledAt: new Date(Date.now() - 2 * DAY),
+      fixtureStatus: "completed",
+      homeScore: "200",
+      awayScore: "150",
+    });
+    const report = await getCoachReports(db, club, coach);
+    expect(report.wins).toBe(1);
+    expect(report.losses).toBe(0);
+    expect(report.playedFixtures).toBe(1);
+    expect(report.attendanceRate).toBe(50); // 1 present + 1 absent marked
+    const p1Row = report.players.find((p) => p.userId === p1);
+    expect(p1Row?.unexcusedRate).toBe(0);
+    const p2Row = report.players.find((p) => p.userId === p2);
+    expect(p2Row?.unexcusedRate).toBe(100);
+  });
+
+  it("getCoachReports never counts another squad's fixture or marks", async () => {
+    await db.insert(schema.fixtures).values({
+      id: crypto.randomUUID(),
+      clubId: club,
+      homeTeamId: otherSquad,
+      awayTeamId: otherSquad,
+      scheduledAt: new Date(Date.now() - 3 * DAY),
+      fixtureStatus: "completed",
+      homeScore: "10",
+      awayScore: "90",
+    });
+    await db.insert(schema.attendanceRecords).values({
+      id: crypto.randomUUID(),
+      clubId: club,
+      sessionId: otherSessionId,
+      userId: p1,
+      attendanceStatus: "absent",
+    });
+    const report = await getCoachReports(db, club, coach);
+    expect(report.playedFixtures).toBe(1); // foreign fixture excluded
+    expect(report.wins).toBe(1);
+    expect(report.attendanceRate).toBe(50); // foreign-session mark excluded
+    const p1Row = report.players.find((p) => p.userId === p1);
+    expect(p1Row?.marked).toBe(1);
+    expect(p1Row?.absent).toBe(0);
   });
 });

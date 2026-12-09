@@ -95,6 +95,8 @@ export {
   listCoachAttendance,
   getCoachSquadRoster,
   getCoachDashboard,
+  getCoachSessionRoll,
+  getCoachReports,
   getCoachFixture,
   getCoachPlayerDetail,
 } from "./coach-management.js";
@@ -107,6 +109,10 @@ export type {
   AttendanceRoll,
   CoachSquadRoster,
   CoachDashboardSummary,
+  CoachSessionRoll,
+  CoachSessionRollRow,
+  CoachReportsSummary,
+  CoachPerPlayerAttendance,
 } from "./coach-management.js";
 export {
   FIXTURE_STATUS_VALUES,

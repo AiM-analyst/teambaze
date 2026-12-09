@@ -99,6 +99,8 @@ export const COACH_NAV: Array<NavGroup> = [
       { id: "coach-overview", label: "Overview", href: "/coach", icon: "LayoutDashboard" },
       { id: "coach-squads", label: "My Squads", href: "/coach/squads", icon: "UsersRound" },
       { id: "coach-fixtures", label: "Fixtures & Matchday", href: "/coach/fixtures", icon: "Goal" },
+      { id: "coach-attendance", label: "Attendance", href: "/coach/attendance", icon: "CalendarDays" },
+      { id: "coach-reports", label: "Team Reports", href: "/coach/reports", icon: "ChartColumn" },
     ],
   },
 ];
@@ -132,6 +134,8 @@ export const NAV_REQUIRED_PERMISSION: Record<string, string> = {
   "coach-overview": "club.view",
   "coach-squads": "teams.view",
   "coach-fixtures": "fixtures.view",
+  "coach-attendance": "attendance.manage",
+  "coach-reports": "fixtures.view",
   members: "members.view",
   teams: "teams.view",
   fixtures: "fixtures.view",
