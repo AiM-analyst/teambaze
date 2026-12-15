@@ -17,10 +17,16 @@ import {
   ClipboardCheck,
   Goal,
   Plus,
-  Repeat,
+  CalendarDays,
   Table2,
   Users,
 } from "lucide-react";
+
+const UPCOMING = new Set(["scheduled", "rescheduled", "in_progress"]);
+
+function matchTitle(fixture: Fixture): string {
+  return `${fixture.homeTeamName ?? "Home team TBC"} vs ${fixture.awayTeamName ?? "Away team TBC"}`;
+}
 
 const STATUSES = [
   { value: "scheduled", label: "Scheduled" },
@@ -37,6 +43,7 @@ function message(error: string, fallback: string): string {
     unauthenticated: "Your session expired. Sign in again.",
     not_found: "That fixture no longer exists in this club.",
     invalid_team: "A selected team is not part of this club.",
+    scorecard_owns_result: "Update the official result from the published cricket scorecard.",
     invalid_date: "That date and time is not valid.",
     network_error: "Could not reach the server. Check your connection and try again.",
   };
@@ -69,9 +76,13 @@ function toLocalInput(value: string | null): string {
 export function FixturesWorkspace({
   clubId,
   permissions,
+  startCreating = false,
+  initialMatchId,
 }: {
   clubId: string;
   permissions: string[];
+  startCreating?: boolean;
+  initialMatchId?: string;
 }) {
   const canManage = permissions.includes("fixtures.manage");
   const [fixtures, setFixtures] = React.useState<Fixture[]>([]);
@@ -83,13 +94,25 @@ export function FixturesWorkspace({
   const [createOpen, setCreateOpen] = React.useState(false);
   const [homeTeamId, setHomeTeamId] = React.useState("");
   const [awayTeamId, setAwayTeamId] = React.useState("");
+  const [opponentName, setOpponentName] = React.useState("");
+  const externalMatch = Boolean(homeTeamId) !== Boolean(awayTeamId);
   const [scheduledAt, setScheduledAt] = React.useState("");
   const [createBusy, setCreateBusy] = React.useState(false);
   const [createError, setCreateError] = React.useState<string | null>(null);
 
+  const [period, setPeriod] = React.useState("all");
+  const [query, setQuery] = React.useState("");
+  const [teamFilter, setTeamFilter] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState("");
+  const [view, setView] = React.useState("list");
+  const [details, setDetails] = React.useState<Fixture | null>(null);
   const [editing, setEditing] = React.useState<Fixture | null>(null);
 
   const refresh = React.useCallback(() => setReloadToken((n) => n + 1), []);
+
+  React.useEffect(() => {
+    if (startCreating && canManage) setCreateOpen(true);
+  }, [startCreating, canManage]);
 
   React.useEffect(() => {
     const controller = new AbortController();
@@ -103,6 +126,9 @@ export function FixturesWorkspace({
           setFixtures([]);
         } else {
           setFixtures(fixtureResult.data.fixtures);
+          if (initialMatchId && reloadToken === 0) {
+            setDetails(fixtureResult.data.fixtures.find((fixture) => fixture.id === initialMatchId) ?? null);
+          }
         }
         if (teamResult.ok) setTeams(teamResult.data.teams);
       })
@@ -110,7 +136,7 @@ export function FixturesWorkspace({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [clubId, reloadToken]);
+  }, [clubId, reloadToken, initialMatchId]);
 
   async function createFixture(e: React.FormEvent) {
     e.preventDefault();
@@ -119,6 +145,7 @@ export function FixturesWorkspace({
     const result = await fixtureApi.create(clubId, {
       homeTeamId: homeTeamId || null,
       awayTeamId: awayTeamId || null,
+      opponentName: externalMatch ? opponentName.trim() || null : null,
       scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null,
     });
     setCreateBusy(false);
@@ -128,6 +155,7 @@ export function FixturesWorkspace({
     }
     setHomeTeamId("");
     setAwayTeamId("");
+    setOpponentName("");
     setScheduledAt("");
     setCreateOpen(false);
     refresh();
@@ -144,10 +172,33 @@ export function FixturesWorkspace({
   ];
 
   const nextFixture = fixtures
-    .filter((f) => f.scheduledAt && new Date(f.scheduledAt).getTime() >= Date.now())
+    .filter((f) => UPCOMING.has(f.fixtureStatus) && f.scheduledAt && Date.parse(f.scheduledAt) >= Date.now())
     .sort(
       (a, b) => new Date(a.scheduledAt as string).getTime() - new Date(b.scheduledAt as string).getTime(),
     )[0];
+
+  const search = query.trim().toLowerCase();
+  const visibleFixtures = fixtures.filter((fixture) =>
+    (period === "all" || (period === "upcoming" ? UPCOMING.has(fixture.fixtureStatus) : !UPCOMING.has(fixture.fixtureStatus))) &&
+    (!teamFilter || [fixture.homeTeamId, fixture.awayTeamId].includes(teamFilter)) &&
+    (!statusFilter || fixture.fixtureStatus === statusFilter) &&
+    (!search || [matchTitle(fixture), fixture.venueName, fixture.seasonName].join(" ").toLowerCase().includes(search)),
+  );
+  const groups = new Map<string, Fixture[]>();
+  if (view === "agenda") {
+    for (const fixture of [...visibleFixtures].sort((a, b) =>
+      (a.scheduledAt ?? "\uffff").localeCompare(b.scheduledAt ?? "\uffff"),
+    )) {
+      const key = fixture.scheduledAt
+        ? new Date(fixture.scheduledAt).toLocaleDateString("en-GB", { dateStyle: "full" })
+        : "Date not set";
+      const group = groups.get(key);
+      if (group) group.push(fixture);
+      else groups.set(key, [fixture]);
+    }
+  } else {
+    groups.set("", visibleFixtures);
+  }
 
   return (
     <div className="tb-page">
@@ -155,15 +206,11 @@ export function FixturesWorkspace({
         <div>
           <div className="tb-row" style={{ gap: "var(--d-space-sm)" }}>
             <h1>Fixtures &amp; Matchday</h1>
-            <Badge tone="mint">Live</Badge>
           </div>
           <p>Schedule matches between your squads and record results as they happen.</p>
         </div>
         <div className="tb-dash-toolbar">
-          <span className="tb-dash-select" aria-label="Season">
-            <Repeat size={20} aria-hidden="true" />
-            Current season
-          </span>
+          {permissions.includes("teams.view") && <a className="tb-link" href="/teams">View squads</a>}
           {canManage && (
             <Button onClick={() => setCreateOpen(true)} disabled={teams.length === 0}>
               <Plus size={20} aria-hidden="true" />
@@ -186,7 +233,7 @@ export function FixturesWorkspace({
           </div>
           <p className="tb-stat__sub">
             {nextFixture
-              ? `Next: ${nextFixture.homeTeamName ?? "TBD"} vs ${nextFixture.awayTeamName ?? "TBD"}`
+              ? `Next: ${matchTitle(nextFixture)}`
               : "No fixtures scheduled yet"}
           </p>
         </div>
@@ -219,10 +266,18 @@ export function FixturesWorkspace({
       {error && <Alert tone="warning" title="Fixtures could not be loaded">{error}</Alert>}
       {canManage && teams.length === 0 && (
         <Alert tone="info" title="Add a team first">
-          Fixtures are scheduled between your own squads, so create at least one team before adding a fixture.
+          Create a squad before scheduling an internal match or adding an external opponent.
         </Alert>
       )}
 
+      {nextFixture && (
+        <section className="tb-matchday-next" aria-label="Next fixture">
+          <div><p><CalendarDays size={16} aria-hidden /> Next match</p>
+          <h2>{matchTitle(nextFixture)}</h2>
+          <span>{formatWhen(nextFixture.scheduledAt)}{nextFixture.venueName ? ` · ${nextFixture.venueName}` : ""}</span></div>
+          <Button variant="secondary" onClick={() => setDetails(nextFixture)}>View match</Button>
+        </section>
+      )}
       <Card>
         <div className="tb-cardhead">
           <div>
@@ -233,67 +288,109 @@ export function FixturesWorkspace({
             <p className="tb-dash-caption">Match schedule and roster status</p>
           </div>
         </div>
+        <div className="tb-matchday-tools">
+          <div className="tb-matchday-tools__switches">
+            <div className="tb-matchday-segment" role="group" aria-label="Fixture period">
+              {[["all", "All fixtures"], ["upcoming", "Upcoming"], ["past", "Past & closed"]].map(([value, label]) =>
+                <button key={value} type="button" aria-pressed={period === value} onClick={() => setPeriod(value)}>{label}</button>,
+              )}
+            </div>
+            <div className="tb-matchday-segment" role="group" aria-label="Fixture layout">
+              {[["list", "List"], ["agenda", "Agenda"]].map(([value, label]) =>
+                <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}>{label}</button>,
+              )}
+            </div>
+          </div>
+          <div className="tb-matchday-tools__filters">
+            <TextInput id="fixture-search" label="Search fixtures" type="search" value={query}
+              placeholder="Team, opponent, venue or season" onChange={(event) => setQuery(event.target.value)} />
+            <Select id="fixture-team-filter" label="Squad" value={teamFilter} onChange={(event) => setTeamFilter(event.target.value)}
+              options={[{ value: "", label: "All squads" }, ...teamOptions.slice(1)]} />
+            <Select id="fixture-status-filter" label="Status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}
+              options={[{ value: "", label: "All statuses" }, ...STATUSES]} />
+          </div>
+        </div>
         {loading ? (
-          <p className="tb-auth__help">Loading fixtures…</p>
+          <p className="tb-auth__help" role="status">Loading fixtures…</p>
         ) : fixtures.length === 0 ? (
           <EmptyState
             title="No fixtures recorded"
             description="Add a fixture to start building this season's schedule."
           />
+        ) : visibleFixtures.length === 0 ? (
+          <EmptyState title="No matching fixtures" description="Change the period, search, or filters to see other matches." />
         ) : (
-          <div className="tb-stack" style={{ gap: "var(--d-space-sm)" }}>
-            {fixtures.map((fixture) => {
-              const when = fixture.scheduledAt ? new Date(fixture.scheduledAt) : null;
-              const valid = when && !Number.isNaN(when.getTime());
-              return (
-                <div className="tb-dash-row" key={fixture.id}>
-                  <div className="tb-dash-row__main">
-                    <div className="tb-dash-datepill" aria-hidden="true">
-                      <span className="tb-dash-datepill__dow">
-                        {valid ? when.toLocaleDateString("en-GB", { weekday: "short" }) : "—"}
-                      </span>
-                      <span className="tb-dash-datepill__day">
-                        {valid ? when.getDate() : "?"}
-                      </span>
-                      <span className="tb-dash-datepill__mon">
-                        {valid ? when.toLocaleDateString("en-GB", { month: "short" }) : ""}
-                      </span>
-                    </div>
-                    <div className="tb-dash-row__body">
-                      <div className="tb-dash-row__meta">
-                        <span>{valid ? when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "Time TBC"}</span>
-                        <span>•</span>
-                        <span>{formatWhen(fixture.scheduledAt)}</span>
+          <div className="tb-matchday-results">
+            {[...groups].map(([day, matches]) => (
+              <div className="tb-matchday-group" key={day}>
+                {day && <h3>{day}</h3>}
+                {matches.map((fixture) => {
+                  const when = fixture.scheduledAt ? new Date(fixture.scheduledAt) : null;
+                  const valid = when && !Number.isNaN(when.getTime());
+                  return (
+                    <div className="tb-dash-row" key={fixture.id}>
+                      <div className="tb-dash-row__main">
+                        <div className="tb-dash-datepill" aria-hidden="true">
+                          <span className="tb-dash-datepill__dow">
+                            {valid ? when.toLocaleDateString("en-GB", { weekday: "short" }) : "—"}
+                          </span>
+                          <span className="tb-dash-datepill__day">
+                            {valid ? when.getDate() : "?"}
+                          </span>
+                          <span className="tb-dash-datepill__mon">
+                            {valid ? when.toLocaleDateString("en-GB", { month: "short" }) : ""}
+                          </span>
+                        </div>
+                        <div className="tb-dash-row__body">
+                          <div className="tb-dash-row__meta">
+                            <span>{valid ? when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "Time TBC"}</span>
+                            {fixture.venueName && <span>{fixture.venueName}</span>}
+                            {fixture.seasonName && <span>{fixture.seasonName}</span>}
+                          </div>
+                          <p className="tb-dash-row__title">{matchTitle(fixture)}</p>
+                          <p className="tb-dash-row__sub">
+                            <Table2 size={16} aria-hidden="true" />
+                            {fixture.homeScore || fixture.awayScore
+                              ? `${fixture.homeScore ?? "-"} – ${fixture.awayScore ?? "-"}`
+                              : "Result not recorded"}
+                            {fixture.resultSummary ? ` · ${fixture.resultSummary}` : ""}
+                          </p>
+                        </div>
                       </div>
-                      <p className="tb-dash-row__title">
-                        {fixture.homeTeamName ?? "TBD"} <span>vs</span>{" "}
-                        {fixture.awayTeamName ?? "TBD"}
-                      </p>
-                      <p className="tb-dash-row__sub">
-                        <Table2 size={16} aria-hidden="true" />
-                        {fixture.homeScore || fixture.awayScore
-                          ? `${fixture.homeScore ?? "-"} – ${fixture.awayScore ?? "-"}`
-                          : "Result not recorded"}
-                        {fixture.resultSummary ? ` · ${fixture.resultSummary}` : ""}
-                      </p>
+                      <div className="tb-dash-row__side">
+                        <Badge tone={fixture.fixtureStatus === "completed" ? "mint" : "slate"}>
+                          {STATUSES.find(({ value }) => value === fixture.fixtureStatus)?.label ?? fixture.fixtureStatus}
+                        </Badge>
+                        <Button variant="secondary" onClick={() => setDetails(fixture)}>Match details</Button>
+                      </div>
                     </div>
-                  </div>
-                  <div className="tb-dash-row__side">
-                    <Badge tone={fixture.fixtureStatus === "completed" ? "mint" : "slate"}>
-                      {fixture.fixtureStatus}
-                    </Badge>
-                    {canManage && (
-                      <Button variant="secondary" onClick={() => setEditing(fixture)}>
-                        Update
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                  );
+                })}
+              </div>
+            ))}
           </div>
         )}
       </Card>
+
+      {details && (
+        <Modal open onClose={() => setDetails(null)} title={matchTitle(details)}>
+          <dl className="tb-matchday-details">
+            <div><dt>Start time</dt><dd>{formatWhen(details.scheduledAt)}</dd></div>
+            <div><dt>Venue</dt><dd>{details.venueName ?? "Venue not set"}</dd></div>
+            <div><dt>Season</dt><dd>{details.seasonName ?? "Season not set"}</dd></div>
+            <div><dt>Status</dt><dd>{STATUSES.find(({ value }) => value === details.fixtureStatus)?.label ?? details.fixtureStatus}</dd></div>
+            <div><dt>Score</dt><dd>{details.homeScore || details.awayScore ? `${details.homeScore ?? "—"} – ${details.awayScore ?? "—"}` : "Result not recorded"}</dd></div>
+          </dl>
+          {details.resultSummary && <p>{details.resultSummary}</p>}
+          {canManage && (
+            <div className="tb-fixture-modal__actions">
+              {permissions.includes("club.manage") && (!details.sport || details.sport === "cricket") &&
+                <a className="tb-link" href={`/fixtures/${details.id}/scorecard`}>Open cricket scorecard</a>}
+              <Button onClick={() => { setEditing(details); setDetails(null); }}>Update fixture</Button>
+            </div>
+          )}
+        </Modal>
+      )}
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Add a fixture">
         <form className="tb-club__form" onSubmit={createFixture}>
@@ -313,6 +410,15 @@ export function FixturesWorkspace({
               options={teamOptions}
             />
           </div>
+          {externalMatch && (
+            <TextInput
+              label={homeTeamId ? "External away team" : "External home team"}
+              id="fixture-opponent"
+              value={opponentName}
+              maxLength={200}
+              onChange={(event) => setOpponentName(event.target.value)}
+            />
+          )}
           <TextInput
             label="Date and time"
             id="fixture-when"
@@ -357,6 +463,8 @@ function UpdateFixtureDialog({
 }) {
   const [status, setStatus] = React.useState(fixture.fixtureStatus);
   const [when, setWhen] = React.useState(toLocalInput(fixture.scheduledAt));
+  const externalMatch = Boolean(fixture.homeTeamId) !== Boolean(fixture.awayTeamId);
+  const [opponentName, setOpponentName] = React.useState(fixture.opponentName ?? "");
   const [homeScore, setHomeScore] = React.useState(fixture.homeScore ?? "");
   const [awayScore, setAwayScore] = React.useState(fixture.awayScore ?? "");
   const [summary, setSummary] = React.useState(fixture.resultSummary ?? "");
@@ -368,11 +476,14 @@ function UpdateFixtureDialog({
     setBusy(true);
     setError(null);
     const result = await fixtureApi.update(clubId, fixture.id, {
-      fixtureStatus: status,
       scheduledAt: when ? new Date(when).toISOString() : null,
-      homeScore: homeScore.trim() || null,
-      awayScore: awayScore.trim() || null,
-      resultSummary: summary.trim() || null,
+      ...(!fixture.scorecardPublished && {
+        fixtureStatus: status,
+        ...(externalMatch ? { opponentName: opponentName.trim() || null } : {}),
+        homeScore: homeScore.trim() || null,
+        awayScore: awayScore.trim() || null,
+        resultSummary: summary.trim() || null,
+      }),
     });
     setBusy(false);
     if (!result.ok) {
@@ -386,10 +497,14 @@ function UpdateFixtureDialog({
   return (
     <Modal open onClose={onClose} title="Update fixture">
       <form className="tb-club__form" onSubmit={save}>
+        {fixture.scorecardPublished && <Alert tone="info" title="Official scorecard published">
+          Edit the result in the cricket scorecard. The fixture time can still be updated here.
+        </Alert>}
         <div className="tb-club__grid">
           <Select
             label="Status"
             id="update-fixture-status"
+            disabled={fixture.scorecardPublished}
             value={status}
             onChange={(e) => setStatus(e.target.value)}
             options={STATUSES}
@@ -402,10 +517,21 @@ function UpdateFixtureDialog({
             onChange={(e) => setWhen(e.target.value)}
           />
         </div>
+        {externalMatch && (
+          <TextInput
+            label={fixture.homeTeamId ? "External away team" : "External home team"}
+            id="update-fixture-opponent"
+            disabled={fixture.scorecardPublished}
+            value={opponentName}
+            maxLength={200}
+            onChange={(event) => setOpponentName(event.target.value)}
+          />
+        )}
         <div className="tb-club__grid">
           <TextInput
             label="Home score"
             id="update-fixture-home"
+            disabled={fixture.scorecardPublished}
             value={homeScore}
             onChange={(e) => setHomeScore(e.target.value)}
             placeholder="e.g. 187/6"
@@ -413,6 +539,7 @@ function UpdateFixtureDialog({
           <TextInput
             label="Away score"
             id="update-fixture-away"
+            disabled={fixture.scorecardPublished}
             value={awayScore}
             onChange={(e) => setAwayScore(e.target.value)}
             placeholder="e.g. 152"
@@ -421,6 +548,7 @@ function UpdateFixtureDialog({
         <TextInput
           label="Result summary"
           id="update-fixture-summary"
+            disabled={fixture.scorecardPublished}
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
           placeholder="e.g. Won by 35 runs"

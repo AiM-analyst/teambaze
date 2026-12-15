@@ -20,6 +20,10 @@ import {
   type WebsiteState,
   type WebsiteTheme,
 } from "../../lib/club-ops-api";
+import { WebsiteImagePicker } from "./WebsiteImagePicker";
+import { WebsiteNews } from "./WebsiteNews";
+import { WebsiteDomains } from "./WebsiteDomains";
+import { WebsiteEnquiries } from "./WebsiteEnquiries";
 import "./website.css";
 import {
   ArrowDown,
@@ -30,6 +34,8 @@ import {
   Home,
   Image as ImageIcon,
   LayoutTemplate,
+  Mail,
+  Newspaper,
   Palette,
   Plus,
   Rocket,
@@ -40,7 +46,7 @@ import {
 /* Block catalogue                                                     */
 /* ------------------------------------------------------------------ */
 
-type FieldKind = "text" | "textarea" | "url" | "select" | "items";
+type FieldKind = "paragraphs" | "image" | "text" | "textarea" | "url" | "select" | "items";
 
 interface BlockSpec {
   kind: string;
@@ -50,15 +56,23 @@ interface BlockSpec {
 }
 
 const BLOCK_SPECS: BlockSpec[] = [
+  { kind: "feature", label: "Image & story", description: "A two-column image and text section.", fields: [
+    { key: "caption", label: "Eyebrow", kind: "text" }, { key: "text", label: "Heading", kind: "text" },
+    { key: "url", label: "Image", kind: "image" }, { key: "alt", label: "Image description", kind: "text" },
+    { key: "items", label: "Story", kind: "paragraphs" },
+    { key: "align", label: "Image position", kind: "select", options: ["left", "right"] },
+    { key: "ctaLabel", label: "Link label", kind: "text" }, { key: "ctaUrl", label: "Link destination", kind: "url" },
+  ] },
   {
     kind: "hero",
     label: "Hero banner",
     description: "Large opening banner with a headline and button.",
     fields: [
       { key: "text", label: "Headline", kind: "text" },
+      { key: "caption", label: "Introduction", kind: "textarea" },
       { key: "ctaLabel", label: "Button label", kind: "text" },
       { key: "ctaUrl", label: "Button link", kind: "url" },
-      { key: "url", label: "Background image URL", kind: "url" },
+      { key: "url", label: "Background image", kind: "image" },
     ],
   },
   {
@@ -81,7 +95,7 @@ const BLOCK_SPECS: BlockSpec[] = [
     label: "Image",
     description: "A single image with optional caption.",
     fields: [
-      { key: "url", label: "Image URL", kind: "url" },
+      { key: "url", label: "Image", kind: "image" },
       { key: "alt", label: "Alt text", kind: "text" },
       { key: "caption", label: "Caption", kind: "text" },
     ],
@@ -133,6 +147,18 @@ const BLOCK_SPECS: BlockSpec[] = [
     fields: [],
   },
   {
+    kind: "news",
+    label: "Club news",
+    description: "Headlines from published news articles.",
+    fields: [],
+  },
+  {
+    kind: "results",
+    label: "Recent results",
+    description: "Scores from the club’s completed fixtures.",
+    fields: [],
+  },
+  {
     kind: "contact",
     label: "Contact details",
     description: "The club's contact email, phone and address.",
@@ -169,7 +195,8 @@ function message(error: string, fallback: string): string {
     invalid_slug: "That title cannot form a page address.",
     last_page: "A site needs at least one page.",
     no_pages: "Create at least one page before publishing.",
-    unpublished_pages: "Some pages are still drafts — publish them first.",
+    home_unpublished: "Publish your homepage before launching the site.",
+    invalid_template: "That template is no longer available.",
     network_error: "Could not reach the server. Check your connection and try again.",
   };
   return known[error] ?? fallback;
@@ -191,10 +218,14 @@ export function WebsiteWorkspace({
   clubId,
   permissions,
   clubSlug,
+  clubName,
+  templates,
 }: {
   clubId: string;
   permissions: string[];
   clubSlug: string;
+  clubName: string;
+  templates: Array<{ key: string; name: string; description: string; pages: string[] }>;
 }) {
   const canManage = permissions.includes("website.manage");
   const canPublish = permissions.includes("website.publish");
@@ -215,11 +246,26 @@ export function WebsiteWorkspace({
   const [createBusy, setCreateBusy] = React.useState(false);
   const [createError, setCreateError] = React.useState<string | null>(null);
 
+  const [renamePage, setRenamePage] = React.useState<WebsitePage | null>(null);
+  const [renameTitle, setRenameTitle] = React.useState("");
+  const [renameBusy, setRenameBusy] = React.useState(false);
+  const [renameError, setRenameError] = React.useState<string | null>(null);
+  const [templatesOpen, setTemplatesOpen] = React.useState(false);
+  const [templateBusy, setTemplateBusy] = React.useState<string | null>(null);
+  const [templateError, setTemplateError] = React.useState<string | null>(null);
+  const [newsOpen, setNewsOpen] = React.useState(false);
+  const [domainsOpen, setDomainsOpen] = React.useState(false);
+  const [enquiriesOpen, setEnquiriesOpen] = React.useState(false);
+  const [publishingPage, setPublishingPage] = React.useState(false);
   const [addBlockOpen, setAddBlockOpen] = React.useState(false);
   const [themeOpen, setThemeOpen] = React.useState(false);
   const [theme, setTheme] = React.useState<WebsiteTheme>({});
   const [themeBusy, setThemeBusy] = React.useState(false);
+  const [offlineOpen, setOfflineOpen] = React.useState(false);
   const [publishBusy, setPublishBusy] = React.useState(false);
+  const [selectedBlock, setSelectedBlock] = React.useState<number>(0);
+  const [draggedBlock, setDraggedBlock] = React.useState<number | null>(null);
+  const [previewWidth, setPreviewWidth] = React.useState("desktop");
   const [showPreview, setShowPreview] = React.useState(true);
 
   const refresh = React.useCallback(() => setReloadToken((n) => n + 1), []);
@@ -261,6 +307,7 @@ export function WebsiteWorkspace({
       setDirty(false);
       return;
     }
+    setSelectedBlock(0);
     setDraftBlocks(activePage.blocks ?? []);
     setDirty(false);
   }, [activePage?.id, activePage?.blocks]);
@@ -269,6 +316,28 @@ export function WebsiteWorkspace({
   const isLive = state?.publicationStatus === "published";
 
   /* ------------------------------ actions ------------------------------ */
+
+  async function applyTemplate(templateKey: string) {
+    if (templateBusy) return;
+    setTemplateBusy(templateKey);
+    setTemplateError(null);
+    setError(null);
+    const result = await websiteApi.applyTemplate(clubId, templateKey);
+    setTemplateBusy(null);
+    if (!result.ok) {
+      setTemplateError(message(result.error, "The template could not be applied."));
+      return;
+    }
+    setTemplatesOpen(false);
+    const { created, skipped, firstPageId } = result.data;
+    setNotice(created
+      ? `Added ${created} draft ${created === 1 ? "page" : "pages"}.${skipped ? ` Kept ${skipped} existing ${skipped === 1 ? "page" : "pages"}.` : ""}`
+      : "Your site already has the pages from this template.");
+    if (firstPageId) {
+      setActivePageId(firstPageId);
+      refresh();
+    }
+  }
 
   async function createPage(e: React.FormEvent) {
     e.preventDefault();
@@ -303,7 +372,9 @@ export function WebsiteWorkspace({
 
   async function publishPage(page: WebsitePage, published: boolean) {
     setError(null);
+    setPublishingPage(true);
     const result = await websiteApi.setPublished(clubId, page.id, published);
+    setPublishingPage(false);
     if (!result.ok) {
       setError(message(result.error, "That page could not be published."));
       return;
@@ -326,6 +397,21 @@ export function WebsiteWorkspace({
     refresh();
   }
 
+  async function unpublishSite() {
+    setPublishBusy(true);
+    setError(null);
+    setNotice(null);
+    const result = await websiteApi.unpublishSite(clubId);
+    setPublishBusy(false);
+    setOfflineOpen(false);
+    if (!result.ok) {
+      setError(message(result.error, "Could not take the site offline."));
+      return;
+    }
+    setNotice("Your website is offline.");
+    refresh();
+  }
+
   async function updatePage(page: WebsitePage, input: Parameters<typeof websiteApi.updatePage>[2]) {
     setError(null);
     const result = await websiteApi.updatePage(clubId, page.id, input);
@@ -333,6 +419,24 @@ export function WebsiteWorkspace({
       setError(message(result.error, "That change could not be saved."));
       return;
     }
+    refresh();
+  }
+
+  async function rename(event: React.FormEvent) {
+    event.preventDefault();
+    if (!renamePage || renameBusy) return;
+    setRenameBusy(true);
+    setRenameError(null);
+    const result = await websiteApi.updatePage(clubId, renamePage.id, {
+      title: renameTitle.trim(),
+      slug: renamePage.slug,
+    });
+    setRenameBusy(false);
+    if (!result.ok) {
+      setRenameError(message(result.error, "The page could not be renamed."));
+      return;
+    }
+    setRenamePage(null);
     refresh();
   }
 
@@ -398,6 +502,7 @@ export function WebsiteWorkspace({
   }
 
   function addBlock(kind: string) {
+    setSelectedBlock(draftBlocks.length);
     setDraftBlocks((prev) => [...prev, emptyBlock(kind)]);
     setDirty(true);
     setAddBlockOpen(false);
@@ -416,43 +521,75 @@ export function WebsiteWorkspace({
   }
 
   return (
-    <div className="tb-page">
+    <div className="tb-page tb-webmaster">
       <div className="tb-page__head">
         <div>
-          <div className="tb-row" style={{ gap: "var(--d-space-sm)" }}>
-            <h1>Club Website Builder</h1>
-            <Badge tone={isLive ? "mint" : "slate"}>{isLive ? "LIVE" : "DRAFT"}</Badge>
+          <span className="tb-webmaster__context">{clubName} / Website management</span>
+          <div className="tb-row tb-webmaster__title">
+            <h1>Website Builder</h1>
+            <Badge tone={isLive ? "mint" : "slate"}>{isLive ? "LIVE" : state?.publicationStatus === "unpublished" ? "OFFLINE" : "DRAFT"}</Badge>
           </div>
           <p>
-            Build your public club site from structured blocks. Nothing is visible to the public
-            until you publish.
+            Edit club pages, organise media and publish updates to your public website.
           </p>
         </div>
         <div className="tb-dash-toolbar">
+          {isLive && <a className="tb-dash-select" href={`/${clubSlug}`} target="_blank" rel="noreferrer">Open live site</a>}
           <Button variant="secondary" onClick={() => setShowPreview((v) => !v)}>
             <Eye size={18} aria-hidden="true" />
             {showPreview ? "Hide preview" : "Show preview"}
           </Button>
           {canManage && (
-            <Button variant="secondary" onClick={() => setThemeOpen(true)}>
-              <Palette size={18} aria-hidden="true" />
-              Theme
-            </Button>
-          )}
-          {canManage && (
-            <Button variant="secondary" onClick={() => setCreateOpen(true)}>
+            <Button variant="secondary" disabled={dirty} onClick={() => setCreateOpen(true)}>
               <Plus size={18} aria-hidden="true" />
               Add Page
             </Button>
           )}
-          {canPublish && (
-            <Button onClick={publishSite} loading={publishBusy} disabled={pages.length === 0}>
+          {canPublish && isLive && (
+            <Button variant="secondary" disabled={dirty} onClick={() => setOfflineOpen(true)}>
+              Take site offline
+            </Button>
+          )}
+          {canPublish && !isLive && (
+            <Button onClick={publishSite} loading={publishBusy} disabled={dirty || pages.length === 0}>
               <Rocket size={20} aria-hidden="true" />
-              {isLive ? "Republish Site" : "Publish Site"}
+              Launch site
             </Button>
           )}
         </div>
       </div>
+
+      {canManage && (
+        <div className="tb-webmaster__tools" role="group" aria-label="Website tools">
+          <WebsiteImagePicker clubId={clubId} />
+          <Button variant="secondary" onClick={() => setDomainsOpen(true)}><Globe size={17} aria-hidden /> Website addresses</Button>
+            {canManage && (
+              <Button variant="secondary" onClick={() => setNewsOpen(true)}>
+                <Newspaper size={17} aria-hidden /> News
+              </Button>
+            )}
+            {canManage && (
+              <Button variant="secondary" onClick={() => setEnquiriesOpen(true)}>
+                <Mail size={17} aria-hidden /> Enquiries
+              </Button>
+            )}
+            {canManage && (
+              <Button variant="secondary" disabled={dirty} onClick={() => {
+                setTemplateError(null);
+                setTemplatesOpen(true);
+              }}>
+                <LayoutTemplate size={18} aria-hidden="true" />
+                Templates
+              </Button>
+            )}
+            {canManage && (
+              <Button variant="secondary" disabled={dirty} onClick={() => setThemeOpen(true)}>
+                <Palette size={18} aria-hidden="true" />
+                Appearance
+              </Button>
+            )}
+        </div>
+      )}
 
       {error && <Alert tone="warning" title="Website">{error}</Alert>}
       {notice && <Alert tone="success" title="Saved">{notice}</Alert>}
@@ -471,7 +608,7 @@ export function WebsiteWorkspace({
           {pages.length === 0 ? (
             <EmptyState
               title="No pages yet"
-              description="Add a home page to start building your club website."
+              description="Use a template to add editable starter pages, or add a blank page."
             />
           ) : (
             <ul className="tb-builder__pages">
@@ -483,6 +620,7 @@ export function WebsiteWorkspace({
                   <button
                     type="button"
                     className="tb-builder__page-main"
+                    disabled={dirty && page.id !== activePageId}
                     onClick={() => setActivePageId(page.id)}
                   >
                     <span className="tb-builder__page-title">
@@ -490,7 +628,7 @@ export function WebsiteWorkspace({
                       {page.title}
                     </span>
                     <span className="tb-builder__page-meta">
-                      /{page.slug} · {page.blocks.length} block
+                      {page.isHome ? `/${clubSlug}` : `/${clubSlug}/${page.slug}`} · {page.blocks.length} block
                       {page.blocks.length === 1 ? "" : "s"}
                     </span>
                   </button>
@@ -503,8 +641,8 @@ export function WebsiteWorkspace({
                         type="button"
                         title="Move up"
                         aria-label={`Move ${page.title} up`}
-                        disabled={index === 0}
-                        onClick={() => updatePage(page, { sortOrder: Math.max(0, page.sortOrder - 1) })}
+                        disabled={dirty || index === 0}
+                        onClick={() => updatePage(page, { move: "up" })}
                       >
                         <ArrowUp size={14} />
                       </button>
@@ -512,8 +650,8 @@ export function WebsiteWorkspace({
                         type="button"
                         title="Move down"
                         aria-label={`Move ${page.title} down`}
-                        disabled={index === pages.length - 1}
-                        onClick={() => updatePage(page, { sortOrder: page.sortOrder + 1 })}
+                        disabled={dirty || index === pages.length - 1}
+                        onClick={() => updatePage(page, { move: "down" })}
                       >
                         <ArrowDown size={14} />
                       </button>
@@ -521,7 +659,7 @@ export function WebsiteWorkspace({
                         type="button"
                         title="Set as home page"
                         aria-label={`Set ${page.title} as home page`}
-                        disabled={page.isHome}
+                        disabled={dirty || page.isHome}
                         onClick={() => updatePage(page, { isHome: true })}
                       >
                         <Home size={14} />
@@ -530,6 +668,7 @@ export function WebsiteWorkspace({
                         type="button"
                         title={page.showInNav ? "Hide from navigation" : "Show in navigation"}
                         aria-label={`Toggle navigation for ${page.title}`}
+                        disabled={dirty}
                         onClick={() => updatePage(page, { showInNav: !page.showInNav })}
                       >
                         <LayoutTemplate size={14} />
@@ -538,6 +677,7 @@ export function WebsiteWorkspace({
                         type="button"
                         title="Duplicate"
                         aria-label={`Duplicate ${page.title}`}
+                        disabled={dirty}
                         onClick={() => duplicatePage(page)}
                       >
                         <Copy size={14} />
@@ -546,7 +686,7 @@ export function WebsiteWorkspace({
                         type="button"
                         title="Delete"
                         aria-label={`Delete ${page.title}`}
-                        disabled={pages.length <= 1}
+                        disabled={dirty || pages.length <= 1}
                         onClick={() => removePage(page)}
                       >
                         <Trash2 size={14} />
@@ -572,18 +712,47 @@ export function WebsiteWorkspace({
                 <div>
                   <h2>{activePage.title}</h2>
                   <p className="tb-dash-caption">
-                    /{activePage.slug} · {draftBlocks.length} block
+                    {activePage.isHome ? `/${clubSlug}` : `/${clubSlug}/${activePage.slug}`} · {draftBlocks.length} block
                     {draftBlocks.length === 1 ? "" : "s"}
                     {dirty ? " · unsaved changes" : ""}
                   </p>
                 </div>
                 <div className="tb-row" style={{ gap: "var(--d-space-sm)" }}>
+                  {canManage && (
+                    <Button variant="secondary" disabled={dirty} onClick={() => {
+                      setRenameError(null);
+                      setRenameTitle(activePage.title);
+                      setRenamePage(activePage);
+                    }}>
+                      Rename
+                    </Button>
+                  )}
+                  {dirty && (
+                    <Button variant="secondary" disabled={saving} onClick={() => {
+                      setSelectedBlock(0);
+                      setDraftBlocks(activePage.blocks);
+                      setDirty(false);
+                    }}>
+                      Discard changes
+                    </Button>
+                  )}
                   {canPublish && (
                     <Button
                       variant="secondary"
-                      onClick={() => publishPage(activePage, !activePage.published)}
+                      loading={publishingPage}
+                      disabled={dirty}
+                      onClick={() => publishPage(activePage, true)}
                     >
-                      {activePage.published ? "Unpublish" : "Publish page"}
+                      {activePage.published ? "Publish updates" : "Publish page"}
+                    </Button>
+                  )}
+                  {canPublish && activePage.published && (
+                    <Button
+                      variant="secondary"
+                      disabled={dirty || publishingPage}
+                      onClick={() => publishPage(activePage, false)}
+                    >
+                      Unpublish
                     </Button>
                   )}
                   {canManage && (
@@ -604,15 +773,21 @@ export function WebsiteWorkspace({
                   {draftBlocks.map((block, index) => {
                     const spec = SPEC_BY_KIND.get(block.kind);
                     return (
-                      <li key={index} className="tb-builder__block">
+                      <li key={index} className={`tb-builder__block${selectedBlock === index ? " is-selected" : ""}`}
+                        draggable={canManage && !saving}
+                        onDragStart={(event) => { setDraggedBlock(index); event.dataTransfer.effectAllowed = "move"; }}
+                        onDragOver={event => event.preventDefault()}
+                        onDrop={event => { event.preventDefault(); if (draggedBlock === null || saving || !canManage) return; const next = [...draftBlocks]; const [moved] = next.splice(draggedBlock, 1); if (!moved) return; next.splice(index, 0, moved); setDraftBlocks(next); setSelectedBlock(index); setDirty(true); setDraggedBlock(null); }}
+                        onDragEnd={() => setDraggedBlock(null)}>
+
                         <div className="tb-builder__block-head">
-                          <strong>{spec?.label ?? block.kind}</strong>
+                          <button type="button" className="tb-builder__select-section" aria-expanded={selectedBlock === index} onClick={() => setSelectedBlock(index)}><span>{String(index + 1).padStart(2, "0")}</span><strong>{spec?.label ?? block.kind}</strong></button>
                           {canManage && (
                             <div className="tb-builder__block-actions">
                               <button
                                 type="button"
                                 aria-label="Move block up"
-                                disabled={index === 0}
+                                disabled={saving || index === 0}
                                 onClick={() => moveBlock(index, -1)}
                               >
                                 <ArrowUp size={14} />
@@ -620,7 +795,7 @@ export function WebsiteWorkspace({
                               <button
                                 type="button"
                                 aria-label="Move block down"
-                                disabled={index === draftBlocks.length - 1}
+                                disabled={saving || index === draftBlocks.length - 1}
                                 onClick={() => moveBlock(index, 1)}
                               >
                                 <ArrowDown size={14} />
@@ -628,6 +803,7 @@ export function WebsiteWorkspace({
                               <button
                                 type="button"
                                 aria-label="Remove block"
+                                disabled={saving}
                                 onClick={() => removeBlock(index)}
                               >
                                 <Trash2 size={14} />
@@ -635,14 +811,15 @@ export function WebsiteWorkspace({
                             </div>
                           )}
                         </div>
-                        {spec && spec.fields.length > 0 ? (
+                        {selectedBlock === index && (spec && spec.fields.length > 0 ? (
                           <div className="tb-builder__fields">
                             {spec.fields.map((field) => (
                               <BlockField
                                 key={String(field.key)}
+                                clubId={clubId}
                                 field={field}
                                 block={block}
-                                disabled={!canManage}
+                                disabled={!canManage || saving}
                                 onChange={(value) => updateBlock(index, value)}
                               />
                             ))}
@@ -651,7 +828,7 @@ export function WebsiteWorkspace({
                           <p className="tb-auth__help">
                             {spec?.description ?? "This block renders live club data."}
                           </p>
-                        )}
+                        ))}
                       </li>
                     );
                   })}
@@ -659,7 +836,7 @@ export function WebsiteWorkspace({
               )}
 
               {canManage && (
-                <Button variant="secondary" onClick={() => setAddBlockOpen(true)}>
+                <Button variant="secondary" disabled={saving} onClick={() => setAddBlockOpen(true)}>
                   <Plus size={18} aria-hidden="true" />
                   Add block
                 </Button>
@@ -673,7 +850,8 @@ export function WebsiteWorkspace({
           <Card>
             <div className="tb-cardhead">
               <div>
-                <h2>Preview</h2>
+                <h2>Design canvas</h2>
+                <div className="tb-builder__devices" role="group" aria-label="Preview size">{["desktop", "tablet", "mobile"].map(size => <button type="button" key={size} aria-pressed={previewWidth === size} onClick={() => setPreviewWidth(size)}>{size}</button>)}</div>
                 <p className="tb-dash-caption">
                   Draft preview — the public sees published pages only
                 </p>
@@ -685,17 +863,77 @@ export function WebsiteWorkspace({
               )}
             </div>
             <SitePreview
-              clubName={state ? clubSlug : ""}
+              clubName={clubName}
               pages={pages}
               activePage={activePage}
               blocks={draftBlocks}
               theme={theme}
+              selectedBlock={selectedBlock}
+              onSelectBlock={setSelectedBlock}
+              previewWidth={previewWidth}
             />
           </Card>
         )}
       </div>
 
       {/* ------------------------- modals ------------------------- */}
+      <Modal
+        open={offlineOpen}
+        onClose={() => { if (!publishBusy) setOfflineOpen(false); }}
+        title="Take the club website offline?"
+      >
+        <p>Visitors will lose access until you launch it again. Your pages and articles will still be in the builder.</p>
+        <div className="tb-member-form__actions">
+          <Button variant="secondary" disabled={publishBusy} onClick={() => setOfflineOpen(false)}>Cancel</Button>
+          <Button loading={publishBusy} onClick={() => void unpublishSite()}>Take site offline</Button>
+        </div>
+      </Modal>
+      <Modal
+        open={templatesOpen}
+        onClose={() => { if (!templateBusy) setTemplatesOpen(false); }}
+        title="Website templates"
+      >
+        {templateError && <Alert tone="danger" title="Template unavailable">{templateError}</Alert>}
+        <p className="tb-dash-caption">Add editable draft pages. Existing pages keep their content.</p>
+        <ul className="tb-builder__templates">
+          {templates.map((template) => (
+            <li key={template.key}>
+              <strong>{template.name}</strong>
+              <p>{template.description}</p>
+              <p className="tb-dash-caption">{template.pages.join(" · ")}</p>
+              <Button
+                variant="secondary"
+                loading={templateBusy === template.key}
+                disabled={templateBusy !== null}
+                onClick={() => void applyTemplate(template.key)}
+              >
+                Use {template.name.toLowerCase()}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </Modal>
+      {newsOpen && (
+        <WebsiteNews clubId={clubId} clubSlug={clubSlug} canPublish={canPublish} siteLive={isLive} onClose={() => setNewsOpen(false)} />
+      )}
+      {domainsOpen && <WebsiteDomains clubId={clubId} onClose={() => setDomainsOpen(false)} />}
+      {enquiriesOpen && (
+        <WebsiteEnquiries clubId={clubId} onClose={() => setEnquiriesOpen(false)} />
+      )}
+
+      <Modal open={renamePage !== null} onClose={() => { if (!renameBusy) setRenamePage(null); }} title="Rename page">
+        <form onSubmit={rename}>
+          {renamePage?.published && isLive && (
+            <p className="tb-dash-caption">The title updates immediately. The public link stays the same.</p>
+          )}
+          {renameError && <Alert tone="danger" title="Could not rename page">{renameError}</Alert>}
+          <TextInput id="rename-page-title" label="Page title" value={renameTitle} required maxLength={200} onChange={(event) => setRenameTitle(event.target.value)} />
+          <div className="tb-member-form__actions">
+            <Button variant="secondary" type="button" disabled={renameBusy} onClick={() => setRenamePage(null)}>Cancel</Button>
+            <Button type="submit" loading={renameBusy} disabled={!renameTitle.trim()}>Save title</Button>
+          </div>
+        </form>
+      </Modal>
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Add a page">
         <form onSubmit={createPage}>
           {createError && <Alert tone="danger" title="Could not create page">{createError}</Alert>}
@@ -717,7 +955,14 @@ export function WebsiteWorkspace({
         </form>
       </Modal>
 
-      <Modal open={addBlockOpen} onClose={() => setAddBlockOpen(false)} title="Add a block">
+      <Modal open={addBlockOpen} onClose={() => setAddBlockOpen(false)} title="Add a section">
+        <p className="tb-dash-caption">Start with a section preset, or choose an individual element.</p>
+        <div className="tb-builder__block-options">{[
+          { name: "Match centre", blocks: [{kind:"heading",text:"Around the grounds"},{kind:"fixtures"},{kind:"heading",text:"Latest results"},{kind:"results"}] },
+          { name: "Club story", blocks: [{kind:"feature",caption:"Our club",text:"A shared love of the game",items:[{value:"Add your club’s story here."}],ctaLabel:"Get in touch",ctaUrl:"#contact"}] },
+          { name: "Join the club", blocks: [{kind:"cta",text:"Your next chapter starts at the club.",ctaLabel:"Ask about joining",ctaUrl:"#join"}] }
+        ].map(preset => <button type="button" className="tb-builder__block-option" key={preset.name} onClick={() => { setSelectedBlock(draftBlocks.length); setDraftBlocks(prev => [...prev,...preset.blocks]); setDirty(true); setAddBlockOpen(false); }}><strong>{preset.name}</strong><span>Insert section preset</span></button>)}</div>
+        <h3>Individual elements</h3>
         <div className="tb-builder__block-picker">
           {BLOCK_SPECS.map((spec) => (
             <button
@@ -793,16 +1038,26 @@ export function WebsiteWorkspace({
 /* ------------------------------------------------------------------ */
 
 function BlockField({
+  clubId,
   field,
   block,
   disabled,
   onChange,
 }: {
+  clubId: string;
   field: BlockSpec["fields"][number];
   block: ContentBlock;
   disabled: boolean;
   onChange: (patch: Partial<ContentBlock>) => void;
 }) {
+  if (field.kind === "paragraphs") {
+    return <Textarea id="feature-story" label="Story" rows={6} value={(block.items ?? []).map(item => item.value ?? "").join("\n\n")} disabled={disabled} onChange={event => onChange({ items: event.target.value.split("\n\n").map(value => ({ value })) })} />;
+  }
+  if (field.kind === "image") {
+    return <WebsiteImagePicker clubId={clubId} label={field.label}
+      value={String(block[field.key] ?? "")} disabled={disabled}
+      onChange={(url) => onChange({ [field.key]: url })} />;
+  }
   if (field.kind === "items") {
     const items = block.items ?? [];
     const setItem = (index: number, patch: Partial<BlockItem>) => {
@@ -914,8 +1169,9 @@ function SitePreview({
   pages,
   activePage,
   blocks,
-  theme,
+  theme, selectedBlock, onSelectBlock, previewWidth,
 }: {
+  selectedBlock: number; onSelectBlock: (index: number) => void; previewWidth: string;
   clubName: string;
   pages: WebsitePage[];
   activePage: WebsitePage | null;
@@ -932,7 +1188,7 @@ function SitePreview({
       style={{
         ["--tb-preview-accent" as string]: theme.primaryColour ?? "#0b3d2e",
         ["--tb-preview-secondary" as string]: theme.secondaryColour ?? "#f2c14e",
-        maxWidth: width,
+        maxWidth: previewWidth === "mobile" ? "375px" : previewWidth === "tablet" ? "768px" : width,
       }}
     >
       <header className="tb-builder__preview-head">
@@ -951,7 +1207,7 @@ function SitePreview({
         ) : blocks.length === 0 ? (
           <p className="tb-auth__help">This page has no content yet.</p>
         ) : (
-          blocks.map((block, index) => <PreviewBlock key={index} block={block} />)
+          blocks.map((block, index) => <div key={index} role="button" tabIndex={0} aria-label={`Edit section ${index + 1}: ${SPEC_BY_KIND.get(block.kind)?.label ?? block.kind}`} aria-pressed={selectedBlock === index} className={`tb-builder__canvas-section${selectedBlock === index ? " is-selected" : ""}`} onClick={() => onSelectBlock(index)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectBlock(index); } }}><PreviewBlock block={block}/></div>)
         )}
       </div>
     </div>
@@ -962,11 +1218,14 @@ function PreviewBlock({ block }: { block: ContentBlock }) {
   switch (block.kind) {
     case "hero":
       return (
-        <div className="tb-builder__hero">
+        <div className="tb-builder__hero" style={block.url ? { backgroundImage: `linear-gradient(90deg,rgba(0,0,0,.65),rgba(0,0,0,.15)),url("${block.url}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
           <h2>{block.text || "Your headline"}</h2>
+          {block.caption && <p>{block.caption}</p>}
           {block.ctaLabel && <span className="tb-builder__cta">{block.ctaLabel}</span>}
         </div>
       );
+    case "feature":
+      return <div className="tb-builder__feature">{block.url && <img src={block.url} alt={block.alt ?? ""}/>}<div><small>{block.caption}</small><h3>{block.text}</h3>{block.items?.map((item,i) => <p key={i}>{item.value}</p>)}<strong>{block.ctaLabel}</strong></div></div>;
     case "heading":
       return block.level === 3 ? <h4>{block.text}</h4> : <h3>{block.text}</h3>;
     case "paragraph":
@@ -1030,6 +1289,10 @@ function PreviewBlock({ block }: { block: ContentBlock }) {
       );
     case "teams":
       return <p className="tb-auth__help">Live teams list renders here.</p>;
+    case "news":
+      return <p className="tb-preview__placeholder">Published club news</p>;
+    case "results":
+      return <p className="tb-preview__placeholder">Recent club results</p>;
     case "fixtures":
       return <p className="tb-auth__help">Live fixtures list renders here.</p>;
     case "contact":

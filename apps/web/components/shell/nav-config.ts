@@ -1,11 +1,3 @@
-/* Sidebar navigation configs.
- * Club Admin grouping matches the approved Dashboard screenshot (node 1:836):
- * OVERVIEW (Overview) + CLUB MANAGEMENT (Members, Teams, Fixtures, Payments,
- * Reports, Settings). Calendar, Seasons, and Website links extend the same
- * group to cover the stakeholder demo areas — no backend behind them.
- * Other roles reuse the same shape — stub groups only, selected via the
- * `role` prop. NO permission logic in Phase 0 / demo. */
-
 export interface NavLink {
   id: string;
   label: string;
@@ -33,14 +25,26 @@ export const CLUB_ADMIN_NAV: Array<NavGroup> = [
     links: [{ id: "overview", label: "Overview", href: "/overview", icon: "LayoutDashboard" }],
   },
   {
-    id: "club-management",
-    heading: "Club Management",
+    id: "people",
+    heading: "People",
     links: [
       { id: "members", label: "Members", href: "/members", icon: "Users" },
       { id: "teams", label: "Teams & Squads", href: "/teams", icon: "UsersRound" },
-      { id: "calendar", label: "Calendar & Training", href: "/calendar", icon: "CalendarDays" },
+    ],
+  },
+  {
+    id: "cricket",
+    heading: "Cricket",
+    links: [
       { id: "fixtures", label: "Fixtures & Matchday", href: "/fixtures", icon: "Goal" },
+      { id: "calendar", label: "Calendar & Training", href: "/calendar", icon: "CalendarDays" },
       { id: "seasons", label: "Seasons", href: "/seasons", icon: "Repeat" },
+    ],
+  },
+  {
+    id: "administration",
+    heading: "Administration",
+    links: [
       { id: "payments", label: "Payments & Finance", href: "/payments", icon: "Receipt" },
       { id: "reports", label: "Reports & Analytics", href: "/reports", icon: "ChartColumn" },
       { id: "website", label: "Website Builder", href: "/website", icon: "Globe" },
@@ -100,6 +104,7 @@ export const COACH_NAV: Array<NavGroup> = [
       { id: "coach-squads", label: "My Squads", href: "/coach/squads", icon: "UsersRound" },
       { id: "coach-fixtures", label: "Fixtures & Matchday", href: "/coach/fixtures", icon: "Goal" },
       { id: "coach-attendance", label: "Attendance", href: "/coach/attendance", icon: "CalendarDays" },
+      { id: "coach-communications", label: "Communications", href: "/coach/communications", icon: "Megaphone" },
       { id: "coach-reports", label: "Team Reports", href: "/coach/reports", icon: "ChartColumn" },
     ],
   },
@@ -122,7 +127,7 @@ export const PLAYER_NAV: Array<NavGroup> = [
       { id: "player-squad", label: "My Squad", href: "/player/squad", icon: "UsersRound" },
       { id: "player-training", label: "Training Calendar", href: "/player/training", icon: "CalendarDays" },
       { id: "player-attendance", label: "Attendance", href: "/player/attendance", icon: "CalendarCheck" },
-      { id: "player-announcements", label: "Announcements", href: "/player/announcements", icon: "Megaphone" },
+      { id: "player-announcements", label: "Communications", href: "/player/announcements", icon: "Megaphone" },
       { id: "player-payments", label: "Payments", href: "/player/payments", icon: "Receipt" },
     ],
   },

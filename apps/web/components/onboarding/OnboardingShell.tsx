@@ -1,84 +1,67 @@
-import * as React from "react";
-import { Building2, ClipboardCheck, Users, UsersRound } from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowLeft, Check } from "lucide-react";
+import { BrandLogo } from "../brand/BrandLogo";
 
-const STEPS = [
-  { id: "identity", label: "Club Identity", href: "/welcome/club", icon: Building2 },
-  { id: "rosters", label: "Disciplines & Rosters", href: "/welcome/club/rosters", icon: UsersRound },
-  { id: "staff", label: "Staff & Access", href: "/welcome/club/staff", icon: Users },
-  { id: "review", label: "Review & Launch", href: "/welcome/club/review", icon: ClipboardCheck },
-];
+const steps = [
+  { id: "type", label: "Organisation", href: "/welcome/org-type" },
+  { id: "identity", label: "Club details", href: "/welcome/club" },
+  { id: "branding", label: "Branding", href: "/welcome/club/branding" },
+  { id: "rosters", label: "Teams", href: "/welcome/club/rosters" },
+  { id: "staff", label: "Staff", href: "/welcome/club/staff" },
+  { id: "review", label: "Review", href: "/welcome/club/review" },
+] as const;
 
-/* Shared onboarding chrome: top bar (brand, setup pill, step indicator,
- * signed-in user, support), centred main, compliance footer.
- * Steps link to the demo club-setup pages under /welcome/club*.
- * Pass the real signed-in user label from the server page. */
-export function OnboardingShell({
-  children,
-  step,
-  userLabel,
-}: {
-  children: React.ReactNode;
-  step?: string;
+export function OnboardingShell({ children, step, clubId, userLabel }: {
+  children: ReactNode;
+  step?: typeof steps[number]["id"];
+  clubId?: string;
   userLabel?: string;
 }) {
+  const current = steps.findIndex((item) => item.id === step);
+  const previous = steps[current - 1];
+  const initials = userLabel?.split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+  const stepHref = (href: string) => clubId && href !== "/welcome/org-type"
+    ? `${href}?clubId=${encodeURIComponent(clubId)}` : href;
+
   return (
-    <div className="tb-onb">
-      <header className="tb-onb__top">
-        <div className="tb-onb__topin">
-          <a className="tb-onb__brand" href="/" aria-label="TeamBaze home">
-            <span className="tb-mark" aria-hidden="true">
-              TB
-            </span>
-            <span>
-              <strong>TeamBaze</strong>
-              <small className="tb-onb__pill">Athletic HQ Setup</small>
-            </span>
-          </a>
-          <ol className="tb-onb__steps" aria-label="Setup progress">
-            {STEPS.map((s, i) => (
-              <li key={s.id}>
-                {i > 0 && (
-                  <span className="tb-onb__sep" aria-hidden="true">
-                    /
-                  </span>
-                )}
-                <a href={s.href} aria-current={step === s.id ? "step" : undefined}>
-                  <s.icon size={16} aria-hidden="true" />
-                  {s.label}
-                </a>
-              </li>
-            ))}
-          </ol>
-          <div className="tb-onb__usermeta">
-            <span className="tb-onb__signed">
-              {userLabel ? `Signed in as ${userLabel}` : "TeamBaze setup"}
-              <form action="/api/auth/signout" method="post" style={{ display: "inline" }}>
-                <button type="submit" className="tb-linkbtn">Log out</button>
-              </form>
-            </span>
-            <a className="tb-onb__help" href="/entry-points">
-              Help &amp; Support
-            </a>
-            <span className="tb-onb__avatar" aria-hidden="true">
-              A
-            </span>
-          </div>
+    <div className="tb-onb tb-setup">
+      <header className="tb-setup__header">
+        <a className="tb-onb__brand" href="/welcome" aria-label="TeamBaze setup home">
+          <BrandLogo className="tb-setup__logo" />
+        </a>
+        <div className="tb-setup__account">
+          {initials && <span className="tb-onb__avatar" title={userLabel} aria-label={userLabel}>{initials}</span>}
+          <form action="/api/auth/signout" method="post"><button type="submit">Sign out</button></form>
         </div>
       </header>
-      <main className="tb-onb__main">
-        <div className="tb-onb__glow" aria-hidden="true" />
-        <div className="tb-onb__wrap">{children}</div>
+      <main className={current >= 0 ? "tb-setup__layout" : "tb-setup__layout tb-setup__layout--wide"}>
+        {current >= 0 && (
+          <aside className="tb-setup__rail">
+            <h2>Club setup</h2>
+            <ol aria-label="Club setup progress">
+              {steps.map((item, index) => (
+                <li key={item.id} aria-current={index === current ? "step" : undefined}>
+                  <span aria-hidden="true">{index < current ? <Check size={14} /> : index + 1}</span>
+                  {index < current && !(clubId && index === 0)
+                    ? <a href={stepHref(item.href)}>{item.label}</a>
+                    : item.label}
+                </li>
+              ))}
+            </ol>
+          </aside>
+        )}
+        <div className="tb-setup__content">
+          {current >= 0 && (
+            <div className="tb-setup__progress">
+              <a href={previous && !(clubId && current === 1) ? stepHref(previous.href) : "/welcome"}>
+                <ArrowLeft size={16} aria-hidden="true" /> Back
+              </a>
+              <span>Step {current + 1} of {steps.length}</span>
+            </div>
+          )}
+          {children}
+        </div>
       </main>
-      <footer className="tb-onb__foot">
-        <ul>
-          <li>256-Bit TLS Encryption</li>
-          <li>SOC 2 Type II Certified</li>
-          <li>GDPR Compliant</li>
-        </ul>
-        <p>
-          Need assistance? <a href="/entry-points">Contact Sports Desk</a>
-        </p>
-      </footer>
     </div>
   );
 }

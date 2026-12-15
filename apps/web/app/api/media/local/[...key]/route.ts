@@ -20,7 +20,7 @@ export async function GET(_req: Request, { params }: RouteParams): Promise<Respo
       return new Response("Not found", { status: 404 });
     }
   }
-  const stored = await getStorageAdapter().get(objectKey);
+  const stored = await getStorageAdapter("local").get(objectKey);
   if (!stored) return new Response("Not found", { status: 404 });
   return new Response(stored.body as BodyInit, { headers: { "Content-Type": stored.contentType, "Cache-Control": "private, max-age=3600" } });
 }

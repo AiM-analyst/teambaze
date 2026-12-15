@@ -92,6 +92,9 @@ export interface Fixture {
   awayTeamId: string | null;
   homeTeamName: string | null;
   awayTeamName: string | null;
+  opponentName: string | null;
+  sport: string | null;
+  scorecardPublished: boolean;
   venueName: string | null;
   seasonName: string | null;
   scheduledAt: string | null;
@@ -110,6 +113,7 @@ export const fixtureApi = {
     input: {
       homeTeamId?: string | null;
       awayTeamId?: string | null;
+      opponentName?: string | null;
       scheduledAt?: string | null;
       fixtureStatus?: string;
     },
@@ -123,6 +127,7 @@ export const fixtureApi = {
     clubId: string,
     fixtureId: string,
     input: {
+      opponentName?: string | null;
       scheduledAt?: string | null;
       fixtureStatus?: string;
       homeScore?: string | null;
@@ -186,12 +191,68 @@ export interface WebsiteState {
   pages: WebsitePage[];
 }
 
+export interface WebsiteArticleDraft {
+  title: string;
+  summary: string;
+  body: string;
+}
+
+export interface WebsiteArticle extends WebsiteArticleDraft {
+  id: string;
+  slug: string;
+  publishedAt: string | null;
+}
+
+export interface WebsiteEnquiry {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  handledAt: string | null;
+  createdAt: string;
+}
+
 export const websiteApi = {
+  applyTemplate: (clubId: string, templateKey: string) =>
+    apiFetch<{ ok: true; created: number; skipped: number; firstPageId: string | null }>(
+      base(clubId, "/website/templates"),
+      { method: "POST", body: JSON.stringify({ templateKey }) },
+    ),
+
+  listArticles: (clubId: string) =>
+    apiFetch<{ articles: WebsiteArticle[] }>(base(clubId, "/website/articles")),
+
+  createArticle: (clubId: string, content: WebsiteArticleDraft) =>
+    apiFetch<{ article: WebsiteArticle }>(base(clubId, "/website/articles"), {
+      method: "POST", body: JSON.stringify(content),
+    }),
+
+  updateArticle: (clubId: string, articleId: string, change:
+    | ({ action: "save" } & WebsiteArticleDraft)
+    | { action: "publish" | "unpublish" }) =>
+    apiFetch<{ article: WebsiteArticle }>(base(clubId, "/website/articles"), {
+      method: "PATCH", body: JSON.stringify({ articleId, ...change }),
+    }),
+
+  listEnquiries: (clubId: string) =>
+    apiFetch<{ enquiries: WebsiteEnquiry[] }>(base(clubId, "/website/enquiries")),
+
+  setEnquiryHandled: (clubId: string, enquiryId: string, handled: boolean) =>
+    apiFetch<{ enquiry: WebsiteEnquiry }>(base(clubId, "/website/enquiries"), {
+      method: "PATCH",
+      body: JSON.stringify({ enquiryId, handled }),
+    }),
+
   get: (clubId: string) =>
     apiFetch<{ ok: true; website: WebsiteState }>(base(clubId, "/website")),
 
   publishSite: (clubId: string) =>
     apiFetch<{ ok: true }>(base(clubId, "/website"), { method: "POST" }),
+
+  unpublishSite: (clubId: string) =>
+    apiFetch<{ ok: true }>(base(clubId, "/website"), {
+      method: "PATCH", body: JSON.stringify({ published: false }),
+    }),
 
   createPage: (clubId: string, input: { title: string }) =>
     apiFetch<{ ok: true; pageId: string }>(base(clubId, "/website/pages"), {
@@ -218,6 +279,7 @@ export const websiteApi = {
       isHome?: boolean;
       showInNav?: boolean;
       sortOrder?: number;
+      move?: "up" | "down";
     },
   ) =>
     apiFetch<{ ok: true }>(base(clubId, `/website/pages/${encodeURIComponent(pageId)}`), {
@@ -252,6 +314,7 @@ export const websiteApi = {
 /* ------------------------------- finance ------------------------------ */
 
 export interface Invoice {
+  reason: string | null;
   id: string;
   invoiceNumber: string;
   billedUserId: string | null;
@@ -266,6 +329,7 @@ export interface Invoice {
 }
 
 export interface Payment {
+  reason: string | null;
   id: string;
   amount: number;
   currency: string;
@@ -339,7 +403,7 @@ export const financeApi = {
 
   createInvoice: (
     clubId: string,
-    input: { amountDue: number; billedUserId?: string | null; dueAt?: string | null },
+    input: { reason: string; amountDue: number; billedUserId?: string | null; dueAt?: string | null },
   ) =>
     apiFetch<{ ok: true; invoiceId: string; invoiceNumber: string }>(
       base(clubId, "/finance/invoices"),
@@ -355,6 +419,7 @@ export const financeApi = {
       amount: number;
       method: string;
       invoiceId?: string | null;
+      reason?: string | null;
       providerReference?: string | null;
     },
   ) =>

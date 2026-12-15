@@ -13,6 +13,7 @@
 import {
   deleteWebsitePage,
   getDb,
+  moveWebsitePage,
   saveWebsitePageDraft,
   setWebsitePagePublished,
   updateWebsitePageSettings,
@@ -43,6 +44,16 @@ export async function PATCH(req: Request, { params }: RouteParams): Promise<Resp
   if (!body.ok) return body.response;
   const raw = (body.value ?? {}) as Record<string, unknown>;
 
+  if (raw.move !== undefined) {
+    const move = raw.move;
+    if (move !== "up" && move !== "down") {
+      return Response.json({ error: "invalid_request", message: "Choose up or down." }, { status: 400 });
+    }
+    return withClubAccess(params.clubId, ["website.manage"], async ({ clubId, user }) => {
+      const result = await moveWebsitePage(getDb(), { clubId, pageId, actorUserId: user.id, move });
+      return Response.json(result, { status: result.ok ? 200 : 404 });
+    });
+  }
   const wantsPublish = raw.published !== undefined;
   const wantsBlocks = raw.blocks !== undefined;
   const wantsSettings =

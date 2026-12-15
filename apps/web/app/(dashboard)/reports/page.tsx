@@ -3,9 +3,8 @@ import { getClubDashboardData, getDb } from "@teambaze/database";
 import { getWorkspace } from "../../../lib/club-workspace";
 import { formatCount } from "../../../lib/club-workspace-format";
 import {
-  CalendarDays,
+  Download,
   ClipboardCheck,
-  Trophy,
   UserCheck,
   Users,
   Volleyball,
@@ -32,10 +31,11 @@ export default async function ReportsPage() {
     );
   }
 
+  if (!workspace.permissions.includes("reports.view")) {
+    return <div className="tb-page"><Alert tone="warning" title="Report access unavailable" /></div>;
+  }
   const data = await getClubDashboardData(getDb(), workspace.club.id);
   const s = data.summary;
-  const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const activeShare = s.totalMembers > 0 ? Math.round((s.activeMembers / s.totalMembers) * 100) : 0;
 
   return (
@@ -44,7 +44,6 @@ export default async function ReportsPage() {
         <div>
           <div className="tb-row" style={{ gap: "var(--d-space-sm)" }}>
             <h1>Reports &amp; Analytics</h1>
-            <Badge tone="mint">Live Sync</Badge>
           </div>
           <p>
             Understand club performance, track operations, and make data-backed decisions for{" "}
@@ -52,15 +51,9 @@ export default async function ReportsPage() {
           </p>
         </div>
         <div className="tb-dash-toolbar">
-          <span className="tb-dash-select" aria-label="Season">
-            <Trophy size={20} aria-hidden="true" />
-            Current season
-          </span>
-          <span className="tb-dash-select" aria-label="Period">
-            <CalendarDays size={20} aria-hidden="true" />
-            {monthStart.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} –{" "}
-            {now.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-          </span>
+          <a className="tb-dash-select tb-overview__create" href={`/api/clubs/${workspace.club.id}/reports/summary`}>
+            <Download size={17} aria-hidden /> Export summary CSV
+          </a>
         </div>
       </div>
 
@@ -162,9 +155,7 @@ export default async function ReportsPage() {
                 <h2>Recent Registrations</h2>
                 <p className="tb-dash-caption">Newest memberships in this club</p>
               </div>
-              <a className="tb-link" href="/members">
-                View all
-              </a>
+              {workspace.permissions.includes("members.view") && <a className="tb-link" href="/members">View all</a>}
             </div>
             {data.registrations.length === 0 ? (
               <EmptyState
@@ -204,7 +195,7 @@ export default async function ReportsPage() {
             <div className="tb-cardhead">
               <div>
                 <h2>Club Snapshot</h2>
-                <p className="tb-dash-caption">Live counts</p>
+                <p className="tb-dash-caption">Current club totals</p>
               </div>
             </div>
             <dl className="tb-kv">
@@ -221,19 +212,7 @@ export default async function ReportsPage() {
             </dl>
           </Card>
 
-          <Card>
-            <div className="tb-cardhead">
-              <div>
-                <h2>Saved Reports</h2>
-                <p className="tb-dash-caption">Exports and scheduled reports</p>
-              </div>
-              <Badge tone="slate">0 saved</Badge>
-            </div>
-            <EmptyState
-              title="No saved reports"
-              description="Report saving and export are not enabled in this release. The figures on this page are calculated from live club records."
-            />
-          </Card>
+
         </div>
       </div>
     </div>

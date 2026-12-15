@@ -10,16 +10,18 @@ export interface ModalProps {
   labelledBy?: string;
 }
 
-/** Accessible modal dialog: focus trap-lite (auto-focus close), Esc to close. */
+/** Accessible modal dialog. Focus is placed once on open and never stolen during field edits. */
 export function Modal({ open, onClose, title, children, labelledBy }: ModalProps) {
   const titleId = labelledBy ?? "tb-modal-title";
   const closeRef = React.useRef<HTMLButtonElement>(null);
+  const onCloseRef = React.useRef(onClose);
+  onCloseRef.current = onClose;
 
   React.useEffect(() => {
     if (!open) return;
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
@@ -27,7 +29,7 @@ export function Modal({ open, onClose, title, children, labelledBy }: ModalProps
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

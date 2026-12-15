@@ -431,20 +431,22 @@ export async function joinClubWithCode(
   opts: { code: string; userId: string; email: string },
 ): Promise<OnboardingResult<{ clubId: string; membershipId: string }>> {
   return db.transaction(async (tx) => {
-    const candidates = await tx
-      .select()
-      .from(registrationCodes)
-      .where(eq(registrationCodes.active, true))
-      .limit(200);
     const hash = sha256Hex(opts.code.trim());
-    const code = candidates.find((c) => c.codeHash === hash && (!c.expiresAt || c.expiresAt > new Date()));
-    if (!code) return { ok: false, code: "user_not_found" };
+    const [code] = await tx.select().from(registrationCodes)
+      .where(and(eq(registrationCodes.codeHash, hash), eq(registrationCodes.active, true)))
+      .limit(1).for("update");
+    if (!code || (code.expiresAt && code.expiresAt <= new Date())) return { ok: false, code: "user_not_found" };
     const [existing] = await tx
       .select()
       .from(clubMemberships)
       .where(and(eq(clubMemberships.clubId, code.clubId), eq(clubMemberships.userId, opts.userId)))
       .limit(1);
     if (existing) return { ok: true, value: { clubId: code.clubId, membershipId: existing.id } };
+    if (code.usageLimit !== null && code.usageCount >= code.usageLimit) {
+      return { ok: false, code: "user_not_found" };
+    }
+    await tx.update(registrationCodes).set({ usageCount: sql`${registrationCodes.usageCount} + 1` })
+      .where(eq(registrationCodes.id, code.id));
     const [club] = await tx.select().from(clubs).where(eq(clubs.id, code.clubId)).limit(1);
     const membershipNumber = await nextMembershipNumber(tx, code.clubId, club?.slug ?? "club");
     const [membership] = await tx
@@ -462,7 +464,7 @@ export async function joinClubWithCode(
     await tx.insert(registrationApplications).values({
       clubId: code.clubId,
       userId: opts.userId,
-      registrationType: "general",
+      registrationType: code.registrationType,
       registrationCodeId: code.id,
       status: "pending",
     });

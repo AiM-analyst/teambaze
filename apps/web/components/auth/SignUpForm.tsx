@@ -61,7 +61,20 @@ export function SignUpForm({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (loading || !ready) return;
+    if (loading) return;
+    if (!ready) {
+      const missing = [
+        name.trim().length < 2 ? "your full name" : "",
+        !/.+@.+\..+/.test(email.trim()) ? "a valid email" : "",
+        !policy.valid ? "a strong password" : "",
+        mismatch || !confirm ? "matching passwords" : "",
+        !terms ? "Terms acceptance" : "",
+        !privacy ? "Privacy acceptance" : "",
+        !operational ? "operational-notification consent" : "",
+      ].filter(Boolean);
+      setError(`Complete the following before creating your account: ${missing.join(", ")}.`);
+      return;
+    }
     setLoading(true);
     setError(null);
     setDuplicate(false);
@@ -235,7 +248,7 @@ export function SignUpForm({
             I consent to essential operational notifications.
           </label>
         </fieldset>
-        <Button variant="primary" fullWidth type="submit" loading={loading} disabled={!ready}>
+        <Button variant="primary" fullWidth type="submit" loading={loading} disabled={loading}>
           {loading ? "Creating account…" : "Create Account"}
         </Button>
       </form>

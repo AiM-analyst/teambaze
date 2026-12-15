@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Alert, Badge, Card, EmptyState, ProgressBar } from "@teambaze/ui";
 import { getCoachDashboard, getDb, type CoachFixture } from "@teambaze/database";
 import {
@@ -56,6 +57,7 @@ export default async function CoachOverviewPage() {
   }
 
   const { workspace } = coach;
+  if (workspace.roles.includes("team_manager") && !workspace.roles.includes("coach")) redirect("/coach/manager");
   // getCoachWorkspace only resolves with an active club; narrow for the type checker.
   const club = workspace.club;
   if (!club) {

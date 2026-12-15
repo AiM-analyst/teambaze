@@ -13,6 +13,7 @@
 /** Block kinds the editor can produce. Anything else is rejected. */
 export const BLOCK_KINDS = [
   "hero",
+  "feature",
   "heading",
   "paragraph",
   "image",
@@ -21,6 +22,8 @@ export const BLOCK_KINDS = [
   "contact",
   "teams",
   "fixtures",
+  "results",
+  "news",
   "sponsors",
   "stats",
   "divider",
@@ -160,6 +163,7 @@ export function slugifyPage(value: string): string {
 
 /** Human label for a block kind, used by the editor and the audit trail. */
 export const BLOCK_LABELS: Record<BlockKind, string> = {
+  feature: "Image & story",
   hero: "Hero banner",
   heading: "Heading",
   paragraph: "Paragraph",
@@ -169,6 +173,8 @@ export const BLOCK_LABELS: Record<BlockKind, string> = {
   contact: "Contact details",
   teams: "Teams list",
   fixtures: "Upcoming fixtures",
+  results: "Recent results",
+  news: "Club news",
   sponsors: "Sponsors",
   stats: "Club stats",
   divider: "Divider",

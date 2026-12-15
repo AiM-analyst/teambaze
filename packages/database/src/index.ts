@@ -169,14 +169,17 @@ export {
   getOrCreateClubWebsite,
   getWebsiteState,
   createWebsitePage,
+  applyWebsiteTemplate,
   saveWebsitePageDraft,
   setWebsitePagePublished,
   updateWebsitePageSettings,
+  moveWebsitePage,
   deleteWebsitePage,
   duplicateWebsitePage,
   saveWebsiteTheme,
   normaliseTheme,
   publishClubWebsite,
+  unpublishClubWebsite,
   getPublicSite,
   createWebsiteEnquiry,
   listWebsiteEnquiries,
@@ -255,3 +258,16 @@ export {
 export type { OrganisationType, OnboardingResult } from "./onboarding.js";
 export type { AuditEntry, Tx, AuditDb } from "./audit.js";
 export * from "./schema/index.js";
+
+export { WEBSITE_TEMPLATES } from "./website-templates.js";
+export {
+  createWebsiteArticle,
+  getPublicWebsiteArticle,
+  listPublicWebsiteArticles,
+  listWebsiteArticles,
+  updateWebsiteArticle,
+} from "./website-articles.js";
+export { AVAILABILITY_RESPONSES, listCoachFixtureAvailability, saveFixtureAvailability } from "./fixture-availability.js";
+export { changeFixtureLineup, getCoachFixtureLineup, getPlayerFixtureLineup } from "./fixture-lineup.js";
+export * from "./cricket-scorecard-content.js";
+export { changeCricketScorecard, getCricketMatch, getCricketScorecard, getScorecardLineupDefaults } from "./cricket-scorecards.js";

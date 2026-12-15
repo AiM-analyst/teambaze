@@ -68,6 +68,7 @@ export const fixtures = pgTable(
     seasonId: uuid("season_id").references(() => seasons.id, { onDelete: "set null" }),
     homeTeamId: uuid("home_team_id").references(() => teams.id, { onDelete: "set null" }),
     awayTeamId: uuid("away_team_id").references(() => teams.id, { onDelete: "set null" }),
+    opponentName: varchar("opponent_name", { length: 200 }),
     venueId: uuid("venue_id").references(() => venues.id, { onDelete: "set null" }),
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),

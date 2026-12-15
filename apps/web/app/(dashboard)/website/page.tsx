@@ -1,3 +1,4 @@
+import { WEBSITE_TEMPLATES } from "@teambaze/database";
 import { Alert } from "@teambaze/ui";
 import { WebsiteWorkspace } from "../../../components/website/WebsiteWorkspace";
 import { getWorkspace } from "../../../lib/club-workspace";
@@ -35,6 +36,10 @@ export default async function WebsitePage() {
     <WebsiteWorkspace
       clubId={workspace.club.id}
       clubSlug={workspace.club.slug}
+      clubName={workspace.club.name}
+      templates={WEBSITE_TEMPLATES.map(({ key, name, description, pages }) => ({
+        key, name, description, pages: pages.map((page) => page.title),
+      }))}
       permissions={workspace.permissions}
     />
   );

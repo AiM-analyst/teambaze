@@ -16,3 +16,5 @@ export * from "./files.js";
 export * from "./audit.js";
 export * from "./onboarding.js";
 export * from "./performance.js";
+
+export * from "./cricket.js";

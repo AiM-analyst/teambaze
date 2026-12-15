@@ -4,6 +4,7 @@
  * Client component: mobile menu toggle only. All links are plain anchors to
  * sections that exist on the page, or to real routes (/sign-in, /sign-up). */
 
+import { BrandLogo } from "../brand/BrandLogo";
 import { useState } from "react";
 import { MenuIcon } from "./LandingIcons";
 
@@ -11,6 +12,7 @@ import { MenuIcon } from "./LandingIcons";
 const LINKS = [
   { label: "Platform", href: "#platform" },
   { label: "Solutions", href: "#roles" },
+  { label: "Sports", href: "#sports" },
   { label: "Resources", href: "#resources" },
 ];
 
@@ -20,10 +22,7 @@ export function LandingNav() {
     <header className="tb-nav">
       <div className="tb-nav__inner">
         <a className="tb-nav__brand" href="#main" aria-label="TeamBaze home">
-          <span className="tb-nav__mark" aria-hidden="true">
-            TB
-          </span>
-          <span className="tb-nav__word">TeamBaze</span>
+          <BrandLogo className="tb-nav__logo" />
         </a>
 
         <nav className="tb-nav__links" aria-label="Platform">

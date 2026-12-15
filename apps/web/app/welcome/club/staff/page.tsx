@@ -1,4 +1,4 @@
-import { Badge } from "@teambaze/ui";
+import { redirect } from "next/navigation";
 import { OnboardingShell } from "../../../../components/onboarding/OnboardingShell";
 import { StaffForm } from "../../../../components/onboarding/OnboardingFlow";
 import { onboardingContext } from "../../../../lib/onboarding-page";
@@ -6,10 +6,11 @@ import { onboardingContext } from "../../../../lib/onboarding-page";
 export const dynamic = "force-dynamic";
 export default async function StaffPage({ searchParams }: { searchParams: { clubId?: string } }) {
  const ctx = await onboardingContext(searchParams.clubId);
+ if (!ctx.club) redirect("/welcome/club");
  return (
- <OnboardingShell userLabel={ctx.userLabel} step="staff">
- <div className="tb-join"><p className="tb-onb__stepmeta"><Badge tone="periwinkle">Staff &amp; access</Badge><span>Invitations</span></p><h1>Invite staff</h1><p>Invitations are hashed, expiring and never grant permissions by themselves.</p></div>
- {ctx.club ? <StaffForm clubId={ctx.club.id} initialInvitations={ctx.invitations} /> : <p>Create a club first.</p>}
+ <OnboardingShell userLabel={ctx.userLabel} step="staff" clubId={ctx.club?.id}>
+ <div className="tb-join"><h1>Invite your staff</h1><p>Invite coaches and other staff now, or continue and do this later.</p></div>
+ <StaffForm clubId={ctx.club.id} initialInvitations={ctx.invitations} />
  </OnboardingShell>
  );
 }

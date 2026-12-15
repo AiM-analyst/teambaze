@@ -1,8 +1,7 @@
 "use client";
 
-/* Real onboarding forms. Visual styling reuses the existing Figma-aligned
- * onboarding classes; unlike DemoForm these submit to real APIs. */
 import * as React from "react";
+import { Building2, GraduationCap, Network } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Alert, Badge, Button, Card, Select, TextInput, Textarea } from "@teambaze/ui";
 
@@ -41,22 +40,21 @@ export function OrgTypeForm({ initial }: { initial?: string | null }) {
  }
  return (
  <Card>
- <div className="tb-cardhead"><h2>Organisation type</h2><Badge tone="mint">Saved to your account</Badge></div>
- <div className="tb-onb__typegrid">
+ <fieldset className="tb-onb__typegrid" aria-label="Organisation type">
  {[
- { value: "club", title: "Club", body: "One club with teams, members and fixtures." },
- { value: "academy", title: "Academy", body: "Age-group pathways with guardians and safeguarding." },
- { value: "franchise", title: "Franchise / Group", body: "A club group with multiple sites." },
+ { value: "club", title: "Club", icon: Building2, body: "One club with teams, members and fixtures." },
+ { value: "academy", title: "Academy", icon: GraduationCap, body: "Age-group pathways with guardians and safeguarding." },
+ { value: "franchise", title: "Franchise / Group", icon: Network, body: "A club group with multiple sites." },
  ].map((t) => (
  <label key={t.value} className="tb-type">
  <input type="radio" name="organisationType" value={t.value} checked={value === t.value} onChange={() => setValue(t.value)} />
- <Card className="tb-type__card"><span className="tb-type__title">{t.title}</span><p>{t.body}</p></Card>
+ <Card className="tb-type__card"><t.icon size={22} aria-hidden="true" /><span className="tb-type__title">{t.title}</span><p>{t.body}</p></Card>
  </label>
  ))}
- </div>
+ </fieldset>
  <Message error={error} success={null} />
  <nav className="tb-onb__stepnav">
- <Button variant="primary" onClick={next} loading={busy}>Continue to club identity</Button>
+ <Button variant="primary" onClick={next} loading={busy}>Continue to club details</Button>
  </nav>
  </Card>
  );
@@ -141,35 +139,51 @@ export function ClubIdentityForm({
 
 export interface MediaAsset { id: string; objectKey: string; fileName: string; mimeType: string; url?: string }
 
-export function BrandingForm({ clubId, initialLogo, assets }: { clubId: string; initialLogo?: string | null; assets: MediaAsset[] }) {
+export function BrandingForm({ clubId, initialLogo, initialPrimary, initialSecondary, assets, inSettings = false }: { clubId: string; initialLogo?: string | null; initialPrimary?: string | null; initialSecondary?: string | null; assets: MediaAsset[]; inSettings?: boolean }) {
  const router = useRouter();
  const [file, setFile] = React.useState<File | null>(null);
- const [primaryColour, setPrimaryColour] = React.useState("#0F766E");
- const [secondaryColour, setSecondaryColour] = React.useState("#1E293B");
+ const [savedLogo, setSavedLogo] = React.useState(initialLogo ?? "");
+ const fileInput = React.useRef<HTMLInputElement>(null);
+ const [primaryColour, setPrimaryColour] = React.useState(initialPrimary ?? "#0F766E");
+ const [secondaryColour, setSecondaryColour] = React.useState(initialSecondary ?? "#1E293B");
  const [error, setError] = React.useState<string | null>(null);
  const [success, setSuccess] = React.useState<string | null>(null);
  const [busy, setBusy] = React.useState(false);
  async function save(e: React.FormEvent) {
  e.preventDefault(); setBusy(true); setError(null); setSuccess(null);
- let logoUrl = initialLogo ?? "";
+ let logoUrl = savedLogo;
  if (file) {
+ try {
  const fd = new FormData(); fd.append("file", file); fd.append("purpose", "logo");
  const res = await fetch(`/api/clubs/${clubId}/media`, { method: "POST", body: fd });
  const data = await res.json();
  if (!res.ok) { setError(data.message ?? "Logo upload failed."); setBusy(false); return; }
  logoUrl = data.asset.url ?? `/api/media/local/${data.asset.objectKey}`;
+ } catch {
+ setError("The upload could not connect. Please try again.");
+ setBusy(false);
+ return;
+ }
  }
  const result = await submitJson(`/api/clubs/${clubId}/branding`, "PATCH", { logoUrl, primaryColour, secondaryColour });
  if (!result.ok) { setError(result.error ?? null); setBusy(false); return; }
  setSuccess("Club branding saved.");
- router.push(`/welcome/club/rosters?clubId=${clubId}`);
+ setSavedLogo(logoUrl);
+ setFile(null);
+ if (fileInput.current) fileInput.current.value = "";
+ if (inSettings) {
+  setBusy(false);
+  router.refresh();
+ } else {
+  router.push(`/welcome/club/rosters?clubId=${clubId}`);
+ }
  }
  return (
  <form className="tb-club__form" onSubmit={save}>
  <Card>
  <div className="tb-cardhead"><h2>Club crest / logo</h2><Badge tone="slate">PNG, JPEG or WebP · max 5 MB</Badge></div>
- {initialLogo && <img src={initialLogo} alt="Current club logo" width={96} height={96} />}
- <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+ {savedLogo && <img src={savedLogo} alt="Current club logo" width={96} height={96} />}
+ <label className="tb-setup__upload">Choose club crest<input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
  <div className="tb-club__grid">
  <TextInput label="Primary colour" id="brand-primary" value={primaryColour} onChange={(e) => setPrimaryColour(e.target.value)} />
  <TextInput label="Secondary colour" id="brand-secondary" value={secondaryColour} onChange={(e) => setSecondaryColour(e.target.value)} />
@@ -177,7 +191,7 @@ export function BrandingForm({ clubId, initialLogo, assets }: { clubId: string; 
  </Card>
  {assets.length > 0 && <Card><div className="tb-cardhead"><h2>Saved media</h2></div><ul>{assets.map((a) => <li key={a.id}>{a.fileName}</li>)}</ul></Card>}
  <Message error={error} success={success} />
- <nav className="tb-onb__stepnav"><Button type="submit" loading={busy}>Save branding and continue</Button></nav>
+ <nav className="tb-onb__stepnav"><Button type="submit" loading={busy}>{inSettings ? "Save club branding" : "Save branding and continue"}</Button></nav>
  </form>
  );
 }
@@ -219,6 +233,7 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
  const [email, setEmail] = React.useState("");
  const [intendedRole, setIntendedRole] = React.useState("coach");
  const [link, setLink] = React.useState("");
+ const [sentTo, setSentTo] = React.useState("");
  const [emailSent, setEmailSent] = React.useState(false);
  const [copied, setCopied] = React.useState(false);
  const [error, setError] = React.useState<string | null>(null);
@@ -228,6 +243,7 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
  if (!result.ok) { setError(result.error ?? null); return; }
  setLink(result.data!.inviteUrl ?? `${window.location.origin}/welcome/join?invite=${result.data!.token}`);
  setEmailSent(Boolean(result.data!.emailSent));
+ setSentTo(email);
  setInvitations([{ ...result.data!.invitation, email }, ...invitations]); setEmail("");
  }
  async function copyLink() {
@@ -239,7 +255,7 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
  {invitations.length === 0 ? <p>No staff invited yet.</p> : <ul className="tb-club__list">{invitations.map((i) => <li key={i.id} className="tb-club__row"><strong>{i.email}</strong><small>{i.intendedRole}</small><Badge tone="slate">{i.status}</Badge></li>)}</ul>}
  {link && (
  <Alert tone={emailSent ? "success" : "warning"} title={emailSent ? "Invitation emailed" : "Invitation created — email not sent"}>
- <p>{emailSent ? `We emailed ${email}. You can also share this link directly:` : "Email delivery is not configured on this deployment, so nothing was sent. Copy this link and send it to the person yourself:"}</p>
+ <p>{emailSent ? `We emailed ${sentTo}. You can also share this link directly:` : "Share this link directly with the person you invited:"}</p>
  <p className="tb-onb__invite-sub" style={{ wordBreak: "break-all" }}>{link}</p>
  <Button type="button" variant="secondary" onClick={copyLink}>{copied ? "Copied" : "Copy link"}</Button>
  </Alert>
@@ -271,27 +287,50 @@ export function ReviewLaunch({ clubId, review }: { clubId: string; review: Json 
  }
  return (
  <>
- <Card><div className="tb-cardhead"><h2>Saved club identity</h2><Badge tone="mint">From PostgreSQL</Badge></div>
+ <Card><div className="tb-cardhead"><h2>Club details</h2></div>
  <p>{String((review.club as Json)?.name ?? "")}</p><p>{String((review.club as Json)?.contactEmail ?? "")}</p></Card>
  <Card><div className="tb-cardhead"><h2>Teams and staff</h2></div><p>{Array.isArray(review.teams) ? review.teams.length : 0} cricket teams · {Array.isArray(review.invitations) ? review.invitations.length : 0} invitations</p></Card>
  <Message error={error} success={null} />
- <nav className="tb-onb__stepnav"><Button onClick={launch} loading={busy}>Launch Club Admin workspace</Button></nav>
+ <nav className="tb-onb__stepnav"><Button onClick={launch} loading={busy}>Open club workspace</Button></nav>
  </>
  );
 }
 
 export function JoinClubForm({ inviteToken }: { inviteToken?: string }) {
- const router = useRouter();
- const [invite, setInvite] = React.useState(inviteToken ?? "");
  const [code, setCode] = React.useState("");
+ const [busy, setBusy] = React.useState(false);
+ const [submitted, setSubmitted] = React.useState(false);
  const [error, setError] = React.useState<string | null>(null);
- async function acceptInvite(e: React.FormEvent) { e.preventDefault(); setError(null);
- const result = await submitJson(`/api/invitations/${encodeURIComponent(invite)}/accept`, "POST", {});
- if (!result.ok) { setError(result.error ?? null); return; } router.push("/overview"); }
- async function joinCode(e: React.FormEvent) { e.preventDefault(); setError(null);
- const result = await submitJson("/api/clubs/join", "POST", { code });
- if (!result.ok) { setError(result.error ?? null); return; } router.push("/overview"); }
- return (<><form className="tb-club__form" onSubmit={acceptInvite}><TextInput label="Invitation token" id="invite-token" value={invite} onChange={(e) => setInvite(e.target.value)} required /><Button type="submit">Accept invitation</Button></form>
- <form className="tb-club__form" onSubmit={joinCode}><TextInput label="Club registration code" id="join-code" value={code} onChange={(e) => setCode(e.target.value)} required /><Button type="submit" variant="secondary">Join with code</Button></form>
- <Message error={error} success={null} /></>);
+
+ async function join(e: React.FormEvent) {
+  e.preventDefault();
+  setBusy(true);
+  setError(null);
+  const result = inviteToken
+    ? await submitJson(`/api/invitations/${encodeURIComponent(inviteToken)}/accept`, "POST", {})
+    : await submitJson("/api/clubs/join", "POST", { code: code.trim() });
+  if (result.ok) setSubmitted(true);
+  else if (result.error === "invalid_invitation") setError("This invitation may have expired or been sent to a different email address. Ask your club for a new link.");
+  else if (result.error === "invalid_code") setError("That registration code is invalid or expired. Check the code with your club.");
+  else setError(result.error ?? "We could not submit your request. Please try again.");
+  setBusy(false);
+ }
+
+ if (submitted) return (
+  <Alert tone="success" title={inviteToken ? "Invitation accepted" : "Request submitted"}>
+   Your club administrator can review your membership. If you already have access, you can <a href="/overview">open your workspace</a>.
+  </Alert>
+ );
+
+ return (
+  <form className="tb-club__form" onSubmit={join}>
+   {inviteToken ? <p>This invitation is linked to the email address your club invited.</p> : (
+    <TextInput label="Club registration code" id="join-code" value={code} onChange={(e) => setCode(e.target.value)} required />
+   )}
+   <Message error={error} success={null} />
+   <nav className="tb-onb__stepnav">
+    <Button type="submit" loading={busy}>{inviteToken ? "Accept invitation" : "Request to join"}</Button>
+   </nav>
+  </form>
+ );
 }

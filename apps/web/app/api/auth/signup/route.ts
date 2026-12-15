@@ -4,7 +4,7 @@
  * link issued; welcome email follows verification. No privileged roles
  * accepted from public input.
  */
-import { and, eq, isNull, or, gt } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   getDb,
   registrationApplications,
@@ -138,18 +138,35 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   const [firstName, ...rest] = name.split(/\s+/);
-  const rows = await db
-    .insert(users)
-    .values({
+  const codeHash = typeof body.code === "string" && body.code.trim() ? sha256Hex(body.code.trim()) : null;
+  const passwordHash = hashPassword(password);
+  const userId = await db.transaction(async (tx) => {
+    const [code] = codeHash ? await tx.select().from(registrationCodes)
+      .where(and(eq(registrationCodes.codeHash, codeHash), eq(registrationCodes.active, true)))
+      .limit(1).for("update") : [];
+    if (codeHash && (!code || (code.expiresAt && code.expiresAt <= new Date()) ||
+        (code.usageLimit !== null && code.usageCount >= code.usageLimit))) return null;
+
+    const [user] = await tx.insert(users).values({
       firstName: firstName.slice(0, 100),
       lastName: rest.join(" ").slice(0, 100) || null,
       displayName: name.slice(0, 200),
       email: body.email!.trim().slice(0, 255),
       normalizedEmail: email,
-      passwordHash: hashPassword(password),
-    })
-    .returning({ id: users.id });
-  const userId = rows[0]!.id;
+      passwordHash,
+    }).returning({ id: users.id });
+    if (code) {
+      await tx.insert(registrationApplications).values({
+        clubId: code.clubId, userId: user.id, registrationType: code.registrationType, registrationCodeId: code.id,
+      });
+      await tx.update(registrationCodes).set({ usageCount: sql`${registrationCodes.usageCount} + 1` })
+        .where(eq(registrationCodes.id, code.id));
+    }
+    return user.id;
+  });
+  if (!userId) return Response.json({
+    error: "invalid_code", message: "That registration code is invalid, expired or fully used.",
+  }, { status: 400 });
 
   await recordSecurityEvent({
     userId,
@@ -174,58 +191,6 @@ export async function POST(req: Request): Promise<Response> {
     resourceId: userId,
     metadata: { type },
   });
-
-  // Optional club registration code: selects a ROUTE only, never a role.
-  if (body.code && body.code.trim().length > 0) {
-    const now = new Date();
-    const candidates = await db
-      .select()
-      .from(registrationCodes)
-      .where(
-        and(
-          eq(registrationCodes.active, true),
-          or(
-            isNull(registrationCodes.expiresAt),
-            gt(registrationCodes.expiresAt, now),
-          ),
-        ),
-      )
-      .limit(200);
-    const match = candidates.find((c) =>
-      // timingSafeEqual over hex digests
-      c.codeHash === sha256Hex(body.code!.trim()),
-    );
-    if (!match) {
-      return Response.json(
-        {
-          error: "invalid_code",
-          message: "That registration code isn't recognised. Check it and try again.",
-        },
-        { status: 400 },
-      );
-    }
-    if (
-      match.usageLimit !== null &&
-      (match.usageCount ?? 0) >= match.usageLimit
-    ) {
-      return Response.json(
-        {
-          error: "code_exhausted",
-          message: "That registration code has reached its usage limit.",
-        },
-        { status: 400 },
-      );
-    }
-    await db.insert(registrationApplications).values({
-      clubId: match.clubId,
-      userId,
-      registrationType: match.registrationType,
-      registrationCodeId: match.id,
-    });
-  } else if (type === "player" || type === "parent") {
-    // Player/parent without a code: account exists; club application stays
-    // pending until the club approves (handled in membership flow).
-  }
 
   // Verification credentials: OTP + link, single-use, 15-min expiry.
   const otp = generateOtp();

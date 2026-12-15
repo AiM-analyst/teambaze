@@ -37,10 +37,7 @@ export default function ForgotPasswordPage() {
         <span><Check size={16} aria-hidden="true" /> Single-use reset links</span>
         <span><Check size={16} aria-hidden="true" /> No account enumeration</span>
       </div>
-      <p className="tb-auth__help">
-        Organisation uses SSO? Sign in with your enterprise credentials instead. ·{" "}
-        <a href="/entry-points">Contact Support</a>
-      </p>
+      <p className="tb-auth__help"><a href="/sign-in">Back to sign in</a></p>
     </AuthShell>
   );
 }

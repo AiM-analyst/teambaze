@@ -134,3 +134,68 @@
     display: none;
   }
 }
+
+@media (max-width: 680px) {
+  .tb-topbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    height: auto;
+    min-height: 4rem;
+    padding-block: .35rem .55rem;
+    gap: .15rem var(--d-space-sm, .5rem);
+  }
+
+  .tb-topbar__lead {
+    grid-column: 2;
+  }
+
+  .tb-topbar__crumbs {
+    min-width: 0;
+  }
+
+  .tb-topbar__crumb,
+  .tb-topbar__sep {
+    display: none;
+  }
+
+  .tb-topbar__title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tb-topbar__search + .tb-topbar__actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    min-width: 0;
+    gap: var(--d-space-xs, .25rem);
+  }
+
+  .tb-topbar__actions .tb-menu {
+    min-width: 0;
+  }
+
+  .tb-topbar__actions .tb-menu__trigger {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tb-topbar__actions .tb-menu:first-of-type .tb-menu__list {
+    right: auto;
+    left: 0;
+  }
+
+  .tb-topbar__error {
+    grid-column: 1 / -1;
+  }
+}
+
+.tb-shell--club-admin .tb-topbar__context { display: none; }
+.tb-shell--club-admin .tb-topbar__actions .tb-menu__trigger { max-width: min(15rem, 36vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 680px) {
+  .tb-shell--club-admin .tb-topbar__actions { grid-column: 1 / -1; margin-left: 0; display: flex; justify-content: space-between; min-width: 0; }
+  .tb-shell--club-admin .tb-topbar__actions .tb-menu__trigger { max-width: 43vw; }
+}

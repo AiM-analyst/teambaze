@@ -1,3 +1,4 @@
+import { ScheduleCreate } from "../../../components/operations/ScheduleCreate";
 import { Alert, Badge, Card, EmptyState } from "@teambaze/ui";
 import { asc, eq } from "drizzle-orm";
 import { getDb, seasons } from "@teambaze/database";
@@ -7,7 +8,7 @@ import { CalendarCheck, CalendarDays, CalendarClock, Repeat } from "lucide-react
 
 export const dynamic = "force-dynamic";
 
-export default async function SeasonsPage() {
+export default async function SeasonsPage({searchParams}: {searchParams: {status?: string}}) {
   const workspace = await getWorkspace();
   if (!workspace?.club) {
     return (
@@ -19,13 +20,18 @@ export default async function SeasonsPage() {
     );
   }
 
+  if (!workspace.permissions.includes("fixtures.view")) {
+    return <div className="tb-page"><Alert tone="warning" title="Season access unavailable" /></div>;
+  }
   const rows = await getDb()
     .select()
     .from(seasons)
     .where(eq(seasons.clubId, workspace.club.id))
     .orderBy(asc(seasons.name));
 
-  const now = new Date();
+  const filters = ["all", "active", "upcoming", "completed", "archived"] as const;
+  const filter = filters.find((value) => value === searchParams.status) ?? "all";
+  const visibleRows = rows.filter((season) => filter === "all" || season.status === filter);
   const active = rows.filter((s) => s.status === "active").length;
   const upcoming = rows.filter((s) => s.status === "upcoming").length;
   const completed = rows.filter((s) => s.status === "completed").length;
@@ -36,23 +42,11 @@ export default async function SeasonsPage() {
         <div>
           <div className="tb-row" style={{ gap: "var(--d-space-sm)" }}>
             <h1>Seasons</h1>
-            <Badge tone="mint">Live data</Badge>
           </div>
-          <p>Live seasons recorded for {workspace.club.name}.</p>
+          <p>Review the competition seasons and dates for {workspace.club.name}.</p>
         </div>
-        <div className="tb-dash-toolbar">
-          <span className="tb-dash-select" aria-label="Current period">
-            <CalendarDays size={20} aria-hidden="true" />
-            {now.toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })}
-          </span>
-          <span className="tb-dash-select" aria-label="Seasons recorded">
-            <Repeat size={20} aria-hidden="true" />
-            {rows.length} season{rows.length === 1 ? "" : "s"}
-          </span>
+        <div className="tb-dash-toolbar"><a className="tb-dash-select" href="/fixtures">View fixtures</a>
+          {workspace.permissions.includes("club.manage") && <ScheduleCreate clubId={workspace.club.id} kind="seasons" />}
         </div>
       </div>
 
@@ -103,14 +97,18 @@ export default async function SeasonsPage() {
           </div>
           <Badge tone="slate">{rows.length} recorded</Badge>
         </div>
-        {rows.length === 0 ? (
+        <nav className="tb-operations-tabs" aria-label="Season status">
+          {filters.map((value) => <a key={value} className="tb-dash-select" aria-current={filter === value ? "page" : undefined}
+            href={value === "all" ? "/seasons" : `/seasons?status=${value}`}>{value === "all" ? "All seasons" : value}</a>)}
+        </nav>
+        {visibleRows.length === 0 ? (
           <EmptyState
-            title="No seasons recorded"
+            title={filter === "all" ? "No seasons recorded" : `No ${filter} seasons`}
             description="Seasons saved for this club will appear here."
           />
         ) : (
           <ul className="tb-list">
-            {rows.map((season) => (
+            {visibleRows.map((season) => (
               <li key={season.id} className="tb-dash-row">
                 <div className="tb-dash-row__main">
                   <div className="tb-dash-datepill" aria-hidden="true">

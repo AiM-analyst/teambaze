@@ -1,101 +1,10 @@
-/**
- * @teambaze/notifications — transactional email via Resend (server-only).
- *
- * Zero dependencies: direct `fetch` to the Resend REST API, no SDK.
- * RESEND_API_KEY never leaves the server; templates never embed secrets.
- * When credentials are absent (local dev / tests), callers use
- * `devLogEmail` so nothing is silently dropped.
- */
+/** Server-only TeamBaze email templates and development diagnostics. */
 
 export interface EmailMessage {
   to: string;
   subject: string;
   html: string;
   text: string;
-}
-
-export interface ResendConfig {
-  apiKey: string;
-  from: string;
-}
-
-export class ResendError extends Error {
-  readonly providerMessage: string;
-  /** HTTP status from Resend, or null for a network-level failure. */
-  readonly status: number | null;
-  /** True for failures worth one immediate retry (network, 429, 5xx). */
-  readonly retryable: boolean;
-
-  constructor(providerMessage: string, status: number | null = null) {
-    super(`Resend delivery failed: ${providerMessage}`);
-    this.name = "ResendError";
-    this.providerMessage = providerMessage;
-    this.status = status;
-    this.retryable =
-      status === null || status === 429 || (status >= 500 && status <= 599);
-  }
-}
-
-/**
- * Send one transactional email. Throws ResendError on provider failure —
- * callers record that in email_delivery_logs and show an honest UI state.
- */
-export async function sendEmail(
-  config: ResendConfig,
-  message: EmailMessage,
-): Promise<{ id: string }> {
-  const attempt = async (): Promise<{ id: string }> => {
-    let res: Response;
-    try {
-      res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${config.apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: config.from,
-          to: [message.to],
-          subject: message.subject,
-          html: message.html,
-          text: message.text,
-        }),
-      });
-    } catch (err) {
-      // Network-level failure: no status, retryable by definition.
-      const reason = err instanceof Error ? err.message : "network_error";
-      throw new ResendError(reason, null);
-    }
-    let body: unknown = null;
-    try {
-      body = await res.json();
-    } catch {
-      body = null;
-    }
-    if (!res.ok) {
-      const msg =
-        typeof body === "object" && body !== null && "message" in body
-          ? String((body as { message: unknown }).message)
-          : `HTTP ${res.status}`;
-      throw new ResendError(msg, res.status);
-    }
-    const id =
-      typeof body === "object" && body !== null && "id" in body
-        ? String((body as { id: unknown }).id)
-        : "";
-    return { id };
-  };
-
-  try {
-    return await attempt();
-  } catch (err) {
-    // One immediate retry, only for transient failures (network / 429 / 5xx).
-    // Auth and validation failures are never retried — a bad key stays bad.
-    if (err instanceof ResendError && err.retryable) {
-      return await attempt();
-    }
-    throw err;
-  }
 }
 
 /**
@@ -112,13 +21,6 @@ export function devLogEmail(message: EmailMessage): { id: string } {
     );
   }
   return { id };
-}
-
-export function getResendConfig(): ResendConfig | null {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
-  if (!apiKey || !from) return null;
-  return { apiKey, from };
 }
 
 /* ------------------------------------------------------------------ */

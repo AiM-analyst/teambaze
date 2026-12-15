@@ -26,6 +26,7 @@ export async function PATCH(req: Request, { params }: RouteParams): Promise<Resp
     const raw = (body.value ?? {}) as Record<string, unknown>;
 
     const input: Record<string, unknown> = {};
+    if (raw.opponentName === null || typeof raw.opponentName === "string") input.opponentName = raw.opponentName;
     if (raw.scheduledAt !== undefined) input.scheduledAt = raw.scheduledAt;
     if (raw.fixtureStatus !== undefined) input.fixtureStatus = raw.fixtureStatus;
     if (raw.homeScore !== undefined) {

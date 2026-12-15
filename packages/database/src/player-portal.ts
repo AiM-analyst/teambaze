@@ -232,6 +232,7 @@ export async function getPlayerPortalSummary(
             fixtureId: fixtures.id,
             homeTeamId: fixtures.homeTeamId,
             awayTeamId: fixtures.awayTeamId,
+            opponentName: fixtures.opponentName,
             scheduledAt: fixtures.scheduledAt,
             venueName: venues.name,
             seasonName: seasons.name,
@@ -287,7 +288,7 @@ export async function getPlayerPortalSummary(
     ? await db
         .select({ id: teams.id, name: teams.name })
         .from(teams)
-        .where(inArray(teams.id, opponentTeamIds))
+        .where(and(eq(teams.clubId, clubId), inArray(teams.id, opponentTeamIds)))
     : [];
   const nameById = new Map(opponentNames.map((t) => [t.id, t.name]));
 
@@ -296,7 +297,7 @@ export async function getPlayerPortalSummary(
     const opponentId = isHome ? row.awayTeamId : row.homeTeamId;
     return {
       fixtureId: row.fixtureId,
-      opponent: (opponentId && nameById.get(opponentId)) || "Opponent to be confirmed",
+      opponent: (opponentId && nameById.get(opponentId)) || row.opponentName || "Opponent to be confirmed",
       isHome,
       scheduledAt: row.scheduledAt,
       venueName: row.venueName,
@@ -552,6 +553,9 @@ export interface PlayerFixtureDetail {
   homeTeamName: string | null;
   awayTeamId: string | null;
   awayTeamName: string | null;
+  homeScore: string | null;
+  awayScore: string | null;
+  resultSummary: string | null;
   /** The caller's own team in this fixture, or null. */
   myTeamId: string | null;
 }
@@ -580,6 +584,10 @@ export async function getPlayerFixtureDetail(
       seasonName: seasons.name,
       homeTeamId: fixtures.homeTeamId,
       awayTeamId: fixtures.awayTeamId,
+      opponentName: fixtures.opponentName,
+      homeScore: fixtures.homeScore,
+      awayScore: fixtures.awayScore,
+      resultSummary: fixtures.resultSummary,
     })
     .from(fixtures)
     .leftJoin(venues, eq(fixtures.venueId, venues.id))
@@ -603,7 +611,7 @@ export async function getPlayerFixtureDetail(
     ? await db
         .select({ id: teams.id, name: teams.name })
         .from(teams)
-        .where(inArray(teams.id, teamIds))
+        .where(and(eq(teams.clubId, clubId), inArray(teams.id, teamIds)))
     : [];
   const nameById = new Map(teamRows.map((t) => [t.id, t.name]));
 
@@ -614,9 +622,12 @@ export async function getPlayerFixtureDetail(
     venueName: row.venueName,
     seasonName: row.seasonName,
     homeTeamId: row.homeTeamId,
-    homeTeamName: row.homeTeamId ? nameById.get(row.homeTeamId) ?? null : null,
+    homeTeamName: row.homeTeamId ? nameById.get(row.homeTeamId) ?? null : row.opponentName,
     awayTeamId: row.awayTeamId,
-    awayTeamName: row.awayTeamId ? nameById.get(row.awayTeamId) ?? null : null,
+    awayTeamName: row.awayTeamId ? nameById.get(row.awayTeamId) ?? null : row.opponentName,
+    homeScore: row.fixtureStatus === "completed" ? row.homeScore : null,
+    awayScore: row.fixtureStatus === "completed" ? row.awayScore : null,
+    resultSummary: row.fixtureStatus === "completed" ? row.resultSummary : null,
     myTeamId,
   };
 }
@@ -740,7 +751,7 @@ export async function getPlayerNotices(
     })
     .from(notifications)
     .where(
-      and(eq(notifications.userId, userId), eq(notifications.clubId, clubId)),
+      and(eq(notifications.userId, userId), eq(notifications.clubId, clubId), eq(notifications.channel, "in_app")),
     )
     .orderBy(desc(notifications.createdAt))
     .limit(limit);
@@ -755,6 +766,7 @@ export async function getPlayerNotices(
 /** ---- Payments ---- */
 
 export interface PlayerInvoiceEntry {
+  reason: string | null;
   invoiceId: string;
   invoiceNumber: string;
   categoryName: string | null;
@@ -767,6 +779,7 @@ export interface PlayerInvoiceEntry {
 }
 
 export interface PlayerPaymentEntry {
+  reason: string | null;
   paymentId: string;
   amountMinor: number;
   status: string;
@@ -793,6 +806,7 @@ export async function getPlayerPayments(
       .select({
         invoiceId: invoices.id,
         invoiceNumber: invoices.invoiceNumber,
+        reason: invoices.reason,
         categoryName: financialCategories.name,
         status: invoices.status,
         currency: invoices.currency,
@@ -811,6 +825,7 @@ export async function getPlayerPayments(
     db
       .select({
         paymentId: payments.id,
+        reason: payments.reason,
         amountMinor: payments.amount,
         status: payments.status,
         method: payments.method,

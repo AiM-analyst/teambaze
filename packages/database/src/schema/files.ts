@@ -1,5 +1,6 @@
 import {
   bigint,
+  customType,
   index,
   pgTable,
   text,
@@ -12,8 +13,8 @@ import { clubs } from "./clubs.js";
 import { users } from "./users.js";
 
 /**
- * Media asset registry. Files live in R2-compatible object storage;
- * PostgreSQL stores object references + metadata only — never blobs.
+ * Media registry. Binary payloads for Neon-backed uploads live separately
+ * so library reads never load image bytes.
  * Access is enforced at the app layer via club_id + visibility.
  */
 
@@ -40,3 +41,11 @@ export const mediaAssets = pgTable(
 );
 
 export type MediaAsset = typeof mediaAssets.$inferSelect;
+
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+export const mediaPayloads = pgTable("media_payloads", {
+  assetId: uuid("asset_id").primaryKey().references(() => mediaAssets.id, { onDelete: "cascade" }),
+  bytes: bytea("bytes").notNull(),
+});

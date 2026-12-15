@@ -145,11 +145,47 @@ export class MemoryStorage implements StorageAdapter {
   }
 }
 
-export function getStorageAdapter(): StorageAdapter {
+interface R2BucketBinding {
+  put(key: string, body: Uint8Array, options: { httpMetadata: { contentType: string } }): Promise<unknown>;
+  get(key: string): Promise<{
+    arrayBuffer(): Promise<ArrayBuffer>;
+    httpMetadata?: { contentType?: string };
+  } | null>;
+  delete(key: string): Promise<void>;
+}
+
+class WorkerBucketStorage implements StorageAdapter {
+  readonly provider = "r2-binding";
+  constructor(private readonly bucket: R2BucketBinding) {}
+
+  async put(objectKey: string, body: Uint8Array, contentType: string): Promise<StoredObject> {
+    await this.bucket.put(objectKey, body, { httpMetadata: { contentType } });
+    return { objectKey, url: "" }; // The app serves this private bucket through the media asset route.
+  }
+
+  async get(objectKey: string) {
+    const object = await this.bucket.get(objectKey);
+    return object && {
+      body: new Uint8Array(await object.arrayBuffer()),
+      contentType: object.httpMetadata?.contentType ?? "application/octet-stream",
+    };
+  }
+
+  delete(objectKey: string) {
+    return this.bucket.delete(objectKey);
+  }
+}
+
+export function getStorageAdapter(provider?: string): StorageAdapter {
+  const workerContext = Reflect.get(globalThis, Symbol.for("__cloudflare-context__")) as
+    | { env: { CLUB_MEDIA?: R2BucketBinding } }
+    | undefined;
+  const bucket = workerContext?.env.CLUB_MEDIA;
+  if (bucket && (!provider || provider === "r2-binding")) return new WorkerBucketStorage(bucket);
   const r2 = getR2Config();
-  if (r2) return new R2Storage(r2);
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("Object storage is not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET and R2_PUBLIC_BASE_URL.");
+  if (r2 && (!provider || provider === "r2")) return new R2Storage(r2);
+  if ((provider && provider !== "local") || process.env.NODE_ENV === "production") {
+    throw new Error("Club image storage is not configured. Bind the CLUB_MEDIA bucket or configure R2 credentials.");
   }
   const root = path.resolve(process.cwd(), ".data/media");
   return new LocalDiskStorage(root, "/api/media/local");

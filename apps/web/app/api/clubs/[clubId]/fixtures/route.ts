@@ -43,6 +43,10 @@ export async function POST(req: Request, { params }: RouteParams): Promise<Respo
 
     const homeTeamId = optionalId(raw.homeTeamId, "homeTeamId", errors);
     const awayTeamId = optionalId(raw.awayTeamId, "awayTeamId", errors);
+    const opponentName = typeof raw.opponentName === "string" ? raw.opponentName.trim().slice(0, 200) : null;
+    if (opponentName && Boolean(homeTeamId) === Boolean(awayTeamId)) {
+      errors.push({ field: "opponentName", message: "Select one club team when adding an external opponent." });
+    }
     const venueId = optionalId(raw.venueId, "venueId", errors);
     const seasonId = optionalId(raw.seasonId, "seasonId", errors);
 
@@ -65,6 +69,7 @@ export async function POST(req: Request, { params }: RouteParams): Promise<Respo
       input: {
         homeTeamId,
         awayTeamId,
+        opponentName,
         venueId,
         seasonId,
         scheduledAt: typeof raw.scheduledAt === "string" ? raw.scheduledAt : null,

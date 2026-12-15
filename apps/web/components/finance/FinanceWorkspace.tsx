@@ -24,7 +24,6 @@ import {
   CircleDollarSign,
   CreditCard,
   Link2,
-  Medal,
   PlusCircle,
   Receipt,
   RefreshCw,
@@ -32,6 +31,9 @@ import {
   TrendingUp,
   Unlink,
 } from "lucide-react";
+
+const REASONS = ["Match fee", "Membership dues", "Training fee", "Sponsorship", "Donation", "Kit", "Other"];
+const reasonOptions = [{ value: "", label: "Choose why this payment is due" }, ...REASONS.map((label) => ({ value: label, label }))];
 
 const METHODS = [
   { value: "manual_bank_transfer", label: "Bank transfer" },
@@ -201,7 +203,6 @@ export function FinanceWorkspace({
         <div>
           <div className="tb-row" style={{ gap: "var(--d-space-sm)" }}>
             <h1>Payments &amp; Club Finance</h1>
-            <Badge tone="mint">Audit Trail</Badge>
           </div>
           <p>
             Manage club income, track athlete contributions, and audit treasury operations for{" "}
@@ -209,10 +210,6 @@ export function FinanceWorkspace({
           </p>
         </div>
         <div className="tb-dash-toolbar">
-          <span className="tb-dash-select" aria-label="Season">
-            <Medal size={20} aria-hidden="true" />
-            Current season
-          </span>
           {canManage && (
             <>
               <Button variant="secondary" onClick={() => setPaymentOpen(true)}>
@@ -411,7 +408,7 @@ export function FinanceWorkspace({
                 <div className="tb-dash-row__main">
                   <div className="tb-dash-row__body">
                     <div className="tb-dash-row__meta">
-                      <span>{invoice.invoiceNumber}</span>
+                      <span>{invoice.invoiceNumber}{invoice.reason ? ` · ${invoice.reason}` : ""}</span>
                       <span>•</span>
                       <span>{invoice.billedName ?? "Unassigned"}</span>
                     </div>
@@ -472,6 +469,7 @@ export function FinanceWorkspace({
                     </p>
                     <p className="tb-dash-row__sub">
                       {payment.payerName ?? "Unassigned"}
+                      {payment.reason ? ` · ${payment.reason}` : ""}
                       {payment.providerReference ? ` · ${payment.providerReference}` : ""}
                     </p>
                   </div>
@@ -574,6 +572,7 @@ function InvoiceForm({
   onCancel: () => void;
 }) {
   const [amount, setAmount] = React.useState("");
+  const [reason, setReason] = React.useState("");
   const [billedUserId, setBilledUserId] = React.useState("");
   const [dueAt, setDueAt] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -584,6 +583,7 @@ function InvoiceForm({
     setBusy(true);
     setError(null);
     const result = await financeApi.createInvoice(clubId, {
+      reason,
       amountDue: toMinor(amount),
       billedUserId: billedUserId || null,
       dueAt: dueAt ? new Date(dueAt).toISOString() : null,
@@ -628,12 +628,13 @@ function InvoiceForm({
           })),
         ]}
       />
+      <Select id="invoice-reason" label="Payment reason" value={reason} onChange={(event) => setReason(event.target.value)} options={reasonOptions} />
       {error && <Alert tone="warning" title="Could not raise invoice">{error}</Alert>}
       <div className="tb-finance-modal__actions">
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" loading={busy} disabled={toMinor(amount) <= 0}>
+        <Button type="submit" loading={busy} disabled={toMinor(amount) <= 0 || !reason}>
           Raise invoice
         </Button>
       </div>
@@ -655,6 +656,7 @@ function PaymentForm({
   onCancel: () => void;
 }) {
   const [amount, setAmount] = React.useState("");
+  const [reason, setReason] = React.useState("");
   const [method, setMethod] = React.useState("manual_bank_transfer");
   const [invoiceId, setInvoiceId] = React.useState("");
   const [reference, setReference] = React.useState("");
@@ -670,6 +672,7 @@ function PaymentForm({
     setBusy(true);
     setError(null);
     const result = await financeApi.recordPayment(clubId, {
+      reason: reason || null,
       amount: toMinor(amount),
       method,
       invoiceId: invoiceId || null,
@@ -725,12 +728,17 @@ function PaymentForm({
         onChange={(e) => setReference(e.target.value)}
         placeholder="e.g. bank ref or receipt number"
       />
+      {openInvoices.find((invoice) => invoice.id === invoiceId)?.reason ? (
+        <p>Payment reason: {openInvoices.find((invoice) => invoice.id === invoiceId)?.reason}</p>
+      ) : (
+        <Select id="payment-reason" label="Payment reason" value={reason} onChange={(event) => setReason(event.target.value)} options={reasonOptions} />
+      )}
       {error && <Alert tone="warning" title="Could not record payment">{error}</Alert>}
       <div className="tb-finance-modal__actions">
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" loading={busy} disabled={toMinor(amount) <= 0}>
+        <Button type="submit" loading={busy} disabled={toMinor(amount) <= 0 || !(reason || openInvoices.find((invoice) => invoice.id === invoiceId)?.reason)}>
           Record payment
         </Button>
       </div>

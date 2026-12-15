@@ -1,12 +1,12 @@
 /**
  * Fixture management for the Club Admin workspace.
  *
- * Fixtures are club-scoped and reference teams by id. Every write verifies
+ * Fixtures reference club teams by id and may name an external opponent. Every write verifies
  * that the referenced teams belong to the SAME club, so a crafted request
  * cannot schedule a fixture against another tenant's team.
  */
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { fixtures, seasons, teams, venues } from "./schema/index.js";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { clubs, cricketScorecards, fixtures, seasons, sports, teams, venues } from "./schema/index.js";
 import type { Db } from "./client.js";
 import { writeAuditLog } from "./audit.js";
 
@@ -27,6 +27,8 @@ export interface FixtureSummary {
   homeTeamName: string | null;
   awayTeamName: string | null;
   opponentName: string | null;
+  sport: string | null;
+  scorecardPublished: boolean;
   venueName: string | null;
   seasonName: string | null;
   scheduledAt: Date | null;
@@ -37,12 +39,19 @@ export interface FixtureSummary {
 }
 
 /** All fixtures for a club, soonest first, with team/venue names resolved. */
-export async function listClubFixtures(db: Db, clubId: string): Promise<FixtureSummary[]> {
-  const rows = await db
+export async function listClubFixtures(
+  db: Db,
+  clubId: string,
+  upcoming?: { from: Date; limit: number },
+): Promise<FixtureSummary[]> {
+  const query = db
     .select({
       id: fixtures.id,
       homeTeamId: fixtures.homeTeamId,
       awayTeamId: fixtures.awayTeamId,
+      opponentName: fixtures.opponentName,
+      sport: sports.slug,
+      scorecardPublished: sql<boolean>`${cricketScorecards.publishedAt} is not null`,
       scheduledAt: fixtures.scheduledAt,
       fixtureStatus: fixtures.fixtureStatus,
       homeScore: fixtures.homeScore,
@@ -52,10 +61,18 @@ export async function listClubFixtures(db: Db, clubId: string): Promise<FixtureS
       seasonName: seasons.name,
     })
     .from(fixtures)
+    .innerJoin(clubs, eq(clubs.id, fixtures.clubId))
+    .leftJoin(sports, eq(sports.id, sql`coalesce(${fixtures.sportId}, ${clubs.primarySportId})`))
+    .leftJoin(cricketScorecards, and(eq(cricketScorecards.fixtureId, fixtures.id), eq(cricketScorecards.clubId, fixtures.clubId)))
     .leftJoin(venues, eq(venues.id, fixtures.venueId))
     .leftJoin(seasons, eq(seasons.id, fixtures.seasonId))
-    .where(eq(fixtures.clubId, clubId))
+    .where(and(
+      eq(fixtures.clubId, clubId),
+      upcoming && sql`${fixtures.scheduledAt} >= ${upcoming.from.toISOString()}::timestamptz
+        AND ${fixtures.fixtureStatus} IN ('scheduled', 'rescheduled')`,
+    ))
     .orderBy(asc(fixtures.scheduledAt), desc(fixtures.createdAt));
+  const rows = await (upcoming ? query.limit(upcoming.limit) : query);
 
   const teamIds = [
     ...new Set(
@@ -73,19 +90,19 @@ export async function listClubFixtures(db: Db, clubId: string): Promise<FixtureS
   return rows.map((row) => ({
     ...row,
     fixtureStatus: row.fixtureStatus as FixtureStatusValue,
-    homeTeamName: row.homeTeamId ? teamNames.get(row.homeTeamId) ?? null : null,
-    awayTeamName: row.awayTeamId ? teamNames.get(row.awayTeamId) ?? null : null,
-    opponentName: null,
+    homeTeamName: row.homeTeamId ? teamNames.get(row.homeTeamId) ?? null : row.opponentName,
+    awayTeamName: row.awayTeamId ? teamNames.get(row.awayTeamId) ?? null : row.opponentName,
   }));
 }
 
 export type FixtureWriteResult =
   | { ok: true; fixtureId: string }
-  | { ok: false; code: "not_found" | "invalid_team" | "invalid_status" | "invalid_date" };
+  | { ok: false; code: "not_found" | "invalid_team" | "invalid_opponent" | "invalid_status" | "invalid_date" | "scorecard_owns_result" };
 
 export interface FixtureInput {
   homeTeamId?: string | null;
   awayTeamId?: string | null;
+  opponentName?: string | null;
   venueId?: string | null;
   seasonId?: string | null;
   scheduledAt?: string | null;
@@ -97,7 +114,7 @@ export interface FixtureInput {
 
 /** Verify every referenced id belongs to this club before writing. */
 async function assertClubScoped(
-  db: Db,
+  db: Pick<Db, "select">,
   clubId: string,
   input: FixtureInput,
 ): Promise<boolean> {
@@ -138,6 +155,10 @@ export async function createClubFixture(
   db: Db,
   opts: { clubId: string; actorUserId: string; input: FixtureInput },
 ): Promise<FixtureWriteResult> {
+  const opponentName = opts.input.opponentName?.trim().slice(0, 200) || null;
+  if (opponentName && Boolean(opts.input.homeTeamId) === Boolean(opts.input.awayTeamId)) {
+    return { ok: false, code: "invalid_opponent" };
+  }
   const scheduledAt = parseDate(opts.input.scheduledAt);
   if (scheduledAt === "invalid") return { ok: false, code: "invalid_date" };
   const status = opts.input.fixtureStatus ?? "scheduled";
@@ -155,6 +176,7 @@ export async function createClubFixture(
         clubId: opts.clubId,
         homeTeamId: opts.input.homeTeamId ?? null,
         awayTeamId: opts.input.awayTeamId ?? null,
+        opponentName,
         venueId: opts.input.venueId ?? null,
         seasonId: opts.input.seasonId ?? null,
         scheduledAt,
@@ -175,6 +197,7 @@ export async function createClubFixture(
       newValues: {
         homeTeamId: opts.input.homeTeamId ?? null,
         awayTeamId: opts.input.awayTeamId ?? null,
+        opponentName,
         scheduledAt: scheduledAt ? scheduledAt.toISOString() : null,
       },
     });
@@ -186,38 +209,58 @@ export async function updateClubFixture(
   db: Db,
   opts: { clubId: string; fixtureId: string; actorUserId: string; input: FixtureInput },
 ): Promise<FixtureWriteResult> {
-  const [existing] = await db
-    .select()
-    .from(fixtures)
-    .where(and(eq(fixtures.id, opts.fixtureId), eq(fixtures.clubId, opts.clubId)))
-    .limit(1);
-  if (!existing) return { ok: false, code: "not_found" };
-
-  const values: Record<string, unknown> = { updatedAt: new Date() };
-  if (opts.input.scheduledAt !== undefined) {
-    const scheduledAt = parseDate(opts.input.scheduledAt);
-    if (scheduledAt === "invalid") return { ok: false, code: "invalid_date" };
-    values.scheduledAt = scheduledAt;
-  }
-  if (opts.input.fixtureStatus !== undefined) {
-    if (!FIXTURE_STATUS_VALUES.includes(opts.input.fixtureStatus as FixtureStatusValue)) {
-      return { ok: false, code: "invalid_status" };
-    }
-    values.fixtureStatus = opts.input.fixtureStatus;
-    if (opts.input.fixtureStatus === "completed") values.completedAt = new Date();
-  }
-  for (const key of ["homeTeamId", "awayTeamId", "venueId", "seasonId"] as const) {
-    if (opts.input[key] !== undefined) values[key] = opts.input[key];
-  }
-  for (const key of ["homeScore", "awayScore", "resultSummary"] as const) {
-    if (opts.input[key] !== undefined) values[key] = opts.input[key];
-  }
-
-  if (!(await assertClubScoped(db, opts.clubId, opts.input))) {
-    return { ok: false, code: "invalid_team" };
-  }
-
   return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(fixtures)
+      .where(and(eq(fixtures.id, opts.fixtureId), eq(fixtures.clubId, opts.clubId)))
+      .limit(1).for("update");
+    if (!existing) return { ok: false, code: "not_found" };
+
+    const values: Record<string, unknown> = { updatedAt: new Date() };
+    if (opts.input.scheduledAt !== undefined) {
+      const scheduledAt = parseDate(opts.input.scheduledAt);
+      if (scheduledAt === "invalid") return { ok: false, code: "invalid_date" };
+      values.scheduledAt = scheduledAt;
+    }
+    if (opts.input.fixtureStatus !== undefined) {
+      if (!FIXTURE_STATUS_VALUES.includes(opts.input.fixtureStatus as FixtureStatusValue)) {
+        return { ok: false, code: "invalid_status" };
+      }
+      values.fixtureStatus = opts.input.fixtureStatus;
+      if (opts.input.fixtureStatus === "completed" && existing.fixtureStatus !== "completed") values.completedAt = new Date();
+    }
+    for (const key of ["homeTeamId", "awayTeamId", "venueId", "seasonId"] as const) {
+      if (opts.input[key] !== undefined) values[key] = opts.input[key];
+    }
+    for (const key of ["homeScore", "awayScore", "resultSummary"] as const) {
+      if (opts.input[key] !== undefined) values[key] = opts.input[key];
+    }
+
+    const home = opts.input.homeTeamId === undefined ? existing.homeTeamId : opts.input.homeTeamId;
+    const away = opts.input.awayTeamId === undefined ? existing.awayTeamId : opts.input.awayTeamId;
+    if (opts.input.opponentName !== undefined) {
+      const name = opts.input.opponentName?.trim().slice(0, 200) || null;
+      if (name && Boolean(home) === Boolean(away)) return { ok: false, code: "invalid_opponent" };
+      values.opponentName = name;
+    } else if (Boolean(home) === Boolean(away) &&
+      (opts.input.homeTeamId !== undefined || opts.input.awayTeamId !== undefined)) {
+      values.opponentName = null;
+    }
+
+    if (!(await assertClubScoped(tx, opts.clubId, opts.input))) {
+      return { ok: false, code: "invalid_team" };
+    }
+
+    const resultChanged = (
+      ["fixtureStatus", "homeScore", "awayScore", "resultSummary", "homeTeamId", "awayTeamId", "opponentName"] as const
+    ).some((key) => key in values && values[key] !== existing[key]);
+    if (resultChanged) {
+      const [card] = await tx.select({ publishedAt: cricketScorecards.publishedAt }).from(cricketScorecards)
+        .where(and(eq(cricketScorecards.fixtureId, opts.fixtureId), eq(cricketScorecards.clubId, opts.clubId)));
+      if (card?.publishedAt) return { ok: false, code: "scorecard_owns_result" } as const;
+    }
+
     await tx.update(fixtures).set(values).where(eq(fixtures.id, opts.fixtureId));
     await writeAuditLog(tx, {
       actorUserId: opts.actorUserId,

@@ -1,10 +1,10 @@
 /** Replace or remove a club-owned branding asset. */
 import { and, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import { getDb, mediaAssets, writeAuditLog } from "@teambaze/database";
+import { getDb, mediaAssets, mediaPayloads, writeAuditLog } from "@teambaze/database";
 import { getStorageAdapter } from "@teambaze/storage";
 import { withClubAccess } from "../../../../../../lib/club-route";
-import { brandingObjectKey, validateImage, type BrandingPurpose } from "../../../../../../lib/media-validation";
+import { brandingObjectKey, MAX_IMAGE_BYTES, validateImage, type BrandingPurpose } from "../../../../../../lib/media-validation";
 
 export const dynamic = "force-dynamic";
 interface RouteParams { params: { clubId: string; assetId: string } }
@@ -18,8 +18,9 @@ export async function DELETE(_req: Request, { params }: RouteParams): Promise<Re
       await tx.delete(mediaAssets).where(eq(mediaAssets.id, asset.id));
       await writeAuditLog(tx, { actorUserId: user.id, clubId, action: "branding.asset_removed", resourceType: "media_asset", resourceId: asset.id });
     });
+    if (asset.storageProvider === "neon") return Response.json({ ok: true });
     try {
-      await getStorageAdapter().delete(asset.objectKey);
+      await getStorageAdapter(asset.storageProvider).delete(asset.objectKey);
     } catch (error) {
       // Restore the metadata so the object remains addressable and can be retried.
       await db.insert(mediaAssets).values(asset).onConflictDoNothing();
@@ -37,31 +38,33 @@ export async function PATCH(req: Request, { params }: RouteParams): Promise<Resp
     const form = await req.formData().catch(() => null);
     const file = form?.get("file");
     if (!(file instanceof File)) return Response.json({ error: "invalid_request", message: "An image file is required." }, { status: 400 });
+    if (file.size > MAX_IMAGE_BYTES) return Response.json({ error: "invalid_image", message: "Images must be 5 MB or smaller." }, { status: 400 });
     const bytes = new Uint8Array(await file.arrayBuffer());
     const validated = validateImage({ type: file.type, size: file.size, bytes });
     if (!validated.ok) return Response.json({ error: "invalid_image", message: validated.message }, { status: 400 });
     const purpose = asset.objectKey.includes("/variant/") ? "variant" : asset.objectKey.includes("/cover/") ? "cover" : asset.objectKey.includes("/favicon/") ? "favicon" : "logo";
     const objectKey = brandingObjectKey(clubId, purpose as BrandingPurpose, randomUUID(), validated.extension);
-    const adapter = getStorageAdapter();
-    const stored = await adapter.put(objectKey, bytes, validated.contentType);
-    let updated;
-    try {
-      updated = await db.transaction(async (tx) => {
-        const rows = await tx.update(mediaAssets).set({
-          objectKey,
-          storageProvider: adapter.provider,
-          fileName: file.name.slice(0, 255),
-          mimeType: validated.contentType,
-          fileSize: file.size,
-        }).where(eq(mediaAssets.id, asset.id)).returning();
-        await writeAuditLog(tx, { actorUserId: user.id, clubId, action: "branding.asset_replaced", resourceType: "media_asset", resourceId: asset.id });
-        return rows[0];
+    const updated = await db.transaction(async (tx) => {
+      const [row] = await tx.update(mediaAssets).set({
+        objectKey,
+        storageProvider: "neon",
+        fileName: file.name.slice(0, 255),
+        mimeType: validated.contentType,
+        fileSize: file.size,
+      }).where(and(eq(mediaAssets.id, asset.id), eq(mediaAssets.objectKey, asset.objectKey))).returning();
+      if (!row) return null;
+      const content = Buffer.from(bytes);
+      await tx.insert(mediaPayloads).values({ assetId: asset.id, bytes: content })
+        .onConflictDoUpdate({ target: mediaPayloads.assetId, set: { bytes: content } });
+      await writeAuditLog(tx, { actorUserId: user.id, clubId, action: "branding.asset_replaced", resourceType: "media_asset", resourceId: asset.id });
+      return row;
+    });
+    if (!updated) return Response.json({ error: "asset_changed" }, { status: 409 });
+    if (asset.storageProvider !== "neon") {
+      await Promise.resolve().then(() => getStorageAdapter(asset.storageProvider).delete(asset.objectKey)).catch(() => {
+        console.warn("Could not remove replaced legacy media object", asset.id);
       });
-    } catch (error) {
-      await adapter.delete(objectKey);
-      throw error;
     }
-    await adapter.delete(asset.objectKey);
-    return Response.json({ ok: true, asset: { ...updated, url: stored.url } });
+    return Response.json({ ok: true, asset: { ...updated, url: `/api/media/club/${asset.id}` } });
   });
 }

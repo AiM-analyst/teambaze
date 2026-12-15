@@ -52,12 +52,15 @@ export async function POST(req: Request, { params }: RouteParams): Promise<Respo
         billedUserId = raw.billedUserId.trim();
       }
     }
+    const reason = typeof raw.reason === "string" ? raw.reason.trim() : "";
+    if (reason.length > 160 || !reason) errors.push({ field: "reason", message: "Enter a payment reason of up to 160 characters." });
     if (errors.length) return invalidFields(errors);
 
     const result = await createClubInvoice(getDb(), {
       clubId,
       actorUserId: user.id,
       input: {
+        reason: reason || null,
         billedUserId,
         amountDue,
         currency: typeof raw.currency === "string" ? raw.currency.slice(0, 3).toUpperCase() : "GBP",

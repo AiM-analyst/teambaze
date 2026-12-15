@@ -33,10 +33,12 @@ export default async function DashboardLayout({
   return (
     <ShellHost
       groups={groups}
+      clubAdmin
       club={{
         id: workspace.club.id,
         name: workspace.club.name,
         logoUrl: workspace.club.logoUrl,
+        primaryColour: workspace.club.primaryColour,
       }}
       clubs={workspace.clubs.map((c) => ({ id: c.id, name: c.name }))}
       user={{

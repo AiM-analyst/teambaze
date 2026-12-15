@@ -17,6 +17,7 @@ const ROUTES: Record<string, { title: string; activeId?: string }> = {
   "/website": { title: "Website", activeId: "website" },
   "/settings": { title: "Settings", activeId: "settings" },
   "/ask-ai": { title: "Ask TeamBaze AI" },
+  "/coach/manager": { title: "Team Manager", activeId: "coach-overview" },
   "/coach": { title: "Coach Overview", activeId: "coach-overview" },
   "/coach/squads": { title: "My Squads", activeId: "coach-squads" },
   "/coach/fixtures": { title: "Fixtures & Matchday", activeId: "coach-fixtures" },
@@ -24,7 +25,8 @@ const ROUTES: Record<string, { title: string; activeId?: string }> = {
 
 export interface ShellHostProps {
   groups: NavGroup[];
-  club: { id: string; name: string; logoUrl: string | null };
+  club: { id: string; name: string; logoUrl: string | null; primaryColour?: string | null };
+  clubAdmin?: boolean;
   clubs: TopbarClub[];
   user: { name: string; email: string; initials: string };
   roleLabel: string;
@@ -36,6 +38,7 @@ export interface ShellHostProps {
 /** Client-only concern: which route is active. All security data is server-provided. */
 export function ShellHost({
   groups,
+  clubAdmin,
   club,
   clubs,
   user,
@@ -44,10 +47,12 @@ export function ShellHost({
   children,
 }: ShellHostProps) {
   const pathname = usePathname();
-  const route = ROUTES[pathname] ?? { title: fallbackTitle };
+  const parent = groups.flatMap((group) => group.links).find((link) => pathname.startsWith(`${link.href}/`));
+  const route = ROUTES[pathname] ?? { title: parent?.label ?? fallbackTitle, activeId: parent?.id };
   return (
     <AppShell
       groups={groups}
+      clubAdmin={clubAdmin}
       club={club}
       clubs={clubs}
       user={user}

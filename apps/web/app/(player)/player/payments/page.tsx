@@ -133,7 +133,7 @@ export default async function PlayerPaymentsPage() {
                   <div>
                     <strong>{invoice.invoiceNumber}</strong>
                     <p className="tb-dash-caption">
-                      {invoice.categoryName ?? "Club dues"}
+                      {invoice.reason ?? invoice.categoryName ?? "Reason not recorded"}
                       {invoice.dueAt
                         ? ` · due ${formatDate(invoice.dueAt, { day: "numeric", month: "short", year: "numeric" })}`
                         : ""}
@@ -176,7 +176,7 @@ export default async function PlayerPaymentsPage() {
                 <div>
                   <strong>{formatMinor(payment.amountMinor, currency)}</strong>
                   <p className="tb-dash-caption">
-                    {payment.method}
+                    {payment.reason ? `${payment.reason} · ` : ""}{payment.method}
                     {payment.receivedAt
                       ? ` · received ${formatDate(payment.receivedAt, { day: "numeric", month: "short", year: "numeric" })}`
                       : ""}

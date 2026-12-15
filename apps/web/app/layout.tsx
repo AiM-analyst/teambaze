@@ -13,6 +13,7 @@ import "./landing.css";
 import "./dashboard.css";
 import "../components/auth/auth.css";
 import "../components/onboarding/onboarding.css";
+import "../styles/brand-surfaces.css";
 
 const heading = Space_Grotesk({
   subsets: ["latin"],
@@ -25,6 +26,10 @@ const body = Inter({
 });
 
 export const metadata: Metadata = {
+  icons: {
+    icon: { url: "/teambaze-favicon.png", type: "image/png" },
+    apple: "/teambaze-favicon.png",
+  },
   title: "TeamBaze — Everything Behind the Game.",
   description:
     "Multi-tenant sports club operations platform: members, teams, fixtures, payments, reports, AI assistance, and club websites.",

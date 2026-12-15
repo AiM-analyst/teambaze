@@ -7,6 +7,7 @@
  */
 import { createWebsiteEnquiry, getDb } from "@teambaze/database";
 import { isValidEmail } from "@teambaze/auth";
+import { dispatchEmail } from "../../../../../lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ interface RouteParams {
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
 const hits = new Map<string, number[]>();
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
 
 function throttled(ip: string, now: number): boolean {
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
@@ -73,5 +75,25 @@ export async function POST(req: Request, { params }: RouteParams): Promise<Respo
   if (!result.ok) {
     return Response.json({ error: "not_found" }, { status: 404 });
   }
+  const clubMessage = {
+    to: result.contactEmail ?? "",
+    subject: `New enquiry for ${result.clubName}`,
+    text: `A new website enquiry was received from ${name} (${email}).\n\n${message}\n\nReply directly to ${email}.`,
+    html: `<p>A new website enquiry was received from <strong>${escapeHtml(name)}</strong> (${escapeHtml(email)}).</p><p>${escapeHtml(message).replace(/\n/g, "<br />")}</p><p>Reply directly to ${escapeHtml(email)}.</p>`,
+  };
+  if (result.contactEmail) {
+    await dispatchEmail({ userId: null, to: result.contactEmail, message: clubMessage, eventKey: "website.enquiry.received" });
+  }
+  await dispatchEmail({
+    userId: null,
+    to: email,
+    message: {
+      to: email,
+      subject: `We received your message for ${result.clubName}`,
+      text: `Thanks ${name}. ${result.clubName} received your message and will respond to ${email}.`,
+      html: `<p>Thanks ${escapeHtml(name)}. ${escapeHtml(result.clubName)} received your message and will respond to ${escapeHtml(email)}.</p>`,
+    },
+    eventKey: "website.enquiry.confirmation",
+  });
   return Response.json({ ok: true }, { status: 201 });
 }

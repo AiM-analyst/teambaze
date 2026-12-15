@@ -184,3 +184,29 @@ export const websiteEnquiries = pgTable(
 );
 
 export type WebsiteEnquiry = typeof websiteEnquiries.$inferSelect;
+
+export interface WebsiteArticleContent {
+  title: string;
+  summary: string;
+  body: string;
+}
+
+/** Articles have a stable address and a separate published copy of their content. */
+export const websiteArticles = pgTable(
+  "website_articles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    websiteId: uuid("website_id").notNull().references(() => clubWebsites.id, { onDelete: "cascade" }),
+    slug: varchar("slug", { length: 120 }).notNull(),
+    title: varchar("title", { length: 200 }).notNull(),
+    summary: varchar("summary", { length: 400 }).notNull().default(""),
+    body: text("body").notNull().default(""),
+    publishedContent: jsonb("published_content").$type<WebsiteArticleContent>(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("website_articles_website_slug_unique").on(t.websiteId, t.slug),
+    index("website_articles_publication_idx").on(t.websiteId, t.publishedAt),
+  ],
+);

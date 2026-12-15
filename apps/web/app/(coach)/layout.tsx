@@ -25,12 +25,14 @@ export default async function CoachLayout({
   const coach = await getCoachWorkspace();
   if (!coach) redirect("/overview");
 
-  const groups = filterNavByPermissions(COACH_NAV, workspace.permissions);
+  const isManager = workspace.roles.includes("team_manager");
+  const navigation = isManager ? COACH_NAV.map(group => ({ ...group, heading: "Team operations", links: group.links.map(link => link.id === "coach-overview" ? { ...link, href: "/coach/manager", label: "Manager overview" } : link.id === "coach-squads" ? { ...link, label: "Teams & rosters" } : link.id === "coach-fixtures" ? { ...link, label: "Fixtures & logistics" } : link) })) : COACH_NAV;
+  const groups = filterNavByPermissions(navigation, workspace.permissions);
 
   return (
     <ShellHost
       groups={groups}
-      fallbackTitle="Coach Workspace"
+      fallbackTitle={isManager ? "Team Manager" : "Coach Workspace"}
       club={{
         id: workspace.club.id,
         name: workspace.club.name,

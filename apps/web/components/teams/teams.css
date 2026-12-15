@@ -102,3 +102,38 @@
 .tb-team-modal__actions button {
   min-width: 120px;
 }
+
+.tb-team-directory__filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: .8rem;
+  margin-block: 1rem;
+}
+
+.tb-team-directory__link {
+  display: inline-flex;
+  gap: .35rem;
+  align-items: center;
+  color: var(--tb-pitch-green);
+  font-weight: 650;
+}
+
+.tb-team-directory__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+  padding: 1rem;
+  border: 1px solid var(--tb-border-default);
+  border-radius: .65rem;
+}
+
+.tb-team-directory__confirm p { flex-basis: 100%; }
+
+.tb-team-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.tb-team-card { border: 1px solid var(--tb-border-default); box-shadow: none; }
+.tb-team-card__title h3 { overflow-wrap: anywhere; }
+
+@media (max-width: 560px) {
+  .tb-team-directory__filters { grid-template-columns: minmax(0, 1fr); }
+}

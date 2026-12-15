@@ -1,0 +1,25 @@
+{
+	"name": "teambaze",
+	"main": ".open-next/worker.js",
+	"compatibility_date": "2026-12-14",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"assets": {
+		"binding": "ASSETS",
+		"directory": ".open-next/assets"
+	},
+	"keep_vars": true,
+	"observability": {
+		"enabled": true
+	},
+	"vars": { "APP_URL": "https://teambaze.abdullah-iyandamusa-c8a.workers.dev" },
+	// Once R2 is active, bind the private club media bucket as CLUB_MEDIA.
+	"send_email": [{ "name": "TRANSACTIONAL_EMAIL" }],
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "5b16a40f29034f8a808ce214137848b4"
+		}
+	]
+}

@@ -1,0 +1,193 @@
+/* Hallmark · editorial sport · Stitch navy, pitch green and mint · shared identity and operational surfaces. */
+:root {
+  --tb-pitch-green: #006b56;
+  --tb-brand-panel: var(--tb-surface-card);
+  --tb-brand-rule: var(--tb-border-default);
+  --tb-brand-ink: var(--tb-navy-900);
+  --tb-brand-motion: 150ms;
+}
+
+.tb-brand-mark {
+  display: inline-block;
+  flex-shrink: 0;
+  inline-size: 2.45rem;
+  block-size: 2.45rem;
+  object-fit: contain;
+}
+
+.tb-sidebar__clubmark { overflow: hidden; flex-shrink: 0; }
+.tb-sidebar__clubmark img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.tb-sidebar { background-color: var(--tb-brand-ink); }
+.tb-sidebar__brand { color: var(--tb-text-inverse); }
+.tb-sidebar__wordmark > span { color: var(--tb-mint-400); }
+.tb-landing .tb-nav__mark.tb-brand-mark,
+.tb-auth .tb-mark.tb-brand-mark,
+.tb-sidebar .tb-sidebar__mark.tb-brand-mark {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.tb-landing .tb-nav__word { color: var(--tb-brand-ink); }
+.tb-sidebar__wordmark { letter-spacing: -.025em; }
+
+.tb-landing .tb-nav__brand,
+.tb-auth .tb-auth__brand,
+.tb-public__brand { text-decoration: none; min-width: 0; }
+
+.tb-landing .tb-hero__title { max-width: 14ch; text-wrap: balance; }
+.tb-landing .tb-nav__inner { min-height: 4.25rem; }
+.tb-auth__top { border-block-end: 1px solid var(--tb-brand-rule); }
+
+.tb-page__head { padding-block-end: 1rem; border-block-end: 1px solid var(--tb-brand-rule); }
+.tb-page__head h1 { letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
+.tb-page .tb-card { border-color: var(--tb-brand-rule); box-shadow: none; }
+.tb-topbar { border-block-end: 1px solid var(--tb-brand-rule); box-shadow: none; }
+.tb-public__club-initial {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.85rem;
+  block-size: 2.85rem;
+  flex-shrink: 0;
+  border-radius: .5rem;
+  background: var(--tb-brand-ink);
+  color: var(--tb-text-inverse);
+  font: 700 1.2rem/1 var(--tb-font-heading);
+}
+.tb-public .tb-public__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem 1.5rem;
+  padding-block: 1rem;
+  border-block-start: 1px solid var(--tb-brand-rule);
+  text-align: start;
+}
+.tb-public__powered {
+  display: inline-flex;
+  gap: .5rem;
+  align-items: center;
+  color: var(--tb-text-muted);
+  text-decoration: none;
+}
+.tb-public__powered .tb-brand-mark { inline-size: 1.55rem; block-size: 1.55rem; border-radius: .35rem; font-size: .64rem; }
+.tb-public__powered:hover { text-decoration: underline; }
+:where(.tb-landing, .tb-auth, .tb-page, .tb-public) :focus-visible { outline: 2px solid var(--tb-pitch-green); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .tb-page__head { gap: .65rem; }
+  .tb-page__head .tb-dash-toolbar { flex-wrap: wrap; }
+}
+
+.tb-landing {
+  --tb-hero-shade: rgb(11 18 32 / .52);
+  --tb-hero-copy: rgb(246 248 252 / .88);
+  --tb-hero-outline: rgb(246 248 252 / .55);
+}
+
+.tb-landing .tb-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-block: calc(var(--ld-nav-h) + clamp(4.5rem, 10vw, 10rem)) clamp(5rem, 12vw, 11rem);
+  background: var(--tb-brand-ink);
+  color: var(--tb-text-inverse);
+}
+.tb-landing .tb-hero__grid { display: block; }
+.tb-landing .tb-hero__copy { position: relative; z-index: 1; }
+.tb-landing .tb-hero__title {
+  max-width: 11ch;
+  color: var(--tb-text-inverse);
+  font-size: clamp(3.3rem, 7.5vw, 7.2rem);
+  letter-spacing: -.055em;
+  overflow-wrap: anywhere;
+}
+.tb-landing .tb-hero__sub { max-width: 38ch; color: var(--tb-hero-copy); }
+.tb-landing .tb-hero .tb-badge {
+  padding-inline: 0;
+  background: transparent;
+  color: var(--tb-mint);
+}
+.tb-landing .tb-hero .tb-badge svg { width: 1rem; height: 1rem; }
+.tb-landing .tb-hero .tb-btn--outline { color: var(--tb-text-inverse); border-color: var(--tb-hero-outline); }
+.tb-landing .tb-hero__art { position: absolute; inset: 0; margin: 0; z-index: -1; }
+.tb-hero__art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 64% center; }
+.tb-hero__art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--tb-brand-ink) 4%, var(--tb-hero-shade) 62%, transparent);
+}
+.tb-landing .tb-nav__word > span { color: var(--tb-pitch-green); }
+.tb-landing .tb-hero .tb-btn--outline:hover { background: var(--tb-brand-ink); }
+.tb-landing .tb-workspace-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: center;
+  max-width: var(--ld-max);
+  margin-inline: auto;
+}
+.tb-workspace-showcase h2 {
+  margin-block: .75rem;
+  color: var(--tb-brand-ink);
+  font: 700 clamp(2rem, 4vw, 3.7rem)/1.05 var(--tb-font-heading);
+  letter-spacing: -.045em;
+}
+.tb-workspace-showcase__copy > p:not(.tb-eyebrow) { margin-bottom: 1.4rem; color: var(--tb-text-muted); }
+.tb-workspace-showcase figure {
+  margin: 0;
+  border: 1px solid var(--tb-brand-rule);
+  border-radius: .85rem;
+  overflow: hidden;
+  aspect-ratio: 1.4;
+}
+.tb-workspace-showcase img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+@media (max-width: 760px) {
+  .tb-landing .tb-workspace-showcase { grid-template-columns: minmax(0, 1fr); }
+  .tb-hero__art::after { background: linear-gradient(90deg, var(--tb-brand-ink), var(--tb-hero-shade)); }
+}
+
+.tb-landing-sports__list {
+  width: min(100%, 68rem);
+  margin: 2rem auto 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid var(--tb-brand-rule);
+}
+.tb-landing-sports__list > li {
+  display: grid;
+  gap: .5rem;
+  padding: 1.25rem;
+}
+.tb-landing-sports__list > li + li { border-inline-start: 1px solid var(--tb-brand-rule); }
+.tb-landing-sports__list strong { font-size: 1.4rem; }
+@media (max-width: 640px) {
+  .tb-landing-sports__list { grid-template-columns: minmax(0, 1fr); }
+  .tb-landing-sports__list > li + li { border-inline-start: 0; border-block-start: 1px solid var(--tb-brand-rule); }
+}
+
+.tb-page .tb-overview__teams {
+  color: var(--tb-pitch-green);
+  text-decoration: none;
+}
+.tb-page .tb-overview__teams:hover { border-color: var(--tb-pitch-green); }
+.tb-page .tb-overview__create {
+  background: var(--tb-pitch-green);
+  color: var(--tb-text-inverse);
+  text-decoration: none;
+}
+.tb-page .tb-overview__create:hover { background: var(--tb-navy-900); }
+
+.tb-operations-tabs, .tb-operations-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  align-items: center;
+  margin-block: .75rem 1rem;
+}
+.tb-operations-tabs .tb-dash-tabs { flex-wrap: wrap; }
+.tb-operations-tabs .tb-dash-select, .tb-dash-toolbar a.tb-dash-select { text-decoration: none; }
+.tb-operations-tabs .tb-dash-select[aria-current="page"] { background: var(--tb-pitch-green); color: var(--tb-text-inverse); }
+.tb-operations-filter .tb-input { width: min(100%, 16rem); }

@@ -1,12 +1,10 @@
 /**
  * GET  /api/clubs/:clubId/website — site state + pages with draft blocks
- * POST /api/clubs/:clubId/website — publish the whole site
+ * POST /api/clubs/:clubId/website — make the site public
  *
- * GET needs `website.view`, publishing needs `website.publish`. Publishing
- * refuses while any page is still a draft, so a half-built site can never go
- * live by accident.
+ * GET needs `website.view`. Launch requires `website.publish` and a published homepage.
  */
-import { getDb, getWebsiteState, publishClubWebsite } from "@teambaze/database";
+import { getDb, getWebsiteState, publishClubWebsite, unpublishClubWebsite } from "@teambaze/database";
 import { withClubAccess } from "../../../../../lib/club-route";
 
 export const dynamic = "force-dynamic";
@@ -34,13 +32,24 @@ export async function POST(_req: Request, { params }: RouteParams): Promise<Resp
       }
       return Response.json(
         {
-          error: "unpublished_pages",
-          message: `Publish these pages first: ${result.pages.join(", ")}.`,
-          pages: result.pages,
+          error: "home_unpublished",
+          message: "Publish your homepage before launching the site.",
         },
         { status: 400 },
       );
     }
+    return Response.json({ ok: true, clubId });
+  });
+}
+
+
+export async function PATCH(req: Request, { params }: RouteParams): Promise<Response> {
+  return withClubAccess(params.clubId, ["website.publish"], async ({ clubId, user }) => {
+    const input = await req.json().catch(() => null) as { published?: unknown } | null;
+    if (input?.published !== false) {
+      return Response.json({ error: "invalid_request" }, { status: 400 });
+    }
+    await unpublishClubWebsite(getDb(), { clubId, actorUserId: user.id });
     return Response.json({ ok: true, clubId });
   });
 }

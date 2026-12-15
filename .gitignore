@@ -30,3 +30,9 @@ tmp-grant.ts
 # Per-instance dev build dirs (parallel role servers)
 apps/web/.next-coach/
 apps/web/.next-player/
+
+# Cloudflare build output and local secret overrides
+.open-next/
+.wrangler/
+.dev.vars
+.dev.vars.*

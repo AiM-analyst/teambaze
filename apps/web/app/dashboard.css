@@ -1174,3 +1174,42 @@
   border: 0;
   box-shadow: var(--d-shadow-sm);
 }
+
+/* Club Admin keeps the same page hierarchy across its workspaces. */
+.tb-shell.tb-shell--club-admin .tb-page__head {
+  padding: clamp(16px, 2.5vw, 30px);
+  border: 1px solid #dce4ee;
+  border-radius: 16px;
+  background: #fff;
+  gap: 12px 24px;
+}
+.tb-shell--club-admin .tb-page__head > div { min-width: 0; }
+.tb-shell--club-admin .tb-dash-toolbar { flex-wrap: wrap; }
+.tb-shell--club-admin .tb-page__head h1 { font-size: clamp(1.6rem, 3vw, 2.35rem); }
+.tb-shell--club-admin .tb-page__head > div > p { max-width: 62ch; }
+.tb-shell--club-admin .tb-setup__upload {
+  display: grid;
+  gap: 6px;
+  margin-block: 14px;
+  font-weight: 600;
+}
+.tb-shell--club-admin .tb-setup__upload input { max-width: 100%; }
+
+.tb-shell--club-admin .tb-page__head {
+  border-inline-start: 4px solid #29a88c;
+  background: linear-gradient(110deg, #fff 55%, #edf6f7);
+}
+.tb-shell--club-admin .tb-kpis .tb-stat {
+  border: 1px solid #d9e3ec;
+  border-radius: 14px;
+  box-shadow: none;
+}
+.tb-shell--club-admin .tb-stat__value { font-variant-numeric: tabular-nums; }
+.tb-shell--club-admin .tb-dash-row { padding-block: 14px; }
+.tb-shell--club-admin .tb-operations-tabs { flex-wrap: wrap; }
+.tb-shell--club-admin .tb-operations-tabs [aria-current="page"] {
+  color: white;
+  background: #183349;
+}
+.tb-shell--club-admin .tb-cardhead { gap: 12px; flex-wrap: wrap; }
+.tb-shell--club-admin .tb-cardhead h2 { letter-spacing: -.025em; }

@@ -1,5 +1,6 @@
+import { BrandLogo } from "../brand/BrandLogo";
 import * as React from "react";
-import { Check } from "lucide-react";
+import { Check, Flag } from "lucide-react";
 
 export type AuthTab = "sign-in" | "sign-up" | "recovery";
 
@@ -24,11 +25,7 @@ export function AuthShell({
     <div className="tb-auth">
       <header className="tb-auth__top">
         <a className="tb-auth__brand" href="/" aria-label="TeamBaze home">
-          <span className="tb-mark" aria-hidden="true">TB</span>
-          <span>
-            <strong>TeamBaze</strong>
-            <small>Everything Behind the Game</small>
-          </span>
+          <BrandLogo className="tb-auth__logo" />
         </a>
         <nav className="tb-auth__tabs" aria-label="Authentication">
           {TABS.map((t) => (
@@ -45,14 +42,13 @@ export function AuthShell({
         <div className="tb-auth__topright">
           {/* No compliance badges until certified — neutral operational marker. */}
           <span className="tb-auth__soc">Secure sign-in</span>
-          <a className="tb-auth__support" href="/entry-points">Support Desk</a>
         </div>
       </header>
       <main className="tb-auth__main">
         <div className="tb-auth__split">
           <div className="tb-auth__formcol">{children}</div>
           {stage && (
-            <div className="tb-auth__stage" aria-hidden={false}>
+            <div className="tb-auth__stage">
               {stage}
             </div>
           )}
@@ -64,7 +60,7 @@ export function AuthShell({
           <li><Check size={16} aria-hidden="true" /> Privacy-respecting by design</li>
           <li><Check size={16} aria-hidden="true" /> Safeguarding-aware workflows</li>
         </ul>
-        <p>© 2025 TeamBaze Technologies. All sports operations secured.</p>
+        <p>© {new Date().getFullYear()} TeamBaze Technologies.</p>
       </footer>
     </div>
   );
@@ -75,8 +71,7 @@ export interface StageMetric {
   label: string;
 }
 
-/* Dark visual stage: glow blobs, live badge, message card, metrics,
- * brand lockup. Pure CSS — no external imagery. */
+/** Sports photography, supporting product copy and the TeamBaze lockup. */
 export function AuthStage({
   live,
   kicker,
@@ -94,14 +89,15 @@ export function AuthStage({
 }) {
   return (
     <div className="tb-stage">
-      <div className="tb-glow tb-glow--a" aria-hidden="true" />
-      <div className="tb-glow tb-glow--b" aria-hidden="true" />
       <p className="tb-stage__live">
         <span className="tb-pulse" aria-hidden="true" />
         {live}
       </p>
       <div className="tb-stage__card">
-        <p className="tb-stage__kicker">{kicker}</p>
+        <div className="tb-stage__label">
+          <Flag size={18} aria-hidden="true" />
+          <p className="tb-stage__kicker">{kicker}</p>
+        </div>
         <h2>{title}</h2>
         <p>{body}</p>
         <dl className="tb-stage__metrics">

@@ -15,7 +15,8 @@ export interface AppShellProps {
   groups: Array<NavGroup>;
   title: string;
   activeId?: string;
-  club: { id: string; name: string; logoUrl: string | null };
+  club: { id: string; name: string; logoUrl: string | null; primaryColour?: string | null };
+  clubAdmin?: boolean;
   clubs: TopbarClub[];
   user: { name: string; email: string; initials: string };
   roleLabel: string;
@@ -24,6 +25,7 @@ export interface AppShellProps {
 
 export function AppShell({
   groups,
+  clubAdmin,
   title,
   activeId,
   club,
@@ -39,6 +41,7 @@ export function AppShell({
       groups={groups}
       clubName={club.name}
       clubLogo={club.logoUrl}
+      clubColour={club.primaryColour}
       clubMeta={clubs.length > 1 ? `${clubs.length} clubs • Active` : "Active club"}
       userName={user.name}
       userRole={roleLabel}
@@ -48,13 +51,14 @@ export function AppShell({
   );
 
   return (
-    <div className="tb-shell">
+    <div className={clubAdmin ? "tb-shell tb-shell--club-admin" : "tb-shell"}>
       <div className="tb-shell__sidebar">{sidebar}</div>
       <div className="tb-shell__main">
         <Topbar
           title={title}
+          clubAdmin={clubAdmin}
+          canOpenSettings={groups.some((group) => group.links.some((link) => link.id === "settings"))}
           userName={user.name}
-          userEmail={user.email}
           clubName={club.name}
           activeClubId={club.id}
           clubs={clubs}
@@ -64,7 +68,7 @@ export function AppShell({
         <main className="tb-shell__content">{children}</main>
       </div>
       <Drawer open={navOpen} onClose={() => setNavOpen(false)} title="TeamBaze navigation" side="left">
-        <div onClick={() => setNavOpen(false)}>{sidebar}</div>
+        <div onClick={(event) => { if ((event.target as HTMLElement).closest("a")) setNavOpen(false); }}>{sidebar}</div>
       </Drawer>
     </div>
   );

@@ -41,6 +41,7 @@
 .tb-auth__brand { display: inline-flex; align-items: center; gap: var(--tb-space-2); text-decoration: none; }
 .tb-auth__brand strong { display: block; font-family: var(--tb-font-heading); color: var(--tb-text-strong); font-size: var(--tb-text-md); line-height: 1.1; }
 .tb-auth__brand small { display: block; font-size: var(--tb-text-xs); color: var(--tb-text-muted); }
+.tb-auth__logo { width: 172px; height: auto; display: block; object-fit: contain; }
 .tb-mark {
   display: inline-flex; align-items: center; justify-content: center;
   width: 2rem; height: 2rem; border-radius: var(--tb-radius-sm);
@@ -115,9 +116,21 @@
   padding: var(--tb-space-12) var(--tb-space-8);
 }
 .tb-stage { position: relative; display: grid; gap: var(--tb-space-6); align-content: space-between; min-height: 100%; max-width: 32rem; margin: 0 auto; width: 100%; }
-.tb-stage .tb-glow { position: absolute; border-radius: 50%; pointer-events: none; }
-.tb-stage .tb-glow--a { top: -6rem; right: -6rem; width: 22rem; height: 22rem; background: rgb(0 229 153 / 0.14); filter: blur(90px); }
-.tb-stage .tb-glow--b { bottom: -4rem; left: -4rem; width: 20rem; height: 20rem; background: rgb(31 78 216 / 0.2); filter: blur(100px); }
+.tb-auth .tb-auth__stage {
+  --tb-auth-photo-shade: rgb(11 18 32 / .72);
+  background-image: linear-gradient(var(--tb-auth-photo-shade), var(--tb-navy-900)), url("/team-baze-stadium.jpg");
+  background-position: 67% center;
+  background-size: cover;
+}
+.tb-stage__label { display: flex; align-items: center; gap: .7rem; }
+.tb-stage__label svg {
+  box-sizing: content-box;
+  padding: .6rem;
+  border-radius: .55rem;
+  background: var(--tb-mint-400);
+  color: var(--tb-navy-900);
+}
+.tb-stage__label p { margin: 0; }
 .tb-stage__live {
   position: relative; display: inline-flex; align-items: center; gap: var(--tb-space-2);
   font-size: var(--tb-text-sm); font-weight: var(--tb-weight-semibold);

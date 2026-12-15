@@ -1,4 +1,3 @@
-import { Badge } from "@teambaze/ui";
 import { OnboardingShell } from "../../../components/onboarding/OnboardingShell";
 import { ClubIdentityForm } from "../../../components/onboarding/OnboardingFlow";
 import { onboardingContext } from "../../../lib/onboarding-page";
@@ -8,8 +7,8 @@ export default async function ClubIdentityPage({ searchParams }: { searchParams:
  const ctx = await onboardingContext(searchParams.clubId);
  const draftData = (ctx.state.draft?.data ?? ctx.club?.onboardingDraft ?? {}) as Record<string, string>;
  return (
- <OnboardingShell userLabel={ctx.userLabel} step="identity">
- <div className="tb-join"><p className="tb-onb__stepmeta"><Badge tone="periwinkle">Step 2 of 4</Badge><span>Club identity</span></p><h1>{ctx.club ? "Review your club identity" : "Tell us about your club"}</h1><p>Saved fields persist. Your club is created with an active owner membership and club_owner role.</p></div>
+ <OnboardingShell userLabel={ctx.userLabel} step="identity" clubId={ctx.club?.id}>
+ <div className="tb-join"><h1>Tell us about your club</h1><p>Enter the club name and contact email to create your workspace.</p></div>
  <ClubIdentityForm organisationType={ctx.club?.organisationType ?? ctx.state.draft?.organisationType ?? "club"} initial={{
  name: ctx.club?.name ?? draftData.name ?? "", shortName: ctx.club?.shortName ?? draftData.shortName ?? "",
  description: ctx.club?.description ?? draftData.description ?? "", history: ctx.club?.history ?? draftData.history ?? "",

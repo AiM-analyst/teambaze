@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+import { BrandMark } from "../brand/BrandMark";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavGroup } from "./nav-config";
@@ -8,7 +10,6 @@ import {
   CalendarDays,
   ChartColumn,
   ChevronRight,
-  ChevronsUpDown,
   Globe,
   Goal,
   LayoutDashboard,
@@ -42,12 +43,12 @@ export interface SidebarProps {
   groups: Array<NavGroup>;
   clubName: string;
   clubLogo?: string | null;
+  clubColour?: string | null;
   clubMeta?: string;
   userName: string;
   userRole: string;
   userInitials: string;
   activeId?: string;
-  onClubClick?: () => void;
 }
 
 /**
@@ -66,42 +67,34 @@ export function Sidebar({
   userRole,
   userInitials,
   activeId,
-  onClubClick,
+  clubColour,
 }: SidebarProps) {
   const pathname = usePathname();
+  const navigationId = useId();
+  const accent = /^#[0-9a-f]{6}$/i.test(clubColour ?? "") ? clubColour : undefined;
   const clubInitial = clubName.trim().charAt(0).toUpperCase() || "C";
 
   return (
     <aside className="tb-sidebar" aria-label="Primary">
       <div className="tb-sidebar__top">
         <div className="tb-sidebar__brand">
-          <span className="tb-sidebar__mark" aria-hidden="true">
-            {clubLogo ? (
-              // eslint-disable-next-line @next/next/no-img-element -- user-supplied club logo URL
-              <img src={clubLogo} alt="" className="tb-sidebar__logo" />
-            ) : (
-              "TB"
-            )}
-          </span>
-          <span className="tb-sidebar__wordmark">TeamBaze</span>
+          <BrandMark className="tb-sidebar__mark" />
+          <span className="tb-sidebar__wordmark">Team<span>Baze</span></span>
         </div>
 
         <div className="tb-sidebar__clubwrap">
-          <button
-            type="button"
-            className="tb-sidebar__club"
-            onClick={onClubClick}
-            aria-label={`Active club: ${clubName}`}
-          >
+          <div className="tb-sidebar__club" style={accent ? { borderInlineStartColor: accent } : undefined}>
             <span className="tb-sidebar__clubmark" aria-hidden="true">
-              {clubInitial}
+              {clubLogo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- club-owned crest
+                <img src={clubLogo} alt="" className="tb-sidebar__logo" />
+              ) : clubInitial}
             </span>
             <span className="tb-sidebar__clubtext">
               <span className="tb-sidebar__clubname">{clubName}</span>
               <span className="tb-sidebar__clubmeta">{clubMeta ?? "Active club"}</span>
             </span>
-            <ChevronsUpDown size={20} aria-hidden="true" />
-          </button>
+          </div>
         </div>
 
         <div className="tb-sidebar__aiwrap">
@@ -117,10 +110,10 @@ export function Sidebar({
         <nav className="tb-sidebar__nav">
           {groups.map((g) => (
             <div className="tb-sidebar__group" key={g.id}>
-              <h2 className="tb-sidebar__heading" id={`tb-nav-${g.id}`}>
+              <h2 className="tb-sidebar__heading" id={`${navigationId}-${g.id}`}>
                 {g.heading}
               </h2>
-              <ul className="tb-sidebar__list" aria-labelledby={`tb-nav-${g.id}`}>
+              <ul className="tb-sidebar__list" aria-labelledby={`${navigationId}-${g.id}`}>
                 {g.links.map((l) => {
                   const active = activeId ? l.id === activeId : pathname === l.href;
                   return (

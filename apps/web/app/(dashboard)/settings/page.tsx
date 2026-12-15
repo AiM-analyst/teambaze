@@ -1,6 +1,8 @@
 import { Alert, Badge, Card, Tabs } from "@teambaze/ui";
 import { eq } from "drizzle-orm";
 import { clubs, getDb } from "@teambaze/database";
+import { BrandingForm } from "../../../components/onboarding/OnboardingFlow";
+import { ClubProfileEditor } from "../../../components/operations/ClubProfileEditor";
 import { MfaEnrollment } from "../../../components/security/MfaEnrollment";
 import { getCurrentUser } from "../../../lib/auth";
 import { getWorkspace } from "../../../lib/club-workspace";
@@ -10,7 +12,7 @@ import { Building2, CreditCard, Globe, ShieldCheck, UsersRound } from "lucide-re
 
 export const dynamic = "force-dynamic";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: { section?: string } }) {
   const [session, workspace] = await Promise.all([getCurrentUser(), getWorkspace()]);
 
   if (!workspace?.club) {
@@ -39,6 +41,7 @@ export default async function SettingsPage() {
     );
   }
 
+  const canManageClub = workspace.permissions.includes("club.manage");
   const integrations = allIntegrationStatuses();
   const address = [club.address, club.city, club.state, club.country]
     .filter(Boolean)
@@ -51,9 +54,8 @@ export default async function SettingsPage() {
         <div>
           <div className="tb-row" style={{ gap: "var(--d-space-sm)" }}>
             <h1>Settings &amp; Club Profile</h1>
-            <Badge tone="mint">Live</Badge>
           </div>
-          <p>Live record for {club.name}.</p>
+          <p>Manage the identity, access and connected services for {club.name}.</p>
         </div>
         <div className="tb-dash-toolbar">
           <span className="tb-dash-select" aria-label="Club tier">
@@ -68,7 +70,9 @@ export default async function SettingsPage() {
       </div>
 
       <Tabs
+        key={`${club.id}-${searchParams.section ?? "profile"}`}
         label="Club settings sections"
+        defaultTab={searchParams.section === "branding" && canManageClub ? "branding" : "profile"}
         tabs={[
           {
             id: "profile",
@@ -87,6 +91,12 @@ export default async function SettingsPage() {
                   </div>
                   <Badge tone="slate">{club.clubStatus}</Badge>
                 </div>
+                {workspace.permissions.includes("club.manage") && (
+                  <ClubProfileEditor clubId={club.id} profile={{
+                    name: club.name, contactEmail: club.contactEmail ?? "",
+                    contactPhone: club.contactPhone ?? "", websiteUrl: club.websiteUrl ?? "",
+                  }} />
+                )}
                 <dl className="tb-kv">
                   <dt>Official name</dt><dd>{club.name}</dd>
                   <dt>Short code</dt><dd>{club.shortName || "Not set"}</dd>
@@ -101,6 +111,12 @@ export default async function SettingsPage() {
               </Card>
             ),
           },
+          ...(canManageClub ? [{
+            id: "branding",
+            label: "Branding",
+            panel: <BrandingForm clubId={club.id} initialLogo={club.logoUrl} initialPrimary={club.primaryColour}
+              initialSecondary={club.secondaryColour} assets={[]} inSettings />,
+          }] : []),
           {
             id: "roles",
             label: "Roles",

@@ -64,6 +64,48 @@
       "when": 1796818802174,
       "tag": "0008_player_performance",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797247783170,
+      "tag": "0009_website_articles",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797248255534,
+      "tag": "0010_fixture_opponent",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797249036621,
+      "tag": "0011_fixture_lineups",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797249551438,
+      "tag": "0012_cricket_scorecards",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797298675380,
+      "tag": "0013_lean_meltdown",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797298733139,
+      "tag": "0014_unusual_photon",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { Alert, Badge, Card, EmptyState } from "@teambaze/ui";
-import { getCoachFixture, getDb } from "@teambaze/database";
+import { getCoachFixture, getCoachFixtureLineup, getCricketScorecard, getDb, listCoachFixtureAvailability } from "@teambaze/database";
+import { CricketMatchView } from "../../../../../components/fixtures/CricketMatchView";
+import { FixtureLineup } from "../../../../../components/fixtures/FixtureLineup";
 import { ArrowLeft, MapPin, ShieldCheck } from "lucide-react";
 import { getCoachWorkspace } from "../../../../../lib/coach-workspace";
 import { formatDate } from "../../../../../lib/club-workspace-format";
@@ -11,7 +13,7 @@ import { formatDate } from "../../../../../lib/club-workspace-format";
  *
  * Renders ONLY real fixture columns: teams, venue (name/address/capacity),
  * season, scheduled/completed dates, status, scores and result summary.
- * Lineups, officials, weather, pitch report and equipment logistics have no
+ * Officials, weather, pitch report and equipment logistics have no
  * backing schema, so those panels are honest "not tracked yet" states —
  * when the product starts receiving real data for them, the same panels can
  * switch over without redesign.
@@ -71,6 +73,22 @@ export default async function FixtureDetailsPage({ params }: Props) {
   const fixture = await getCoachFixture(getDb(), club.id, workspace.user.id, fixtureId);
   if (fixture === null) notFound();
 
+  const scorecard = fixture.fixtureStatus === "completed"
+    ? (await getCricketScorecard(getDb(), club.id, fixtureId))?.published ?? null : null;
+  const scope = fixture.squadId
+    ? { clubId: club.id, fixtureId, teamId: fixture.squadId, coachId: workspace.user.id }
+    : null;
+  const [availability, lineup] = scope
+    ? await Promise.all([listCoachFixtureAvailability(getDb(), scope), getCoachFixtureLineup(getDb(), scope)])
+    : [[], null] as const;
+  const selectionOpen = Boolean(
+    fixture.scheduledAt && fixture.scheduledAt > new Date() &&
+    (fixture.fixtureStatus === "scheduled" || fixture.fixtureStatus === "rescheduled"),
+  );
+
+  const availabilityLabels = {
+    available: "Available", tentative: "Tentative", unavailable: "Unavailable", pending: "Awaiting response",
+  };
   const squadIsHome = fixture.squadId === fixture.homeTeamId;
   const hasScores =
     fixture.homeScore != null && fixture.awayScore != null && fixture.fixtureStatus === "completed";
@@ -186,6 +204,16 @@ export default async function FixtureDetailsPage({ params }: Props) {
         }}
       >
         {/* Venue — real venues columns */}
+        {scorecard && (
+          <div style={{ gridColumn: "1 / -1" }}>
+            <CricketMatchView match={{
+              home: fixture.homeTeamName ?? "Home team", away: fixture.awayTeamName ?? "Away team",
+              homeScore: fixture.homeScore, awayScore: fixture.awayScore,
+              status: fixture.fixtureStatus, summary: fixture.resultSummary, scheduledAt: fixture.scheduledAt,
+              timezone: null, venueName: fixture.venueName,
+            }} scorecard={scorecard} />
+          </div>
+        )}
         <Card>
           <div style={{ padding: "var(--d-space-lg)" }}>
             <h2
@@ -222,8 +250,8 @@ export default async function FixtureDetailsPage({ params }: Props) {
           </div>
         </Card>
 
-        {/* Result summary — real column when present */}
-        <Card>
+        {/* Match summary for results recorded before scorecards. */}
+        {!scorecard && <Card>
           <div style={{ padding: "var(--d-space-lg)" }}>
             <h2 style={{ margin: "0 0 var(--d-space-md)", fontSize: "var(--d-font-headline-md, 1.5rem)" }}>
               Result summary
@@ -239,12 +267,32 @@ export default async function FixtureDetailsPage({ params }: Props) {
               />
             )}
           </div>
+        </Card>}
+
+        <Card>
+          <h2>{fixture.squadName ? `${fixture.squadName} availability` : "Squad availability"}</h2>
+          {availability.length ? (
+            <dl className="tb-kv">
+              {availability.map((player) => (
+                <div className="tb-row" key={player.userId}>
+                  <dt>{player.name}</dt>
+                  <dd>{availabilityLabels[player.response]}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : <EmptyState title="No players assigned" description="Add players to the squad to collect their responses." />}
         </Card>
 
         {/* Design's matchday panels — no backing schema yet */}
-        {panel(
-          "Lineups not tracked yet",
-          "Selected XI, batting order and squad availability have no table yet. Nothing is invented here; the panel fills in when lineup data lands.",
+        {scope && (
+          <FixtureLineup
+            clubId={scope.clubId}
+            fixtureId={fixtureId}
+            teamId={scope.teamId}
+            players={[...availability]}
+            initial={lineup}
+            open={selectionOpen}
+          />
         )}
         {panel(
           "Match officials not tracked yet",

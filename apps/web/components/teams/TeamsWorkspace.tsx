@@ -19,7 +19,7 @@ import {
 } from "../../lib/club-ops-api";
 import "./teams.css";
 import {
-  Goal,
+  ArrowUpRight,
   Plus,
   UserCheck,
   Users,
@@ -71,6 +71,8 @@ export function TeamsWorkspace({
   const [createBusy, setCreateBusy] = React.useState(false);
   const [createError, setCreateError] = React.useState<string | null>(null);
 
+  const [query, setQuery] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState("");
   const [selected, setSelected] = React.useState<TeamSummary | null>(null);
 
   const refresh = React.useCallback(() => setReloadToken((n) => n + 1), []);
@@ -120,25 +122,29 @@ export function TeamsWorkspace({
 
   const activeTeams = teams.filter((team) => team.status === "active").length;
 
+  const search = query.trim().toLowerCase();
+  const visibleTeams = teams.filter((team) =>
+    (!statusFilter || team.status === statusFilter) &&
+    (!search || `${team.name} ${team.ageGroup ?? "senior"}`.toLowerCase().includes(search)),
+  );
+
   return (
     <div className="tb-page">
       <div className="tb-page__head">
         <div>
           <div className="tb-row" style={{ gap: "var(--d-space-sm)" }}>
             <h1>Teams &amp; Squads</h1>
-            <Badge tone="mint">Active</Badge>
           </div>
           <p>
             Organise your club, manage squad membership, and keep every team ready for the season.
           </p>
         </div>
         <div className="tb-dash-toolbar">
-          <span className="tb-dash-select" aria-label="Season">
-            <Goal size={20} aria-hidden="true" />
-            Current season
-          </span>
+          {permissions.includes("members.view") && (
+            <a className="tb-team-directory__link" href="/members">Member directory <ArrowUpRight size={16} aria-hidden /></a>
+          )}
           {canManage && (
-            <Button onClick={() => setCreateOpen(true)}>
+            <Button disabled={loading} onClick={() => setCreateOpen(true)}>
               <Plus size={20} aria-hidden="true" />
               Create Squad
             </Button>
@@ -162,26 +168,26 @@ export function TeamsWorkspace({
         <div className="tb-stat">
           <div className="tb-row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
-              <span className="tb-stat__label">Active Players</span>
+              <span className="tb-stat__label">Player assignments</span>
               <div className="tb-stat__value">{totalPlayers}</div>
             </div>
             <span className="tb-dash-kpiicon" aria-hidden="true">
               <UserCheck size={20} />
             </span>
           </div>
-          <p className="tb-stat__sub">Rostered across club teams</p>
+          <p className="tb-stat__sub">Across squad rosters</p>
         </div>
         <div className="tb-stat">
           <div className="tb-row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
-              <span className="tb-stat__label">Coaching Staff</span>
+              <span className="tb-stat__label">Coach assignments</span>
               <div className="tb-stat__value">{totalCoaches}</div>
             </div>
             <span className="tb-dash-kpiicon" aria-hidden="true">
               <Volleyball size={20} />
             </span>
           </div>
-          <p className="tb-stat__sub">Assigned to squads</p>
+          <p className="tb-stat__sub">Across squad rosters</p>
         </div>
       </section>
 
@@ -190,21 +196,30 @@ export function TeamsWorkspace({
       <Card>
         <div className="tb-cardhead">
           <div>
-            <h2>Squads</h2>
+            <h2>Squad directory</h2>
             <p className="tb-dash-caption">Every team registered in this club</p>
           </div>
-          <Badge tone="slate">{teams.length} total</Badge>
+          <Badge tone="slate">{visibleTeams.length} of {teams.length}</Badge>
+        </div>
+        <div className="tb-team-directory__filters">
+          <TextInput id="squad-search" label="Search squads" type="search" value={query}
+            placeholder="Find a team or age group" onChange={(event) => setQuery(event.target.value)} />
+          <Select id="squad-status" label="Status" value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            options={[{ value: "", label: "All statuses" }, ...TEAM_STATUSES]} />
         </div>
         {loading ? (
-          <p className="tb-auth__help">Loading teams…</p>
+          <p className="tb-auth__help" role="status">Loading teams…</p>
         ) : teams.length === 0 ? (
           <EmptyState
             title="No teams yet"
             description="Add your first squad to start assigning players and coaches."
           />
+        ) : visibleTeams.length === 0 ? (
+          <EmptyState title="No matching squads" description="Try another name or clear the status filter." />
         ) : (
           <div className="tb-team-grid">
-            {teams.map((team) => (
+            {visibleTeams.map((team) => (
               <article className="tb-team-card" key={team.id}>
                 <div className="tb-team-card__head">
                   <span className="tb-team-card__mark" aria-hidden="true">
@@ -227,7 +242,7 @@ export function TeamsWorkspace({
                   </div>
                 </dl>
                 <Button variant="secondary" onClick={() => setSelected(team)}>
-                  Manage squad
+                  View squad <ArrowUpRight size={15} aria-hidden />
                 </Button>
               </article>
             ))}
@@ -298,6 +313,7 @@ function SquadDialog({
   const [reloadToken, setReloadToken] = React.useState(0);
 
   const [pickUserId, setPickUserId] = React.useState("");
+  const [removeTarget, setRemoveTarget] = React.useState<RosterEntry | null>(null);
   const [pickRole, setPickRole] = React.useState("player");
 
   const [editName, setEditName] = React.useState(team.name);
@@ -356,6 +372,7 @@ function SquadDialog({
       setError(message(result.error, "That person could not be removed from the squad."));
       return;
     }
+    setRemoveTarget(null);
     setReloadToken((n) => n + 1);
     onChanged();
   }
@@ -409,7 +426,7 @@ function SquadDialog({
                 {canManage && (
                   <Button
                     variant="secondary"
-                    onClick={() => removeMember(entry.userId)}
+                    onClick={() => setRemoveTarget(entry)}
                     disabled={busy}
                   >
                     Remove
@@ -420,6 +437,14 @@ function SquadDialog({
           </ul>
         )}
       </Card>
+
+      {removeTarget && (
+        <div className="tb-team-directory__confirm" role="group" aria-label="Confirm roster removal">
+          <p>Remove <strong>{removeTarget.name}</strong> from this squad?</p>
+          <Button variant="secondary" disabled={busy} onClick={() => setRemoveTarget(null)}>Keep member</Button>
+          <Button loading={busy} onClick={() => void removeMember(removeTarget.userId)}>Remove member</Button>
+        </div>
+      )}
 
       {canManage && (
         <Card>

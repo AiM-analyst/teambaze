@@ -1,0 +1,1 @@
+ALTER TABLE "fixtures" ADD COLUMN "opponent_name" varchar(200);

@@ -157,3 +157,19 @@ export const competitionStandings = pgTable(
     uniqueIndex("standings_competition_team_unique").on(t.competitionId, t.teamId),
   ],
 );
+
+/** A squad's ordered selection and the last version released to its players. */
+export const fixtureLineups = pgTable(
+  "fixture_lineups",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    fixtureId: uuid("fixture_id").notNull().references(() => fixtures.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+    draftPlayerIds: jsonb("draft_player_ids").$type<string[]>().notNull().default([]),
+    publishedPlayerIds: jsonb("published_player_ids").$type<string[]>(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("fixture_lineups_fixture_team_unique").on(t.fixtureId, t.teamId)],
+);

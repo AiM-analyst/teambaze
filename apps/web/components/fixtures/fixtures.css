@@ -16,3 +16,63 @@
 .tb-fixture-modal__actions button {
   min-width: 120px;
 }
+
+.tb-matchday-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 1.7rem);
+  border-radius: .75rem;
+  background: var(--tb-navy-900);
+  color: var(--tb-text-inverse);
+}
+
+.tb-matchday-next p { display: flex; align-items: center; gap: .5rem; color: var(--tb-mint-400); }
+.tb-matchday-next h2 { margin-block: .4rem; color: inherit; overflow-wrap: anywhere; }
+
+.tb-matchday-tools { display: grid; gap: .85rem; margin-block: 1rem; }
+.tb-matchday-tools__switches { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .65rem; }
+.tb-matchday-segment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  padding: .25rem;
+  border: 1px solid var(--tb-border-default);
+  border-radius: .6rem;
+}
+.tb-matchday-segment button {
+  padding: .45rem .7rem;
+  border: 0;
+  border-radius: .4rem;
+  color: var(--tb-text-strong);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-matchday-segment button:hover { background: var(--tb-mint-100); }
+.tb-matchday-segment button[aria-pressed="true"] { color: var(--tb-text-inverse); background: var(--tb-pitch-green); }
+.tb-matchday-tools__filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.tb-matchday-results, .tb-matchday-group { display: grid; gap: .7rem; min-width: 0; }
+.tb-matchday-group h3 { margin-top: .7rem; color: var(--tb-pitch-green); }
+.tb-matchday-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-block: 1rem; }
+.tb-matchday-details dt { color: var(--tb-text-muted); font-size: .8rem; }
+.tb-matchday-details dd { margin: .3rem 0 0; overflow-wrap: anywhere; font-weight: 650; }
+
+@media (max-width: 650px) {
+  .tb-matchday-tools__filters { grid-template-columns: minmax(0, 1fr); }
+  .tb-matchday-group .tb-dash-row { flex-wrap: wrap; }
+  .tb-matchday-group .tb-dash-row__side { margin-inline-start: auto; }
+}
+
+.tb-matchday-results,
+.tb-matchday-group { grid-template-columns: minmax(0, 1fr); }
+.tb-matchday-group .tb-dash-row__title,
+.tb-matchday-group .tb-dash-row__sub {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tb-matchday-group .tb-dash-row__sub svg { flex-shrink: 0; }
+.tb-matchday-group .tb-dash-row__side { flex-wrap: wrap; }

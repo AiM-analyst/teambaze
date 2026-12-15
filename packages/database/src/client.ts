@@ -14,14 +14,8 @@ import * as schema from "./schema/index.js";
  * SERVER-SIDE ONLY. Never import this module from browser/client components.
  * DATABASE_URL must never carry a NEXT_PUBLIC_ prefix.
  *
- * Connection reuse: the module holds a single lazily-created `postgres`
- * client per process. Next.js dev hot-reload is handled via a global cache
- * so we do not open a new pool on every request.
- *
- * Production pooling: `postgres` defaults (max ~10) suit a single VPS /
- * serverless-light deployment. For heavier production use, put PgBouncer
- * in transaction mode in front of Postgres and keep PREPARE disabled
- * (see options below) — documented in docs/DATABASE.md.
+ * Reuse the normal Node.js pool across requests. Cloudflare Workers keep
+ * sockets scoped to a request, with Hyperdrive pooling origin connections.
  */
 
 declare global {
@@ -47,11 +41,34 @@ function getConnectionString(): string {
   return url;
 }
 
+type WorkerContext = { env: { HYPERDRIVE?: { connectionString: string } } };
+const workerConnections = new WeakMap<WorkerContext, PostgresJsDatabase<typeof schema>>();
+
 /**
  * Create (or reuse) the shared query client.
  * Safe to call from any server-side code path; returns the same instance.
  */
 export function getDb(): PostgresJsDatabase<typeof schema> {
+  // OpenNext exposes its request-local context through this symbol.
+  const workerContext = Reflect.get(globalThis, Symbol.for("__cloudflare-context__")) as
+    | WorkerContext
+    | undefined;
+  if (workerContext) {
+    const existing = workerConnections.get(workerContext);
+    if (existing) return existing;
+
+    const connectionString = workerContext.env.HYPERDRIVE?.connectionString ?? getConnectionString();
+    const sql = postgres(connectionString, {
+      prepare: false,
+      fetch_types: false,
+      max: Number(process.env.DB_POOL_MAX ?? 5),
+      connect_timeout: Number(process.env.DB_CONNECT_TIMEOUT ?? 10),
+    });
+    const workerDb = drizzle(sql, { schema });
+    workerConnections.set(workerContext, workerDb);
+    return workerDb;
+  }
+
   if (globalThis.__teambazeDb) return globalThis.__teambazeDb;
 
   const sql =

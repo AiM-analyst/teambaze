@@ -1,5 +1,7 @@
 import { Alert, Badge, Card, EmptyState } from "@teambaze/ui";
-import { getDb, getPlayerFixtureDetail } from "@teambaze/database";
+import { getCricketScorecard, getDb, getPlayerFixtureDetail, getPlayerFixtureLineup, getPlayerFixtureRsvp } from "@teambaze/database";
+import { CricketMatchView } from "../../../../../components/fixtures/CricketMatchView";
+import { FixtureAvailability } from "../../../../../components/fixtures/FixtureAvailability";
 import { Goal } from "lucide-react";
 import { getPlayerPortal } from "../../../../../lib/player-portal";
 import { formatDate, initials } from "../../../../../lib/club-workspace-format";
@@ -11,8 +13,7 @@ import { formatDate, initials } from "../../../../../lib/club-workspace-format";
  * shown comes from real columns: fixture, teams, venue, season and
  * competition.
  *
- * HONESTY RULE: weather forecasts, the Confirmed Starting XI / batting
- * order, coach matchday broadcasts, kit specifications, matchday fees and
+ * HONESTY RULE: weather forecasts, coach matchday broadcasts, kit specifications, matchday fees and
  * readiness acknowledgement have no backing tables or write paths yet —
  * the page lists them as not tracked instead of inventing them.
  */
@@ -88,6 +89,17 @@ export default async function PlayerFixtureDetailsPage({
     );
   }
 
+  const [availability, lineup, record] = await Promise.all([
+    getPlayerFixtureRsvp(getDb(), club.id, workspace.user.id, id),
+    fixture.myTeamId
+      ? getPlayerFixtureLineup(getDb(), { clubId: club.id, fixtureId: id, teamId: fixture.myTeamId, userId: workspace.user.id })
+      : null,
+    fixture.fixtureStatus === "completed" ? getCricketScorecard(getDb(), club.id, id) : null,
+  ]);
+  const responsesOpen = Boolean(
+    fixture.scheduledAt && fixture.scheduledAt > new Date() &&
+    (fixture.fixtureStatus === "scheduled" || fixture.fixtureStatus === "rescheduled"),
+  );
   const isHome = fixture.homeTeamId === fixture.myTeamId;
   const myName = isHome ? fixture.homeTeamName : fixture.awayTeamName;
   const opponentName = isHome ? fixture.awayTeamName : fixture.homeTeamName;
@@ -106,8 +118,14 @@ export default async function PlayerFixtureDetailsPage({
         </Badge>
       </header>
 
-      {/* ---- Fixture hero ---- */}
-      <Card>
+      {record?.published ? (
+        <CricketMatchView match={{
+          home: fixture.homeTeamName ?? "Home team", away: fixture.awayTeamName ?? "Away team",
+          homeScore: fixture.homeScore, awayScore: fixture.awayScore,
+          status: fixture.fixtureStatus, summary: fixture.resultSummary, scheduledAt: fixture.scheduledAt,
+          timezone: null, venueName: fixture.venueName,
+        }} scorecard={record.published} />
+      ) : <Card>
         <div className="tb-cardhead">
           <div>
             <h2>
@@ -185,11 +203,33 @@ export default async function PlayerFixtureDetailsPage({
             </>
           )}
         </dl>
+      </Card>}
+
+      <FixtureAvailability clubId={club.id} fixtureId={id} current={availability?.rsvpStatus ?? "pending"} open={responsesOpen} />
+      <Card>
+        <h2>Starting lineup</h2>
+        {lineup?.length ? (
+          <ol>{lineup.map(({ id: playerId, name }) => <li key={playerId}>{name}</li>)}</ol>
+        ) : <p>The coach has not shared a lineup with your squad yet.</p>}
       </Card>
+      {fixture.fixtureStatus === "completed" && !record?.published && (
+        <Card>
+          <h2>Match result</h2>
+          {fixture.homeScore !== null || fixture.awayScore !== null ? (
+            <dl className="tb-kv">
+              <dt>{fixture.homeTeamName ?? "Home team"}</dt>
+              <dd>{fixture.homeScore ?? "—"}</dd>
+              <dt>{fixture.awayTeamName ?? "Away team"}</dt>
+              <dd>{fixture.awayScore ?? "—"}</dd>
+            </dl>
+          ) : <p>No scores recorded.</p>}
+          {fixture.resultSummary && <p>{fixture.resultSummary}</p>}
+        </Card>
+      )}
 
       {/* ---- Honest gaps ---- */}
       <Alert tone="info" title="Not tracked yet">
-        Weather forecasts, the confirmed starting XI, coach matchday
+        Weather forecasts, coach matchday
         broadcasts, kit specifications, matchday fees and readiness
         acknowledgement have no data source in the club system yet, so they
         are not shown here rather than guessed.

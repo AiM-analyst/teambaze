@@ -19,6 +19,7 @@ export async function PATCH(req: Request, { params }: RouteParams): Promise<Resp
     try { body = await req.json(); } catch { return Response.json({ error: "invalid_request" }, { status: 400 }); }
     const parsed = validateBranding(body);
     if (!parsed.ok) return Response.json({ error: "invalid_request", fields: parsed.errors }, { status: 400 });
+    const supplied = body as Record<string, unknown>;
     const db = getDb();
     const assetIds = [parsed.value.faviconAssetId, parsed.value.coverAssetId].filter((id): id is string => Boolean(id));
     for (const id of assetIds) {
@@ -33,16 +34,16 @@ export async function PATCH(req: Request, { params }: RouteParams): Promise<Resp
       const rows = await tx
         .update(clubs)
         .set({
-          shortName: parsed.value.shortName,
-          history: parsed.value.history,
-          primaryColour: parsed.value.primaryColour,
-          secondaryColour: parsed.value.secondaryColour,
-          logoUrl: parsed.value.logoUrl,
-          coverImageUrl: parsed.value.coverImageUrl,
-          faviconAssetId: parsed.value.faviconAssetId,
-          coverAssetId: parsed.value.coverAssetId,
-          homeVenueId: parsed.value.homeVenueId,
-          socialProfiles: parsed.value.socialProfiles,
+          shortName: Object.hasOwn(supplied, "shortName") ? parsed.value.shortName : undefined,
+          history: Object.hasOwn(supplied, "history") ? parsed.value.history : undefined,
+          primaryColour: Object.hasOwn(supplied, "primaryColour") ? parsed.value.primaryColour : undefined,
+          secondaryColour: Object.hasOwn(supplied, "secondaryColour") ? parsed.value.secondaryColour : undefined,
+          logoUrl: Object.hasOwn(supplied, "logoUrl") ? parsed.value.logoUrl : undefined,
+          coverImageUrl: Object.hasOwn(supplied, "coverImageUrl") ? parsed.value.coverImageUrl : undefined,
+          faviconAssetId: Object.hasOwn(supplied, "faviconAssetId") ? parsed.value.faviconAssetId : undefined,
+          coverAssetId: Object.hasOwn(supplied, "coverAssetId") ? parsed.value.coverAssetId : undefined,
+          homeVenueId: Object.hasOwn(supplied, "homeVenueId") ? parsed.value.homeVenueId : undefined,
+          socialProfiles: Object.hasOwn(supplied, "socialProfiles") ? parsed.value.socialProfiles : undefined,
           updatedAt: new Date(),
         })
         .where(eq(clubs.id, clubId))

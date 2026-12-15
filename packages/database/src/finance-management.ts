@@ -12,6 +12,7 @@ import {
   clubMemberships,
   financialTransactions,
   invoices,
+  notifications,
   paymentAllocations,
   payments,
 } from "./schema/index.js";
@@ -26,6 +27,7 @@ export const MANUAL_PAYMENT_METHODS = [
 export type ManualPaymentMethod = (typeof MANUAL_PAYMENT_METHODS)[number];
 
 export interface InvoiceSummary {
+  reason: string | null;
   id: string;
   invoiceNumber: string;
   billedUserId: string | null;
@@ -40,6 +42,7 @@ export interface InvoiceSummary {
 }
 
 export interface PaymentSummary {
+  reason: string | null;
   id: string;
   amount: number;
   currency: string;
@@ -53,7 +56,7 @@ export interface PaymentSummary {
 
 export async function listClubInvoices(db: Db, clubId: string): Promise<InvoiceSummary[]> {
   const rows = await db.execute(sql`
-    SELECT i.id, i.invoice_number, i.billed_user_id, i.currency, i.amount_due,
+    SELECT i.id, i.reason, i.invoice_number, i.billed_user_id, i.currency, i.amount_due,
            i.amount_paid, i.status, i.issued_at, i.due_at, i.created_at,
            nullif(trim(coalesce(u.display_name, concat_ws(' ', u.first_name, u.last_name), '')), '') AS billed_name
     FROM invoices i
@@ -64,6 +67,7 @@ export async function listClubInvoices(db: Db, clubId: string): Promise<InvoiceS
   `);
   return (rows as unknown as Array<Record<string, unknown>>).map((row) => ({
     id: String(row.id),
+    reason: row.reason ? String(row.reason) : null,
     invoiceNumber: String(row.invoice_number),
     billedUserId: row.billed_user_id ? String(row.billed_user_id) : null,
     billedName: row.billed_name ? String(row.billed_name) : null,
@@ -79,7 +83,7 @@ export async function listClubInvoices(db: Db, clubId: string): Promise<InvoiceS
 
 export async function listClubPayments(db: Db, clubId: string): Promise<PaymentSummary[]> {
   const rows = await db.execute(sql`
-    SELECT p.id, p.amount, p.currency, p.method, p.status, p.provider_reference,
+    SELECT p.id, p.reason, p.amount, p.currency, p.method, p.status, p.provider_reference,
            p.received_at, p.created_at,
            nullif(trim(coalesce(u.display_name, concat_ws(' ', u.first_name, u.last_name), '')), '') AS payer_name
     FROM payments p
@@ -90,6 +94,7 @@ export async function listClubPayments(db: Db, clubId: string): Promise<PaymentS
   `);
   return (rows as unknown as Array<Record<string, unknown>>).map((row) => ({
     id: String(row.id),
+    reason: row.reason ? String(row.reason) : null,
     amount: Number(row.amount),
     currency: String(row.currency),
     method: String(row.method),
@@ -106,6 +111,7 @@ export type InvoiceWriteResult =
   | { ok: false; code: "not_a_club_member" | "invalid_amount" | "invalid_due_date" };
 
 export interface InvoiceInput {
+  reason?: string | null;
   billedUserId?: string | null;
   amountDue: number;
   currency?: string;
@@ -163,6 +169,7 @@ export async function createClubInvoice(
       .values({
         clubId: opts.clubId,
         invoiceNumber,
+        reason: opts.input.reason?.trim().slice(0, 160) || null,
         billedUserId: opts.input.billedUserId ?? null,
         currency: opts.input.currency ?? "GBP",
         amountDue,
@@ -174,6 +181,14 @@ export async function createClubInvoice(
         updatedAt: new Date(),
       })
       .returning({ id: invoices.id });
+    if (issue && opts.input.billedUserId) {
+      await tx.insert(notifications).values({
+        clubId: opts.clubId, userId: opts.input.billedUserId, channel: "in_app", status: "sent",
+        eventKey: "invoice.issued", subject: `Payment request · ${opts.input.reason ?? invoiceNumber}`,
+        body: `Invoice ${invoiceNumber} is available in your club payments.`,
+        context: { invoiceId: created.id },
+      });
+    }
     await writeAuditLog(tx, {
       actorUserId: opts.actorUserId,
       clubId: opts.clubId,
@@ -188,9 +203,10 @@ export async function createClubInvoice(
 
 export type PaymentWriteResult =
   | { ok: true; paymentId: string }
-  | { ok: false; code: "invalid_amount" | "invalid_method" | "invoice_not_found" | "overpayment" };
+  | { ok: false; code: "invalid_amount" | "invalid_method" | "invoice_not_found" | "overpayment" | "reason_required" };
 
 export interface PaymentInput {
+  reason?: string | null;
   amount: number;
   method: string;
   invoiceId?: string | null;
@@ -215,17 +231,18 @@ export async function recordManualPayment(
   }
 
   return db.transaction(async (tx) => {
-    let invoice: { id: string; amountDue: number; amountPaid: number } | null = null;
+    let invoice: { id: string; amountDue: number; amountPaid: number; reason: string | null; billedUserId: string | null; currency: string } | null = null;
     if (opts.input.invoiceId) {
       const [row] = await tx
         .select({
           id: invoices.id,
+          reason: invoices.reason, billedUserId: invoices.billedUserId, currency: invoices.currency,
           amountDue: invoices.amountDue,
           amountPaid: invoices.amountPaid,
         })
         .from(invoices)
         .where(and(eq(invoices.id, opts.input.invoiceId), eq(invoices.clubId, opts.clubId)))
-        .limit(1);
+        .limit(1).for("update");
       if (!row) return { ok: false, code: "invoice_not_found" } as const;
       if (row.amountPaid + amount > row.amountDue) {
         return { ok: false, code: "overpayment" } as const;
@@ -233,13 +250,17 @@ export async function recordManualPayment(
       invoice = row;
     }
 
+    const reason = invoice?.reason ?? opts.input.reason?.trim().slice(0, 160) ?? null;
+    if (!reason) return { ok: false, code: "reason_required" } as const;
+    const currency = invoice?.currency ?? "GBP";
     const receivedAt = opts.input.receivedAt ? new Date(opts.input.receivedAt) : new Date();
     const [created] = await tx
       .insert(payments)
       .values({
         clubId: opts.clubId,
-        payerUserId: opts.input.payerUserId ?? null,
-        currency: "GBP",
+        payerUserId: invoice?.billedUserId ?? opts.input.payerUserId ?? null,
+        reason,
+        currency,
         amount,
         method: opts.input.method as ManualPaymentMethod,
         status: "manually_verified",
@@ -273,7 +294,7 @@ export async function recordManualPayment(
       paymentId: created.id,
       invoiceId: invoice?.id ?? null,
       amount,
-      currency: "GBP",
+      currency,
       direction: "credit",
       providerReference: opts.input.providerReference ?? null,
       idempotencyKey: `txn:${created.id}`,

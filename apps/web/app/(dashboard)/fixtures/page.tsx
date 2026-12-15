@@ -9,7 +9,7 @@ import { getWorkspace } from "../../../lib/club-workspace";
  */
 export const dynamic = "force-dynamic";
 
-export default async function FixturesPage() {
+export default async function FixturesPage({ searchParams }: { searchParams: { action?: string; match?: string } }) {
   const workspace = await getWorkspace();
 
   if (!workspace?.club) {
@@ -31,5 +31,6 @@ export default async function FixturesPage() {
     );
   }
 
-  return <FixturesWorkspace clubId={workspace.club.id} permissions={workspace.permissions} />;
+  return <FixturesWorkspace clubId={workspace.club.id} permissions={workspace.permissions}
+    initialMatchId={searchParams.match} startCreating={searchParams.action === "create"} />;
 }

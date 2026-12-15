@@ -1,3 +1,5 @@
+import { getCloudflareEmail } from "./email";
+
 /**
  * Third-party integration status.
  *
@@ -53,23 +55,18 @@ export function stripeStatus(): IntegrationStatus {
   };
 }
 
-export function resendStatus(): IntegrationStatus {
-  const configured = has("RESEND_API_KEY", "RESEND_FROM_EMAIL");
-  const missing: string[] = [];
-  if (!has("RESEND_API_KEY")) missing.push("RESEND_API_KEY");
-  if (!has("RESEND_FROM_EMAIL")) missing.push("RESEND_FROM_EMAIL");
+export function cloudflareEmailStatus(): IntegrationStatus {
+  const configured = Boolean(getCloudflareEmail());
   return {
-    key: "resend",
-    name: "Email delivery (Resend)",
+    key: "email",
+    name: "Cloudflare Email Service",
     configured,
     capability: "Send verification, invitation and reset emails.",
-    missing,
-    note: configured
-      ? "Emails are delivered by Resend."
-      : "Without credentials, development logs emails to the server console and production records a failed delivery. Invitation links can always be copied manually.",
+    missing: configured ? [] : ["TRANSACTIONAL_EMAIL and CLOUDFLARE_EMAIL_FROM"],
+    note: configured ? "The Cloudflare email binding and sender are configured." : "Connect a verified sending domain and configure the Worker sender address.",
   };
 }
 
 export function allIntegrationStatuses(): IntegrationStatus[] {
-  return [resendStatus(), stripeStatus(), playCricketStatus()];
+  return [cloudflareEmailStatus(), stripeStatus(), playCricketStatus()];
 }

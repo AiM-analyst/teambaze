@@ -12,6 +12,18 @@ import { memberApi, type Member } from "../../lib/member-api";
  * account. Both must already be members of this club; the API refuses
  * anything else. Revoking withdraws access but keeps the history.
  */
+async function listActiveMembers(clubId: string, signal: AbortSignal): Promise<Member[] | null> {
+  const members: Member[] = [];
+  const limit = 100;
+  for (let offset = 0; !signal.aborted; offset += limit) {
+    const result = await memberApi.list(clubId, { status: "active", limit, offset });
+    if (!result.ok) return null;
+    members.push(...result.data.members);
+    if (result.data.members.length < limit || members.length >= result.data.page.total) return members;
+  }
+  return null;
+}
+
 export function GuardiansPanel({
   clubId,
   permissions,
@@ -36,7 +48,7 @@ export function GuardiansPanel({
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    Promise.all([guardianApi.list(clubId), memberApi.list(clubId, { status: "active", limit: 200 })])
+    Promise.all([guardianApi.list(clubId), listActiveMembers(clubId, controller.signal)])
       .then(([linkResult, memberResult]) => {
         if (controller.signal.aborted) return;
         if (!linkResult.ok) {
@@ -44,7 +56,8 @@ export function GuardiansPanel({
           return;
         }
         setLinks(linkResult.data.links);
-        if (memberResult.ok) setMembers(memberResult.data.members);
+        if (memberResult) setMembers(memberResult);
+        else setError("Active members could not be loaded.");
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);

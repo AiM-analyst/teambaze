@@ -1,14 +1,13 @@
 /**
  * Server-only transactional email dispatch.
- * Uses @teambaze/notifications templates + Resend REST API, records every
+ * Uses @teambaze/notifications templates and Cloudflare Email Service, records every
  * attempt in notifications/email_delivery_logs. Never throws for provider
  * failure — callers surface an honest UI state instead.
  */
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { eq } from "drizzle-orm";
 import {
   devLogEmail,
-  getResendConfig,
-  sendEmail,
   type EmailMessage,
 } from "@teambaze/notifications";
 import { emailDeliveryLogs, getDb, notifications } from "@teambaze/database";
@@ -19,19 +18,19 @@ export interface DispatchResult {
   error: string | null;
 }
 
-/**
- * One loud line per process when email is unconfigured. Without it, the first
- * signup silently produces no email and nobody notices until a user reports it.
- */
-let warned = false;
-function warnIfUnconfigured(inProduction: boolean): void {
-  if (warned) return;
-  warned = true;
-  console.warn(
-    inProduction
-      ? "[email] RESEND_API_KEY / RESEND_FROM_EMAIL are not set. Transactional email is DISABLED — verification and reset emails will not be delivered."
-      : "[email] RESEND_API_KEY / RESEND_FROM_EMAIL are not set. Emails will be logged to the server console instead of sent (development only).",
-  );
+interface EmailBinding {
+  send(message: EmailMessage & { from: { email: string; name: string } }): Promise<{ messageId: string }>;
+}
+
+export function getCloudflareEmail() {
+  const from = process.env.CLOUDFLARE_EMAIL_FROM?.trim();
+  if (!from) return null;
+  try {
+    const email = (getCloudflareContext().env as { TRANSACTIONAL_EMAIL?: EmailBinding }).TRANSACTIONAL_EMAIL;
+    return email ? { email, from } : null;
+  } catch {
+    return null;
+  }
 }
 
 function appUrl(): string {
@@ -57,7 +56,7 @@ export async function dispatchEmail(opts: {
   eventKey: string;
 }): Promise<DispatchResult> {
   const db = getDb();
-  const config = getResendConfig();
+  const config = getCloudflareEmail();
   const rows = await db
     .insert(notifications)
     .values({
@@ -91,7 +90,6 @@ export async function dispatchEmail(opts: {
     // No credentials. Development logs the message so local flows stay
     // testable; production records the failure and logs one warning — it must
     // never write a live OTP into server logs.
-    warnIfUnconfigured(inProduction);
     if (!inProduction) devLogEmail({ ...opts.message, to: opts.to });
     if (notificationId) {
       await db
@@ -103,19 +101,33 @@ export async function dispatchEmail(opts: {
       "failed",
       null,
       inProduction
-        ? "RESEND_API_KEY not configured — email delivery disabled"
-        : "RESEND_API_KEY not configured — email logged to server console only",
+        ? "Cloudflare Email Service not configured — email delivery disabled"
+        : "Cloudflare Email Service not configured — email logged to server console only",
     );
     return { sent: false, providerId: null, error: "email_not_configured" };
   }
 
+  let providerId: string;
   try {
-    const { id } = await sendEmail(config, { ...opts.message, to: opts.to });
-    await log("sent", id, null);
-    return { sent: true, providerId: id, error: null };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "unknown_error";
-    await log("failed", null, message);
+    const result = await config.email.send({
+      ...opts.message,
+      to: opts.to,
+      from: { email: config.from, name: "TeamBaze" },
+    });
+    providerId = result.messageId;
+  } catch (error) {
+    const code = error instanceof Error && "code" in error && typeof error.code === "string"
+      ? error.code
+      : "email_delivery_failed";
+    if (notificationId) {
+      await db.update(notifications).set({ status: "failed" }).where(eq(notifications.id, notificationId));
+    }
+    await log("failed", null, code);
     return { sent: false, providerId: null, error: "email_delivery_failed" };
   }
+  if (notificationId) {
+    await db.update(notifications).set({ status: "sent" }).where(eq(notifications.id, notificationId));
+  }
+  await log("sent", providerId, null);
+  return { sent: true, providerId, error: null };
 }

@@ -52,6 +52,7 @@ export const invoices = pgTable(
     clubId: uuid("club_id")
       .notNull()
       .references(() => clubs.id, { onDelete: "restrict" }),
+    reason: varchar("reason", { length: 160 }),
     invoiceNumber: varchar("invoice_number", { length: 64 }).notNull(),
     billedUserId: uuid("billed_user_id").references(() => users.id, {
       onDelete: "set null",
@@ -101,6 +102,7 @@ export const payments = pgTable(
     clubId: uuid("club_id")
       .notNull()
       .references(() => clubs.id, { onDelete: "restrict" }),
+    reason: varchar("reason", { length: 160 }),
     payerUserId: uuid("payer_user_id").references(() => users.id, {
       onDelete: "set null",
     }),

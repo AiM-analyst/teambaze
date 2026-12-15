@@ -24,7 +24,7 @@ import {
 } from "./MemberDialogs";
 import { ImportMembersDialog } from "./ImportMembersDialog";
 import "./members.css";
-import { Eye, FileDown, Sparkles, UserPlus } from "lucide-react";
+import { Eye, FileDown, UserPlus } from "lucide-react";
 
 type Action = "approve" | "suspend" | "reinstate";
 
@@ -152,32 +152,12 @@ export function MembersWorkspace({
         <div>
           <div className="tb-row" style={{ gap: "var(--d-space-sm)" }}>
             <h1>Members</h1>
-            <Badge tone="mint">Directory Live</Badge>
           </div>
           <p>
             Manage your club&apos;s players, coaching staff, medical personnel, and guardians.
           </p>
         </div>
         <div className="tb-dash-toolbar">
-          <div className="tb-dash-tabs" role="tablist" aria-label="Member type">
-            {typeTabs.map((tab) => (
-              <button
-                key={tab.value || "all"}
-                type="button"
-                role="tab"
-                aria-selected={type === tab.value}
-                className={
-                  type === tab.value ? "tb-dash-tab tb-dash-tab--active" : "tb-dash-tab"
-                }
-                onClick={() => setType(tab.value)}
-              >
-                <span>{tab.label}</span>
-                {type === tab.value && (
-                  <span className="tb-dash-tab__count">{loading ? "…" : total}</span>
-                )}
-              </button>
-            ))}
-          </div>
           {canCreate(permissions) && (
             <div className="tb-member-head__actions">
               <Button variant="secondary" onClick={() => setImportOpen(true)}>
@@ -193,49 +173,26 @@ export function MembersWorkspace({
         </div>
       </div>
 
-      {/* ---- Copilot band ---- */}
-      <section className="tb-dash-copilot" aria-label="TeamBaze Copilot">
-        <div className="tb-dash-copilot__glow" aria-hidden="true" />
-        <div className="tb-dash-copilot__inner">
-          <div className="tb-dash-copilot__head">
-            <div>
-              <div className="tb-row" style={{ gap: "var(--d-space-sm)" }}>
-                <Sparkles size={20} aria-hidden="true" style={{ color: "var(--d-secondary-fixed)" }} />
-                <span
-                  className="tb-dash-copilot__status"
-                  style={{ textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}
-                >
-                  TeamBaze Copilot
-                </span>
-                <span className="tb-dash-copilot__sub">• Neural squad intelligence</span>
-              </div>
-              <p className="tb-dash-copilot__sub" style={{ marginTop: "var(--d-space-xs)" }}>
-                Ask about rosters, availability, or outstanding paperwork across this club.
-              </p>
-            </div>
-            <a className="tb-link" href="/ask-ai" style={{ color: "var(--d-secondary-fixed)" }}>
-              Open copilot
-            </a>
+      <div className="tb-operations-tabs">
+          <div className="tb-dash-tabs" role="group" aria-label="Member type">
+            {typeTabs.map((tab) => (
+              <button
+                key={tab.value || "all"}
+                type="button"
+                aria-pressed={type === tab.value}
+                className={
+                  type === tab.value ? "tb-dash-tab tb-dash-tab--active" : "tb-dash-tab"
+                }
+                onClick={() => setType(tab.value)}
+              >
+                <span>{tab.label}</span>
+                {type === tab.value && (
+                  <span className="tb-dash-tab__count">{loading ? "…" : total}</span>
+                )}
+              </button>
+            ))}
           </div>
-          <div className="tb-dash-copilot__chips">
-            <span
-              className="tb-dash-copilot__status"
-              style={{ textTransform: "uppercase", letterSpacing: "0.08em" }}
-            >
-              Quick queries:
-            </span>
-            <a className="tb-dash-copilot__chip" href="/ask-ai?q=Unassigned+players">
-              &ldquo;Unassigned players&rdquo;
-            </a>
-            <a className="tb-dash-copilot__chip" href="/ask-ai?q=Missing+emergency+contacts">
-              &ldquo;Missing emergency contacts&rdquo;
-            </a>
-            <a className="tb-dash-copilot__chip" href="/ask-ai?q=Squad+availability+for+Saturday">
-              &ldquo;Squad availability for Saturday&rdquo;
-            </a>
-          </div>
-        </div>
-      </section>
+      </div>
 
       {/* ---- Filter bar ---- */}
       <div className="tb-member-toolbar">

@@ -31,13 +31,13 @@ export async function onboardingContext(clubId?: string) {
  const state = await getOnboardingState(getDb(), session.user.id);
  const selected = clubId
  ? state.draftClubs.find((c) => c.id === clubId) ?? state.activeClubs.find((c) => c.club.id === clubId)?.club
- : state.draftClubs[0] ?? state.activeClubs[0]?.club;
+ : state.draftClubs[0];
  if (clubId && !selected) redirect("/welcome");
  const db = getDb();
  const assets = selected
  ? (await db.select().from(mediaAssets).where(eq(mediaAssets.clubId, selected.id)).orderBy(desc(mediaAssets.createdAt))).map((a) => ({
  id: a.id, objectKey: a.objectKey, fileName: a.fileName, mimeType: a.mimeType ?? "",
- url: a.storageProvider === "r2" ? `/api/media/club/${a.id}` : `/api/media/local/${a.objectKey}`,
+ url: a.storageProvider === "local" ? `/api/media/local/${a.objectKey}` : `/api/media/club/${a.id}`,
  }))
  : [];
  const teamRows = selected ? await db.select().from(teams).where(eq(teams.clubId, selected.id)).orderBy(teams.name) : [];
