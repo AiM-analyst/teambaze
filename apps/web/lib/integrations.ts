@@ -1,4 +1,4 @@
-import { getCloudflareEmail } from "./email";
+import { getCloudflareEmail, getResendEmail } from "./email";
 
 /**
  * Third-party integration status.
@@ -56,14 +56,16 @@ export function stripeStatus(): IntegrationStatus {
 }
 
 export function cloudflareEmailStatus(): IntegrationStatus {
-  const configured = Boolean(getCloudflareEmail());
+  const resend = getResendEmail();
+  const cloudflare = getCloudflareEmail();
+  const configured = Boolean(resend || cloudflare);
   return {
     key: "email",
     name: "Cloudflare Email Service",
     configured,
     capability: "Send verification, invitation and reset emails.",
-    missing: configured ? [] : ["TRANSACTIONAL_EMAIL and CLOUDFLARE_EMAIL_FROM"],
-    note: configured ? "The Cloudflare email binding and sender are configured." : "Connect a verified sending domain and configure the Worker sender address.",
+    missing: configured ? [] : ["RESEND_API_KEY + RESEND_FROM_EMAIL or TRANSACTIONAL_EMAIL + CLOUDFLARE_EMAIL_FROM"],
+    note: resend ? "Resend API and sender are configured." : cloudflare ? "The Cloudflare email binding and sender are configured." : "Connect a verified sending domain and configure a transactional email provider.",
   };
 }
 

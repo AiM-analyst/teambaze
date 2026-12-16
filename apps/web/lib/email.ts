@@ -1,6 +1,6 @@
 /**
  * Server-only transactional email dispatch.
- * Uses @teambaze/notifications templates and Cloudflare Email Service, records every
+ * Uses @teambaze/notifications templates and Resend or Cloudflare Email Service, records every
  * attempt in notifications/email_delivery_logs. Never throws for provider
  * failure — callers surface an honest UI state instead.
  */
@@ -20,6 +20,14 @@ export interface DispatchResult {
 
 interface EmailBinding {
   send(message: EmailMessage & { from: { email: string; name: string } }): Promise<{ messageId: string }>;
+}
+
+interface ResendConfig { apiKey: string; from: string }
+
+export function getResendEmail(): ResendConfig | null {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = (process.env.RESEND_FROM_EMAIL ?? process.env.CLOUDFLARE_EMAIL_FROM)?.trim();
+  return apiKey && from ? { apiKey, from } : null;
 }
 
 export function getCloudflareEmail() {
@@ -56,7 +64,8 @@ export async function dispatchEmail(opts: {
   eventKey: string;
 }): Promise<DispatchResult> {
   const db = getDb();
-  const config = getCloudflareEmail();
+  const resend = getResendEmail();
+  const cloudflare = getCloudflareEmail();
   const rows = await db
     .insert(notifications)
     .values({
@@ -86,7 +95,7 @@ export async function dispatchEmail(opts: {
 
   const inProduction = process.env.NODE_ENV === "production";
 
-  if (!config) {
+  if (!resend && !cloudflare) {
     // No credentials. Development logs the message so local flows stay
     // testable; production records the failure and logs one warning — it must
     // never write a live OTP into server logs.
@@ -101,20 +110,37 @@ export async function dispatchEmail(opts: {
       "failed",
       null,
       inProduction
-        ? "Cloudflare Email Service not configured — email delivery disabled"
-        : "Cloudflare Email Service not configured — email logged to server console only",
+        ? "Resend or Cloudflare Email Service not configured — email delivery disabled"
+        : "Resend or Cloudflare Email Service not configured — email logged to server console only",
     );
     return { sent: false, providerId: null, error: "email_not_configured" };
   }
 
   let providerId: string;
   try {
-    const result = await config.email.send({
-      ...opts.message,
-      to: opts.to,
-      from: { email: config.from, name: "TeamBaze" },
-    });
-    providerId = result.messageId;
+    if (resend) {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${resend.apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: `TeamBaze <${resend.from}>`,
+          to: [opts.to],
+          subject: opts.message.subject,
+          html: opts.message.html,
+          text: opts.message.text,
+        }),
+      });
+      const payload = await response.json().catch(() => ({})) as { id?: string; message?: string };
+      if (!response.ok || !payload.id) throw new Error(payload.message ?? "resend_delivery_failed");
+      providerId = payload.id;
+    } else {
+      const result = await cloudflare!.email.send({
+        ...opts.message,
+        to: opts.to,
+        from: { email: cloudflare!.from, name: "TeamBaze" },
+      });
+      providerId = result.messageId;
+    }
   } catch (error) {
     const code = error instanceof Error && "code" in error && typeof error.code === "string"
       ? error.code
