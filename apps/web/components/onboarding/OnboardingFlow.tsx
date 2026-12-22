@@ -4,7 +4,7 @@ import * as React from "react";
 import { Building2, GraduationCap, Network } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Alert, Badge, Button, Card, Select, TextInput, Textarea } from "@teambaze/ui";
-import { CITY_OPTIONS, COUNTRY_OPTIONS, CURRENCY_OPTIONS, TIMEZONE_OPTIONS } from "../../lib/regions";
+import { COUNTRY_OPTIONS, CURRENCY_OPTIONS, TIMEZONE_OPTIONS, citiesForCountry, countryDefaults, regionsForCountry } from "../../lib/regions";
 
 type Json = Record<string, unknown>;
 
@@ -82,9 +82,14 @@ export function ClubIdentityForm({
  const [busy, setBusy] = React.useState(false);
  const [nameTaken, setNameTaken] = React.useState(false);
  const [checkingName, setCheckingName] = React.useState(false);
+ const initialStates = regionsForCountry(initial.country);
+ const initialCities = citiesForCountry(initial.country);
+ const [stateMode, setStateMode] = React.useState(initial.state && initialStates.some((item) => item.value === initial.state) ? initial.state : initial.state ? "OTHER" : "");
  const [cityMode, setCityMode] = React.useState(
-   initial.city && CITY_OPTIONS.some((city) => city.value === initial.city) ? initial.city : initial.city ? "OTHER" : "",
+   initial.city && initialCities.some((city) => city.value === initial.city) ? initial.city : initial.city ? "OTHER" : "",
  );
+ const stateOptions = regionsForCountry(form.country);
+ const cityOptions = citiesForCountry(form.country);
  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
 
  // Live duplicate check: debounced 400ms, aborted on every keystroke. The POST
@@ -128,12 +133,25 @@ export function ClubIdentityForm({
  <TextInput label="Short name" id="club-short" value={form.shortName} onChange={set("shortName")} hint="Used in fixtures and member numbers" />
  <TextInput label="Contact email" id="club-email" type="email" value={form.contactEmail} onChange={set("contactEmail")} required />
  <TextInput label="Contact phone" id="club-phone" value={form.contactPhone} onChange={set("contactPhone")} />
- <Select label="Country / region" id="club-country" value={form.country} onChange={set("country")} options={[{ value: "", label: "Choose a country or region" }, ...COUNTRY_OPTIONS.map((country) => ({ ...country }))]} />
+ <TextInput label="Address" id="club-address" value={form.address} onChange={set("address")} placeholder="Street address or ground address" />
+ <Select label="Country / region" id="club-country" value={form.country} onChange={(e) => {
+   const country = e.target.value;
+   const defaults = countryDefaults(country);
+   setStateMode("");
+   setCityMode("");
+   setForm((previous) => ({ ...previous, country, state: "", city: "", ...(defaults ?? {}) }));
+ }} options={[{ value: "", label: "Choose a country or region" }, ...COUNTRY_OPTIONS.map((country) => ({ ...country }))]} />
+ <Select label="State / province / region" id="club-state" value={stateMode} onChange={(e) => {
+   const value = e.target.value;
+   setStateMode(value);
+   setForm((previous) => ({ ...previous, state: value === "OTHER" ? "" : value }));
+ }} options={[{ value: "", label: form.country ? "Choose a state or region" : "Choose a country first" }, ...stateOptions, { value: "OTHER", label: "Other / not listed" }]} />
+ {stateMode === "OTHER" && <TextInput label="State / region name" id="club-state-other" value={form.state} onChange={set("state")} placeholder="Enter your state or region" />}
  <Select label="City" id="club-city" value={cityMode} onChange={(e) => {
    const value = e.target.value;
    setCityMode(value);
-   setForm({ ...form, city: value === "OTHER" ? "" : value });
- }} options={[{ value: "", label: "Choose a city" }, ...CITY_OPTIONS, { value: "OTHER", label: "Other / not listed" }]} />
+   setForm((previous) => ({ ...previous, city: value === "OTHER" ? "" : value }));
+ }} options={[{ value: "", label: form.country ? "Choose a city" : "Choose a country first" }, ...cityOptions, { value: "OTHER", label: "Other / not listed" }]} />
  {cityMode === "OTHER" && <TextInput label="City name" id="club-city-other" value={form.city} onChange={set("city")} placeholder="Enter your city" />}
  <Select label="Time zone" id="club-tz" value={form.timezone} onChange={set("timezone")} options={TIMEZONE_OPTIONS.map((timezone) => ({ ...timezone }))} />
  <Select label="Currency" id="club-currency" value={form.currency} onChange={set("currency")} options={CURRENCY_OPTIONS.map((currency) => ({ ...currency }))} />

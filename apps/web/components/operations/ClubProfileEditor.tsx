@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Select, TextInput } from "@teambaze/ui";
-import { COUNTRY_OPTIONS } from "../../lib/regions";
+import { COUNTRY_OPTIONS, citiesForCountry, regionsForCountry } from "../../lib/regions";
 import { apiFetch } from "../../lib/member-api";
 
 type Profile = { name: string; contactEmail: string; contactPhone: string; websiteUrl: string; address: string; city: string; state: string; country: string };
@@ -13,6 +13,8 @@ export function ClubProfileEditor({ clubId, profile }: { clubId: string; profile
   const [saved, setSaved] = useState(profile);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<"saved" | "error" | null>(null);
+  const [stateMode, setStateMode] = useState(() => regionsForCountry(profile.country).some((item) => item.value === profile.state) ? profile.state : profile.state ? "OTHER" : "");
+  const [cityMode, setCityMode] = useState(() => citiesForCountry(profile.country).some((item) => item.value === profile.city) ? profile.city : profile.city ? "OTHER" : "");
   const router = useRouter();
   const fields = [
     { key: "name", label: "Official name", type: "text", max: 200 },
@@ -20,10 +22,10 @@ export function ClubProfileEditor({ clubId, profile }: { clubId: string; profile
     { key: "contactPhone", label: "Contact phone", type: "tel", max: 32 },
     { key: "websiteUrl", label: "Public website URL", type: "url", max: 2048 },
     { key: "address", label: "Address", type: "text", max: 500 },
-    { key: "city", label: "City", type: "text", max: 120 },
-    { key: "state", label: "Region / state", type: "text", max: 120 },
   ] as const;
-  const changed = fields.some(({ key }) => values[key] !== saved[key]) || values.country !== saved.country;
+  const stateOptions = regionsForCountry(values.country);
+  const cityOptions = citiesForCountry(values.country);
+  const changed = fields.some(({ key }) => values[key] !== saved[key]) || values.country !== saved.country || values.city !== saved.city || values.state !== saved.state;
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -32,6 +34,8 @@ export function ClubProfileEditor({ clubId, profile }: { clubId: string; profile
     setResult(null);
     const patch = Object.fromEntries([
       ...fields.filter(({ key }) => values[key] !== saved[key]).map(({ key }) => [key, values[key].trim() || null]),
+      ...(values.city !== saved.city ? [["city", values.city.trim() || null]] : []),
+      ...(values.state !== saved.state ? [["state", values.state.trim() || null]] : []),
       ...(values.country !== saved.country ? [["country", values.country || null]] : []),
     ]);
     const response = await apiFetch<{ profile: Partial<Profile> }>(`/api/clubs/${clubId}`, { method: "PATCH", body: JSON.stringify(patch) });
@@ -57,7 +61,26 @@ export function ClubProfileEditor({ clubId, profile }: { clubId: string; profile
             setValues({ ...values, [key]: event.target.value });
             setResult(null);
           }} />)}
-        <Select label="Country / region" id="club-profile-country" value={values.country} options={[{ value: "", label: "Choose a country or region" }, ...COUNTRY_OPTIONS.map((country) => ({ ...country }))]} onChange={(event) => { setValues({ ...values, country: event.target.value }); setResult(null); }} />
+        <Select label="Country / region" id="club-profile-country" value={values.country} options={[{ value: "", label: "Choose a country or region" }, ...COUNTRY_OPTIONS.map((country) => ({ ...country }))]} onChange={(event) => {
+          setValues({ ...values, country: event.target.value, state: "", city: "" });
+          setStateMode("");
+          setCityMode("");
+          setResult(null);
+        }} />
+        <Select label="Region / state" id="club-profile-state" value={stateMode} options={[{ value: "", label: values.country ? "Choose a state or region" : "Choose a country first" }, ...stateOptions, { value: "OTHER", label: "Other / not listed" }]} onChange={(event) => {
+          const value = event.target.value;
+          setStateMode(value);
+          setValues({ ...values, state: value === "OTHER" ? "" : value });
+          setResult(null);
+        }} />
+        {stateMode === "OTHER" && <TextInput label="Region / state name" id="club-profile-state-other" value={values.state} onChange={(event) => { setValues({ ...values, state: event.target.value }); setResult(null); }} />}
+        <Select label="City" id="club-profile-city" value={cityMode} options={[{ value: "", label: values.country ? "Choose a city" : "Choose a country first" }, ...cityOptions, { value: "OTHER", label: "Other / not listed" }]} onChange={(event) => {
+          const value = event.target.value;
+          setCityMode(value);
+          setValues({ ...values, city: value === "OTHER" ? "" : value });
+          setResult(null);
+        }} />
+        {cityMode === "OTHER" && <TextInput label="City name" id="club-profile-city-other" value={values.city} onChange={(event) => { setValues({ ...values, city: event.target.value }); setResult(null); }} />}
       </div>
       {result === "saved" && <Alert tone="success" title="Club profile saved" />}
       {result === "error" && <Alert tone="warning" title="Could not save the club profile">Check the name and contact details and try again.</Alert>}
