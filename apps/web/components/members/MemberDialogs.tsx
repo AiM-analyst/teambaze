@@ -25,11 +25,13 @@ export function AddMemberDialog({
   clubId,
   onClose,
   onCreated,
+  onOpenExisting,
 }: {
   open: boolean;
   clubId: string;
   onClose: () => void;
   onCreated: (member: Member) => void;
+  onOpenExisting?: (membershipId: string) => void;
 }) {
   const [email, setEmail] = React.useState("");
   const [type, setType] = React.useState("");
@@ -37,6 +39,7 @@ export function AddMemberDialog({
   const [error, setError] = React.useState<string | null>(null);
   const [fields, setFields] = React.useState<Array<{ field: string; message: string }>>([]);
   const [success, setSuccess] = React.useState<string | null>(null);
+  const [duplicateMembershipId, setDuplicateMembershipId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (open) {
@@ -45,6 +48,7 @@ export function AddMemberDialog({
       setError(null);
       setFields([]);
       setSuccess(null);
+      setDuplicateMembershipId(null);
     }
   }, [open]);
 
@@ -59,6 +63,7 @@ export function AddMemberDialog({
     if (!result.ok) {
       setError(errorMessage(result.error, result.message ?? "The member could not be added."));
       setFields(result.fields ?? []);
+      setDuplicateMembershipId(result.error === "duplicate_membership" && typeof result.details?.membershipId === "string" ? result.details.membershipId : null);
       return;
     }
     setSuccess(
@@ -71,6 +76,14 @@ export function AddMemberDialog({
   return (
     <Modal open={open} onClose={onClose} title="Add Member">
       {error && <Alert tone="danger" title="Could not add member">{error}</Alert>}
+      {duplicateMembershipId && onOpenExisting && (
+        <Alert tone="info" title="Already added">
+          This email already belongs to a club member. Open their role controls to add another role without creating a duplicate membership.
+          <div className="tb-member-form__actions">
+            <Button type="button" onClick={() => onOpenExisting(duplicateMembershipId)}>Open member roles</Button>
+          </div>
+        </Alert>
+      )}
       {success && <Alert tone="success" title="Member added">{success}</Alert>}
       <form className="tb-member-form" onSubmit={submit}>
         <p className="tb-auth__help">

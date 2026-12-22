@@ -135,7 +135,7 @@ export function errorMessage(code: string | undefined, fallback: string): string
     unauthenticated: "Your session has expired. Sign in again.",
     forbidden: "You don't have permission to do that in this club.",
     not_found: "That membership could not be found in this club.",
-    duplicate_membership: "That account already has a membership in this club.",
+    duplicate_membership: "That account is already in this club. Open the member and use Roles to add or change roles.",
     user_not_found:
       "No account uses that email address. Ask them to register first — invites aren't sent from here.",
     invalid_transition: "The membership changed since you opened it. Reload and try again.",

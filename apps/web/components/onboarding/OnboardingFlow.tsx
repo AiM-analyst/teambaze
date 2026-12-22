@@ -10,12 +10,12 @@ import { STAFF_CSV_TEMPLATE, parseStaffCsv } from "../../lib/staff-import";
 
 type Json = Record<string, unknown>;
 
-async function submitJson<T>(url: string, method: string, body: Json): Promise<{ ok: boolean; data?: T; error?: string }> {
+async function submitJson<T>(url: string, method: string, body: Json): Promise<{ ok: boolean; data?: T; error?: string; details?: Json }> {
  try {
  const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
  const data = await res.json();
  const fieldMessage = Array.isArray(data.fields) ? data.fields.find((field: unknown) => field && typeof field === "object" && "message" in field)?.message : undefined;
- if (!res.ok || data.ok === false) return { ok: false, error: fieldMessage ?? data.message ?? data.error ?? "The request could not be completed." };
+ if (!res.ok || data.ok === false) return { ok: false, error: fieldMessage ?? data.message ?? data.error ?? "The request could not be completed.", details: data };
  return { ok: true, data };
  } catch {
  return { ok: false, error: "Network error. Check your connection and try again." };
@@ -413,6 +413,7 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
  const [emailSent, setEmailSent] = React.useState(false);
  const [emailError, setEmailError] = React.useState<string | null>(null);
  const [copied, setCopied] = React.useState(false);
+ const [selectedInvitationId, setSelectedInvitationId] = React.useState<string | null>(null);
  const [error, setError] = React.useState<string | null>(null);
  const [staffCsv, setStaffCsv] = React.useState("");
  const [staffFileName, setStaffFileName] = React.useState<string | null>(null);
@@ -422,7 +423,16 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
  async function invite(e: React.FormEvent) {
  e.preventDefault(); setError(null); setCopied(false);
  const result = await submitJson<{ token: string; invitation: InvitationRecord; inviteUrl: string; emailSent: boolean; emailError?: string | null }>(`/api/clubs/${clubId}/invitations`, "POST", { email, intendedRole });
- if (!result.ok) { setError(result.error ?? null); return; }
+ if (!result.ok) {
+  if (result.error === "duplicate_invitation") {
+   const existing = result.details?.invitation as { id?: unknown } | undefined;
+   if (existing && typeof existing.id === "string") setSelectedInvitationId(existing.id);
+   setError("This email already has a pending invitation. Click the existing email above to review it; after the person accepts, use Members → Roles to add more roles.");
+  } else if (result.error === "duplicate_membership") {
+   setError("This person is already a member. Open Members and use Roles to add or change their roles.");
+  } else setError(result.error ?? null);
+  return;
+ }
  setLink(result.data!.inviteUrl ?? `${window.location.origin}/welcome/join?invite=${result.data!.token}`);
  setEmailSent(Boolean(result.data!.emailSent));
  setEmailError(result.data!.emailError ?? null);
@@ -491,7 +501,13 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
  return (
  <>
  <Card><div className="tb-cardhead"><h2>Staff invitations</h2><Badge tone="slate">Pending memberships only</Badge></div>
- {invitations.length === 0 ? <p>No staff invited yet.</p> : <ul className="tb-club__list">{invitations.map((i) => <li key={i.id} className="tb-club__row"><strong>{i.email}</strong><small>{i.intendedRole}</small><Badge tone="slate">{i.status}</Badge></li>)}</ul>}
+ {invitations.length === 0 ? <p>No staff invited yet.</p> : <>
+  <p className="tb-auth__help">Each email appears once. Click an email to select it; once the person accepts, use Members → Roles to assign several roles to the same person.</p>
+  <ul className="tb-club__list">{invitations.map((i) => <li key={i.id} className={`tb-club__row${selectedInvitationId === i.id ? " tb-club__row--selected" : ""}`}>
+   <button type="button" className="tb-onb__email-button" onClick={() => { setSelectedInvitationId(i.id); setEmail(i.email); setError(null); }}>{i.email}</button>
+   <span className="tb-club__rowmeta"><small>{i.intendedRole}</small><Badge tone="slate">{i.status}</Badge></span>
+  </li>)}</ul>
+ </>}
  {link && (
  <Alert tone={emailSent ? "success" : "warning"} title={emailSent ? "Invitation emailed" : "Invitation created — email not sent"}>
  <p>{emailSent ? `We emailed ${sentTo}. You can also share this link directly:` : emailError === "email_not_configured" ? "The invitation was saved, but no email provider is configured in the Worker. Share this link now, then configure a verified Resend sender domain." : "The invitation was saved, but the email provider rejected the message. Check that RESEND_FROM_EMAIL uses a verified Resend domain."}</p>
@@ -515,6 +531,7 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
   </Alert>}
  </Card>
  <form className="tb-club__form" onSubmit={invite}>
+ {selectedInvitationId && <Alert tone="info" title="Existing person selected">This email is already on the invitation list. Additional roles are managed from Members after they accept the invitation.</Alert>}
  <div className="tb-club__grid">
  <TextInput label="Staff email" id="staff-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
  <Select label="Intended role" id="staff-role" value={intendedRole} onChange={(e) => setIntendedRole(e.target.value)} options={[ { value: "coach", label: "Coach" }, { value: "club_admin", label: "Club administrator" }, { value: "team_manager", label: "Team manager" }, { value: "finance_officer", label: "Finance officer" }, { value: "webmaster", label: "Webmaster" } ]} />

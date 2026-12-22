@@ -392,6 +392,12 @@ export function MembersWorkspace({
         clubId={clubId}
         onClose={() => setAddOpen(false)}
         onCreated={refresh}
+        onOpenExisting={async (membershipId) => {
+          const result = await memberApi.detail(clubId, membershipId);
+          setAddOpen(false);
+          if (result.ok) setRolesMember(result.data.member);
+          else setError(errorMessage(result.error, result.message ?? "That member could not be loaded."));
+        }}
       />
       {importOpen && (
         <ImportMembersDialog

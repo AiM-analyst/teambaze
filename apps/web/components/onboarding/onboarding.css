@@ -872,6 +872,9 @@
 .tb-club__row strong { display: block; color: var(--tb-text-strong); }
 .tb-club__row small { color: var(--tb-text-muted); }
 .tb-club__rowmeta { display: flex; align-items: center; gap: var(--tb-space-2); }
+.tb-club__row--selected { outline: 2px solid var(--tb-accent, #14b8a6); outline-offset: 2px; }
+.tb-onb__email-button { border: 0; padding: 0; background: transparent; color: var(--tb-text-strong); font: inherit; font-weight: var(--tb-weight-semibold); text-align: left; cursor: pointer; }
+.tb-onb__email-button:hover { color: var(--tb-accent-strong, #0f766e); text-decoration: underline; }
 .tb-check { display: grid; gap: var(--tb-space-2); }
 .tb-check li { display: flex; gap: var(--tb-space-2); align-items: flex-start; font-size: var(--tb-text-sm); color: var(--tb-text-body); }
 .tb-kv { display: grid; gap: 0; }

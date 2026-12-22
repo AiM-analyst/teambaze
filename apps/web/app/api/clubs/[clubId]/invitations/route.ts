@@ -8,8 +8,8 @@
  * the person was emailed.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { desc, eq } from "drizzle-orm";
-import { clubs, createClubInvitation, getDb, invitations } from "@teambaze/database";
+import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
+import { clubMemberships, clubs, createClubInvitation, getDb, invitations, users } from "@teambaze/database";
 import { clubInvitationTemplate } from "@teambaze/notifications";
 import { withClubAccess } from "../../../../../lib/club-route";
 import { dispatchEmail } from "../../../../../lib/email";
@@ -41,6 +41,57 @@ export async function POST(req: Request, { params }: RouteParams): Promise<Respo
     if (!parsed.ok) return Response.json({ error: "invalid_request", fields: parsed.errors }, { status: 400 });
 
     const db = getDb();
+    const [existingMembership] = await db
+      .select({ id: clubMemberships.id, status: clubMemberships.membershipStatus })
+      .from(clubMemberships)
+      .innerJoin(users, eq(users.id, clubMemberships.userId))
+      .where(
+        and(
+          eq(clubMemberships.clubId, clubId),
+          eq(users.normalizedEmail, parsed.value.email),
+          inArray(clubMemberships.membershipStatus, ["active", "pending", "suspended"]),
+        ),
+      )
+      .limit(1);
+    if (existingMembership) {
+      return Response.json(
+        {
+          error: "duplicate_membership",
+          message: "This person is already a member of the club. Open Members and use Roles to add or change roles.",
+          membershipId: existingMembership.id,
+          status: existingMembership.status,
+        },
+        { status: 409 },
+      );
+    }
+    const [existingInvitation] = await db
+      .select({
+        id: invitations.id,
+        email: invitations.invitedEmail,
+        intendedRole: invitations.intendedRole,
+        status: invitations.invitationStatus,
+      })
+      .from(invitations)
+      .where(
+        and(
+          eq(invitations.clubId, clubId),
+          eq(invitations.invitedEmail, parsed.value.email),
+          eq(invitations.invitationStatus, "pending"),
+          isNull(invitations.revokedAt),
+          gt(invitations.expiresAt, new Date()),
+        ),
+      )
+      .limit(1);
+    if (existingInvitation) {
+      return Response.json(
+        {
+          error: "duplicate_invitation",
+          message: "This email already has a pending invitation. Use the existing invitation; after acceptance, add more roles from Members.",
+          invitation: existingInvitation,
+        },
+        { status: 409 },
+      );
+    }
     const token = randomBytes(32).toString("base64url");
     const invitation = await createClubInvitation(db, {
       clubId,

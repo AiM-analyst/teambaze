@@ -60,7 +60,7 @@ export interface RolesResponse {
 
 export type ApiResult<T> =
   | { ok: true; data: T }
-  | { ok: false; status: number; error: string; message?: string; fields?: Array<{ field: string; message: string }> };
+  | { ok: false; status: number; error: string; message?: string; fields?: Array<{ field: string; message: string }>; details?: Record<string, unknown> };
 
 export function memberListUrl(clubId: string, params: MemberListParams = {}): string {
   const url = new URL(`/api/clubs/${encodeURIComponent(clubId)}/members`, "http://local");
@@ -93,6 +93,7 @@ export async function apiFetch<T>(url: string, init?: RequestInit): Promise<ApiR
         fields: Array.isArray(body.fields)
           ? (body.fields as Array<{ field: string; message: string }>)
           : undefined,
+        details: body,
       };
     }
     return { ok: true, data: body as T };
