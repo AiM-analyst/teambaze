@@ -15,7 +15,7 @@ export function slugify(value: string): string {
 export function validateClubCreate(body: unknown): Validation<{
   name: string; organisationType: OrganisationType; shortName: string | null; description: string | null; history: string | null;
   contactEmail: string | null; contactPhone: string | null; websiteUrl: string | null; address: string | null; city: string | null;
-  state: string | null; country: string | null; timezone: string; currency: string;
+  state: string | null; country: string | null; timezone: string; currency: string; homeVenueName: string | null;
 }> {
   if (!body || typeof body !== "object" || Array.isArray(body)) return { ok: false, errors: [{ field: "", message: "Request body must be a JSON object." }] };
   const b = body as Record<string, unknown>;
@@ -56,7 +56,7 @@ export function validateClubCreate(body: unknown): Validation<{
     contactEmail, contactPhone,
     websiteUrl: clean(b.websiteUrl, 2048) || null, address: clean(b.address, 500) || null,
     city, state, country,
-    timezone, currency,
+    timezone, currency, homeVenueName: clean(b.homeVenueName, 200) || `${name} Home Ground`,
   } };
 }
 

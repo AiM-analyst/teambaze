@@ -1,11 +1,12 @@
 import { Alert, Badge, Card, Tabs } from "@teambaze/ui";
 import { eq } from "drizzle-orm";
-import { clubs, getDb } from "@teambaze/database";
+import { clubs, getDb, venues } from "@teambaze/database";
 import { BrandingForm } from "../../../components/onboarding/OnboardingFlow";
 import { ClubProfileEditor } from "../../../components/operations/ClubProfileEditor";
 import { MfaEnrollment } from "../../../components/security/MfaEnrollment";
 import { AccountDeletion } from "../../../components/security/AccountDeletion";
 import { IntegrationsPanel } from "../../../components/settings/IntegrationsPanel";
+import { UserProfileEditor } from "../../../components/settings/UserProfileEditor";
 import { getCurrentUser } from "../../../lib/auth";
 import { getWorkspace } from "../../../lib/club-workspace";
 import { allIntegrationStatuses } from "../../../lib/integrations";
@@ -42,6 +43,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { s
       </div>
     );
   }
+  const [homeVenue] = club.homeVenueId ? await getDb().select({ name: venues.name }).from(venues).where(eq(venues.id, club.homeVenueId)).limit(1) : [];
 
   const canManageClub = workspace.permissions.includes("club.manage");
   const requestedSection = searchParams.section ?? "profile";
@@ -84,6 +86,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: { s
             id: "profile",
             label: "Club Profile",
             panel: (
+              <>
+              <UserProfileEditor initial={{ firstName: session?.user.firstName ?? "", lastName: session?.user.lastName ?? "", displayName: session?.user.displayName ?? workspace.user.name, profileImageUrl: session?.user.profileImageUrl ?? "", email: workspace.user.email }} />
               <Card>
                 <div className="tb-cardhead">
                   <div className="tb-row" style={{ gap: "var(--d-space-sm)" }}>
@@ -102,6 +106,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { s
                     name: club.name, contactEmail: club.contactEmail ?? "",
                     contactPhone: club.contactPhone ?? "", websiteUrl: club.websiteUrl ?? "",
                     address: club.address ?? "", city: club.city ?? "", state: club.state ?? "", country: club.country ?? "",
+                    homeVenueName: homeVenue?.name ?? "",
                   }} />
                 )}
                 <dl className="tb-kv">
@@ -115,7 +120,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { s
                   <dt>Time zone</dt><dd>{club.timezone}</dd>
                   <dt>Last updated</dt><dd>{formatDate(club.updatedAt)}</dd>
                 </dl>
-              </Card>
+              </Card></>
             ),
           },
           ...(canManageClub ? [{

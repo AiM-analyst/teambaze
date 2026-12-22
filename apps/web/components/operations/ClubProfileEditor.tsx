@@ -6,7 +6,7 @@ import { Alert, Button, Select, TextInput } from "@teambaze/ui";
 import { COUNTRY_OPTIONS, citiesForCountry, dialCodeForCountry, normalisePhoneForCountry, regionsForCountry } from "../../lib/regions";
 import { apiFetch } from "../../lib/member-api";
 
-type Profile = { name: string; contactEmail: string; contactPhone: string; websiteUrl: string; address: string; city: string; state: string; country: string };
+type Profile = { name: string; contactEmail: string; contactPhone: string; websiteUrl: string; address: string; city: string; state: string; country: string; homeVenueName?: string };
 
 export function ClubProfileEditor({ clubId, profile }: { clubId: string; profile: Profile }) {
   const [values, setValues] = useState(profile);
@@ -23,7 +23,7 @@ export function ClubProfileEditor({ clubId, profile }: { clubId: string; profile
   ] as const;
   const stateOptions = regionsForCountry(values.country);
   const cityOptions = citiesForCountry(values.country);
-  const changed = fields.some(({ key }) => values[key] !== saved[key]) || values.websiteUrl !== saved.websiteUrl || values.address !== saved.address || values.country !== saved.country || values.city !== saved.city || values.state !== saved.state;
+  const changed = fields.some(({ key }) => values[key] !== saved[key]) || values.websiteUrl !== saved.websiteUrl || values.address !== saved.address || values.country !== saved.country || values.city !== saved.city || values.state !== saved.state || values.homeVenueName !== saved.homeVenueName;
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -44,6 +44,10 @@ export function ClubProfileEditor({ clubId, profile }: { clubId: string; profile
     if (!response.ok) {
       setResult("error");
       return;
+    }
+    if (nextValues.homeVenueName !== saved.homeVenueName) {
+      const venueResponse = await apiFetch(`/api/clubs/${clubId}/venues`, { method: "PATCH", body: JSON.stringify({ name: nextValues.homeVenueName, address: nextValues.address }) });
+      if (!venueResponse.ok) { setPending(false); setResult("error"); return; }
     }
     const updated = { ...nextValues };
     for (const { key } of fields) updated[key] = response.data.profile[key] ?? "";
@@ -86,6 +90,7 @@ export function ClubProfileEditor({ clubId, profile }: { clubId: string; profile
         }} />
         {cityMode === "OTHER" && <TextInput label="City name" id="club-profile-city-other" value={values.city} required onChange={(event) => { setValues({ ...values, city: event.target.value }); setResult(null); }} />}
         <TextInput label="Street / ground address" id="club-profile-address" value={values.address} required placeholder="Street address or ground address" onChange={(event) => { setValues({ ...values, address: event.target.value }); setResult(null); }} />
+        <TextInput label="Home venue" id="club-profile-home-venue" value={values.homeVenueName ?? ""} required placeholder="e.g. Westland Cricket Ground" onChange={(event) => { setValues({ ...values, homeVenueName: event.target.value }); setResult(null); }} />
         <TextInput label="Public website URL" id="club-profile-websiteUrl" type="url" maxLength={2048} value={values.websiteUrl} disabled={pending} onChange={(event) => { setValues({ ...values, websiteUrl: event.target.value }); setResult(null); }} />
       </div>
       {result === "saved" && <Alert tone="success" title="Club profile saved" />}

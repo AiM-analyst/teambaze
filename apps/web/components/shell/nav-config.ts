@@ -30,6 +30,7 @@ export const CLUB_ADMIN_NAV: Array<NavGroup> = [
     links: [
       { id: "members", label: "Members", href: "/members", icon: "Users" },
       { id: "teams", label: "Teams & Squads", href: "/teams", icon: "UsersRound" },
+      { id: "communications", label: "Communications", href: "/communications", icon: "Megaphone" },
     ],
   },
   {
@@ -166,6 +167,7 @@ export const NAV_REQUIRED_PERMISSION: Record<string, string> = {
   "coach-reports": "fixtures.view",
   members: "members.view",
   teams: "teams.view",
+  communications: "club.manage",
   fixtures: "fixtures.view",
   calendar: "fixtures.view",
   seasons: "fixtures.view",

@@ -80,10 +80,10 @@ export async function changeCricketScorecard(db: Db, opts: {
       if (!draft || !result) return { ok: false, code: "incomplete_scorecard" } as const;
       const score = (side: "home" | "away") =>
         draft.innings.filter((innings) => innings.side === side).map(compactInningsScore).filter(Boolean).join(" & ") || null;
-      const team = result.outcome === "home" ? match?.home : match?.away;
+      const clubIsHome = Boolean(match?.homeTeamId) || !match?.awayTeamId;
       const summary = result.outcome === "home" || result.outcome === "away"
-        ? [`${team} won`, result.margin].filter(Boolean).join(" ")
-        : result.margin || ({ tie: "Match tied", draw: "Match drawn", no_result: "No result" }[result.outcome]);
+        ? (result.outcome === (clubIsHome ? "home" : "away") ? "Win" : "Loss")
+        : ({ tie: "Draw", draw: "Draw", no_result: "No result" }[result.outcome]);
       await tx.update(cricketScorecards).set({ published: draft, publishedAt: now, updatedAt: now })
         .where(eq(cricketScorecards.fixtureId, opts.fixtureId));
       await tx.update(fixtures).set({

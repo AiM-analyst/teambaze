@@ -32,5 +32,5 @@ export default async function TeamsPage() {
     );
   }
 
-  return <TeamsWorkspace clubId={workspace.club.id} permissions={workspace.permissions} />;
+  return <TeamsWorkspace clubId={workspace.club.id} permissions={workspace.permissions} clubLogoUrl={workspace.club.logoUrl} />;
 }

@@ -35,7 +35,7 @@ export interface AppShellProps {
   club: { id: string; name: string; logoUrl: string | null; primaryColour?: string | null; secondaryColour?: string | null };
   clubAdmin?: boolean;
   clubs: TopbarClub[];
-  user: { name: string; email: string; initials: string };
+  user: { name: string; email: string; initials: string; profileImageUrl?: string | null };
   roleLabel: string;
   children: React.ReactNode;
 }
@@ -103,6 +103,7 @@ export function AppShell({
       userName={user.name}
       userRole={roleLabel}
       userInitials={user.initials}
+      userImage={user.profileImageUrl}
       activeId={activeId}
     />
   );

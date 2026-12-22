@@ -19,6 +19,7 @@ import {
   roles,
   sports,
   teams,
+  venues,
   users,
 } from "./schema/index.js";
 import type { Db } from "./client.js";
@@ -49,6 +50,7 @@ export interface CreateClubInput {
   timezone: string;
   currency: string;
   primarySportKey?: string;
+  homeVenueName?: string | null;
 }
 
 export type OnboardingResult<T> =
@@ -147,6 +149,17 @@ export async function createClubWithOwner(
         })
         .returning();
       clubId = club.id;
+
+      // A club is not complete without a place to play. Keep the venue as a
+      // first-class row so fixtures and training can reference it immediately.
+      const venueName = input.homeVenueName?.trim().slice(0, 200) || `${input.name.trim()} Home Ground`;
+      const [venue] = await tx.insert(venues).values({
+        clubId,
+        name: venueName,
+        address: input.address ?? null,
+        status: "active",
+      }).returning({ id: venues.id });
+      await tx.update(clubs).set({ homeVenueId: venue.id, updatedAt: new Date() }).where(eq(clubs.id, clubId));
     } catch {
       return { ok: false, code: "slug_taken" };
     }

@@ -148,4 +148,10 @@ export const memberApi = {
       `/api/clubs/${encodeURIComponent(clubId)}/members/${encodeURIComponent(membershipId)}/roles`,
       { method: "PATCH", body: JSON.stringify(input) },
     ),
+
+  remove: (clubId: string, membershipId: string) =>
+    apiFetch<{ ok: true; membershipId: string }>(
+      `/api/clubs/${encodeURIComponent(clubId)}/members/${encodeURIComponent(membershipId)}`,
+      { method: "DELETE" },
+    ),
 };

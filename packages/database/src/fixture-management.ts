@@ -20,6 +20,30 @@ export const FIXTURE_STATUS_VALUES = [
 ] as const;
 export type FixtureStatusValue = (typeof FIXTURE_STATUS_VALUES)[number];
 
+/** Derive the club-facing outcome whenever both sides have numeric scores. */
+export function automaticFixtureResult(input: {
+  homeScore?: string | null;
+  awayScore?: string | null;
+  homeTeamId?: string | null;
+  awayTeamId?: string | null;
+}): "Win" | "Loss" | "Draw" | null {
+  if (input.homeScore == null || input.awayScore == null) return null;
+  const parseScore = (value: string) => {
+    const match = value.match(/^\s*(\d+)/);
+    return match ? Number(match[1]) : Number.NaN;
+  };
+  const home = parseScore(input.homeScore);
+  const away = parseScore(input.awayScore);
+  if (!Number.isFinite(home) || !Number.isFinite(away)) return null;
+  if (home === away) return "Draw";
+  // A normal external fixture has exactly one local team. For an internal
+  // fixture, the home team is the club-facing side by convention.
+  const clubIsHome = Boolean(input.homeTeamId) || !input.awayTeamId;
+  const clubScore = clubIsHome ? home : away;
+  const opponentScore = clubIsHome ? away : home;
+  return clubScore > opponentScore ? "Win" : "Loss";
+}
+
 export interface FixtureSummary {
   id: string;
   homeTeamId: string | null;
@@ -168,6 +192,7 @@ export async function createClubFixture(
   if (!(await assertClubScoped(db, opts.clubId, opts.input))) {
     return { ok: false, code: "invalid_team" };
   }
+  const automaticResult = automaticFixtureResult(opts.input);
 
   return db.transaction(async (tx) => {
     const [created] = await tx
@@ -180,10 +205,10 @@ export async function createClubFixture(
         venueId: opts.input.venueId ?? null,
         seasonId: opts.input.seasonId ?? null,
         scheduledAt,
-        fixtureStatus: status as FixtureStatusValue,
+        fixtureStatus: automaticResult ? "completed" : (status as FixtureStatusValue),
         homeScore: opts.input.homeScore ?? null,
         awayScore: opts.input.awayScore ?? null,
-        resultSummary: opts.input.resultSummary ?? null,
+        resultSummary: automaticResult ?? opts.input.resultSummary ?? null,
         updatedAt: new Date(),
       })
       .returning({ id: fixtures.id });
@@ -250,6 +275,18 @@ export async function updateClubFixture(
 
     if (!(await assertClubScoped(tx, opts.clubId, opts.input))) {
       return { ok: false, code: "invalid_team" };
+    }
+
+    const automaticResult = automaticFixtureResult({
+      homeScore: opts.input.homeScore === undefined ? existing.homeScore : opts.input.homeScore,
+      awayScore: opts.input.awayScore === undefined ? existing.awayScore : opts.input.awayScore,
+      homeTeamId: home,
+      awayTeamId: away,
+    });
+    if (automaticResult) {
+      values.resultSummary = automaticResult;
+      values.fixtureStatus = "completed";
+      if (existing.fixtureStatus !== "completed") values.completedAt = new Date();
     }
 
     const resultChanged = (

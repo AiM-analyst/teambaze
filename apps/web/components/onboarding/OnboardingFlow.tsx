@@ -68,6 +68,7 @@ export interface ClubDraft {
  name?: string; shortName?: string; description?: string; history?: string;
  contactEmail?: string; contactPhone?: string; address?: string; city?: string; state?: string;
  country?: string; timezone?: string; currency?: string; websiteUrl?: string;
+ homeVenueName?: string;
 }
 
 function AvailabilityStatus({ field, status }: { field: "Club name" | "Short name"; status: "idle" | "checking" | "available" | "taken" }) {
@@ -87,7 +88,7 @@ export function ClubIdentityForm({
   organisationType?: string;
 }) {
  const router = useRouter();
- const [form, setForm] = React.useState({ name: initial.name ?? "", shortName: initial.shortName ?? "", description: initial.description ?? "", history: initial.history ?? "", contactEmail: initial.contactEmail ?? "", contactPhone: initial.contactPhone ?? "", websiteUrl: initial.websiteUrl ?? "", address: initial.address ?? "", city: initial.city ?? "", state: initial.state ?? "", country: initial.country ?? "", timezone: initial.timezone ?? "Europe/London", currency: initial.currency ?? "GBP" });
+ const [form, setForm] = React.useState({ name: initial.name ?? "", shortName: initial.shortName ?? "", description: initial.description ?? "", history: initial.history ?? "", contactEmail: initial.contactEmail ?? "", contactPhone: initial.contactPhone ?? "", websiteUrl: initial.websiteUrl ?? "", address: initial.address ?? "", city: initial.city ?? "", state: initial.state ?? "", country: initial.country ?? "", timezone: initial.timezone ?? "Europe/London", currency: initial.currency ?? "GBP", homeVenueName: initial.homeVenueName ?? "" });
  const [error, setError] = React.useState<string | null>(null);
  const [busy, setBusy] = React.useState(false);
  const [availability, setAvailability] = React.useState<{ name: "idle" | "checking" | "available" | "taken"; shortName: "idle" | "checking" | "available" | "taken" }>({ name: "idle", shortName: "idle" });
@@ -188,6 +189,7 @@ export function ClubIdentityForm({
  }} options={[{ value: "", label: form.country ? "Choose a city" : "Choose a country first" }, ...cityOptions, { value: "OTHER", label: "Other / not listed" }]} />
  {cityMode === "OTHER" && <TextInput label="City name" id="club-city-other" value={form.city} onChange={set("city")} placeholder="Enter your city" required />}
  <TextInput label="Street / ground address" id="club-address" value={form.address} onChange={set("address")} placeholder="Street address or ground address" required />
+ <TextInput label="Home venue" id="club-venue" value={form.homeVenueName} onChange={set("homeVenueName")} placeholder="e.g. Westland Cricket Ground" required />
  <Select label="Time zone" id="club-tz" value={form.timezone} required onChange={set("timezone")} options={TIMEZONE_OPTIONS.map((timezone) => ({ ...timezone }))} />
  <Select label="Currency" id="club-currency" value={form.currency} required onChange={set("currency")} options={CURRENCY_OPTIONS.map((currency) => ({ ...currency }))} />
  </div>

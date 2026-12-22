@@ -206,7 +206,7 @@ export function MemberDetailsDialog({
   membershipId: string | null;
   permissions: readonly string[];
   onClose: () => void;
-  onAction: (member: Member, action: "approve" | "suspend" | "reinstate") => void;
+  onAction: (member: Member, action: "approve" | "suspend" | "reinstate" | "remove") => void;
   onChangeRoles: (member: Member) => void;
 }) {
   const [member, setMember] = React.useState<Member | null>(null);
@@ -263,6 +263,9 @@ export function MemberDetailsDialog({
             {actions.filter((a) => a.allowed).map((a) => (
               <Button key={a.key} onClick={() => onAction(member, a.key)}>{a.label}</Button>
             ))}
+            {can("members.suspend") && member.status !== "inactive" && (
+              <Button variant="destructive" onClick={() => onAction(member, "remove")}>Remove from club</Button>
+            )}
             {can("roles.manage") && (
               <Button variant="secondary" onClick={() => onChangeRoles(member)}>Manage Roles</Button>
             )}

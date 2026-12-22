@@ -46,6 +46,7 @@ export default async function DashboardLayout({
         name: workspace.user.name,
         email: workspace.user.email,
         initials: initials(workspace.user.name),
+        profileImageUrl: workspace.user.profileImageUrl,
       }}
       roleLabel={roleLabel(workspace.roles)}
     >

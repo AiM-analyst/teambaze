@@ -1,4 +1,5 @@
 import { ScheduleCreate } from "../../../components/operations/ScheduleCreate";
+import { CalendarBoard } from "../../../components/operations/CalendarBoard";
 import { Alert, Badge, Card, EmptyState } from "@teambaze/ui";
 import { asc, eq } from "drizzle-orm";
 import { clubs, getDb, teams, trainingSessions, listClubFixtures } from "@teambaze/database";
@@ -92,6 +93,7 @@ export default async function CalendarPage({searchParams}: {searchParams: {week?
     endsAt: row.endsAt ? new Date(row.endsAt) : null,
     status: row.sessionStatus,
     teamName: row.teamId ? teamNames.get(row.teamId) ?? "Team" : "All squads",
+    kind: "training" as const,
   }));
 
   const sessions = [
@@ -99,7 +101,7 @@ export default async function CalendarPage({searchParams}: {searchParams: {week?
     ...matches.filter((match) => match.scheduledAt && (!selectedSquad || match.homeTeamId === selectedSquad || match.awayTeamId === selectedSquad)).map((match) => ({
       id: match.id, title: `${match.homeTeamName ?? "Home"} vs ${match.awayTeamName ?? "Away"}`,
       startsAt: new Date(match.scheduledAt!), endsAt: null, status: match.fixtureStatus,
-      teamName: "Match", href: `/fixtures?match=${match.id}`,
+      teamName: "Match", href: `/fixtures?match=${match.id}`, kind: "fixture" as const,
     })),
   ].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
 
@@ -188,39 +190,13 @@ export default async function CalendarPage({searchParams}: {searchParams: {week?
           </select>
           <button className="tb-dash-select" type="submit">Apply filter</button>
         </form>
-        <div className="tb-cal-grid">
-          {days.map((day) => {
-            const dayKey = day.toISOString().slice(0, 10);
-            const daySessions = thisWeek.filter((s) => key(s.startsAt) === dayKey);
-            const isToday = dayKey === key(now);
-            return (
-              <div
-                className={isToday ? "tb-cal-day tb-cal-day--today" : "tb-cal-day"}
-                key={day.toISOString()}
-              >
-                <div className="tb-cal-day__head">
-                  <span className="tb-cal-day__dow">
-                    {day.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}
-                  </span>
-                  <span className="tb-cal-day__num">{day.getUTCDate()}</span>
-                </div>
-                <div className="tb-cal-day__body">
-                  {daySessions.length === 0 ? (
-                    <span className="tb-cal-day__empty">—</span>
-                  ) : (
-                    daySessions.map((s) => (
-                      <div className="tb-cal-chip" key={s.id}>
-                        <span className="tb-cal-chip__time">{timeLabel(s.startsAt, zone)}</span>
-                        <span className="tb-cal-chip__title">{s.href ? <a href={s.href}>{s.title}</a> : s.title}</span>
-                        <span className="tb-cal-chip__team">{s.teamName}</span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <CalendarBoard
+          clubId={workspace.club.id}
+          days={days.map((day) => day.toISOString().slice(0, 10))}
+          timeZone={zone}
+          canMove={workspace.permissions.includes("training.manage") || workspace.permissions.includes("fixtures.manage")}
+          events={thisWeek.map((session) => ({ id: session.id, title: session.title, startsAt: session.startsAt.toISOString(), endsAt: session.endsAt?.toISOString() ?? null, status: session.status, teamName: session.teamName, href: session.href, kind: session.kind }))}
+        />
       </Card>
 
       <Card>

@@ -154,6 +154,7 @@ export {
   listClubFixtures,
   createClubFixture,
   updateClubFixture,
+  automaticFixtureResult,
 } from "./fixture-management.js";
 export type {
   FixtureStatusValue,

@@ -551,7 +551,8 @@ function UpdateFixtureDialog({
             disabled={fixture.scorecardPublished}
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
-          placeholder="e.g. Won by 35 runs"
+          placeholder="Auto-calculated as Win, Loss or Draw when scores are entered"
+          hint="TeamBaze derives Win, Loss or Draw from the scores; use this field for an optional margin or note."
         />
         {error && <Alert tone="warning" title="Could not save">{error}</Alert>}
         <div className="tb-fixture-modal__actions">

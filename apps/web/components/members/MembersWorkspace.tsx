@@ -26,7 +26,7 @@ import { ImportMembersDialog } from "./ImportMembersDialog";
 import "./members.css";
 import { Eye, FileDown, UserPlus } from "lucide-react";
 
-type Action = "approve" | "suspend" | "reinstate";
+type Action = "approve" | "suspend" | "reinstate" | "remove";
 
 export function MembersWorkspace({
   clubId,
@@ -106,6 +106,9 @@ export function MembersWorkspace({
       case "reinstate":
         result = await memberApi.reinstate(clubId, member.membershipId);
         break;
+      case "remove":
+        result = await memberApi.remove(clubId, member.membershipId);
+        break;
     }
     setActionBusy(false);
     if (!result.ok) {
@@ -135,6 +138,12 @@ export function MembersWorkspace({
       message: "This restores Active status. Roles that were revoked stay revoked.",
       confirm: "Reinstate member",
       destructive: false,
+    },
+    remove: {
+      title: "Remove member from club",
+      message: "This removes the person from this club and revokes their club access. Their TeamBaze account and history are kept, so they can be invited again later.",
+      confirm: "Remove from club",
+      destructive: true,
     },
   };
 

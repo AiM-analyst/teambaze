@@ -28,7 +28,7 @@ export interface ShellHostProps {
   club: { id: string; name: string; logoUrl: string | null; primaryColour?: string | null; secondaryColour?: string | null };
   clubAdmin?: boolean;
   clubs: TopbarClub[];
-  user: { name: string; email: string; initials: string };
+  user: { name: string; email: string; initials: string; profileImageUrl?: string | null };
   roleLabel: string;
   /** Topbar title for routes not in the map (detail pages, e.g. a squad). */
   fallbackTitle?: string;

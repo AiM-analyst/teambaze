@@ -48,6 +48,7 @@ export interface SidebarProps {
   userName: string;
   userRole: string;
   userInitials: string;
+  userImage?: string | null;
   activeId?: string;
 }
 
@@ -65,6 +66,7 @@ export function Sidebar({
   userName,
   userRole,
   userInitials,
+  userImage,
   activeId,
   clubColour,
   clubSecondaryColour,
@@ -143,7 +145,7 @@ export function Sidebar({
       <div className="tb-sidebar__foot">
         <div className="tb-sidebar__profile">
           <span className="tb-sidebar__avatar" aria-hidden="true">
-            {userInitials}
+            {userImage ? <img src={userImage} alt="" className="tb-sidebar__avatar-image" /> : userInitials}
           </span>
           <div className="tb-sidebar__who">
             <p className="tb-sidebar__name">{userName}</p>

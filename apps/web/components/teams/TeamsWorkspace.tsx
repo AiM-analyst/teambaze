@@ -55,9 +55,11 @@ function message(error: string, fallback: string): string {
 export function TeamsWorkspace({
   clubId,
   permissions,
+  clubLogoUrl,
 }: {
   clubId: string;
   permissions: string[];
+  clubLogoUrl?: string | null;
 }) {
   const canManage = permissions.includes("teams.manage");
   const [teams, setTeams] = React.useState<TeamSummary[]>([]);
@@ -223,7 +225,7 @@ export function TeamsWorkspace({
               <article className="tb-team-card" key={team.id}>
                 <div className="tb-team-card__head">
                   <span className="tb-team-card__mark" aria-hidden="true">
-                    {team.name.trim().charAt(0).toUpperCase()}
+                    {clubLogoUrl ? <img src={clubLogoUrl} alt="" className="tb-team-card__logo" /> : team.name.trim().charAt(0).toUpperCase()}
                   </span>
                   <div className="tb-team-card__title">
                     <h3>{team.name}</h3>
@@ -315,6 +317,7 @@ function SquadDialog({
   const [pickUserId, setPickUserId] = React.useState("");
   const [removeTarget, setRemoveTarget] = React.useState<RosterEntry | null>(null);
   const [pickRole, setPickRole] = React.useState("player");
+  const [selectedMembers, setSelectedMembers] = React.useState<Set<string>>(new Set());
 
   const [editName, setEditName] = React.useState(team.name);
   const [editAge, setEditAge] = React.useState(team.ageGroup ?? "");
@@ -359,6 +362,18 @@ function SquadDialog({
       return;
     }
     setPickUserId("");
+    setReloadToken((n) => n + 1);
+    onChanged();
+  }
+
+  async function addSelectedMembers() {
+    if (!selectedMembers.size || busy) return;
+    setBusy(true); setError(null);
+    const results = await Promise.all([...selectedMembers].map((userId) => teamApi.addMember(clubId, team.id, { userId, membershipType: pickRole })));
+    const failed = results.filter((result) => !result.ok).length;
+    setBusy(false);
+    if (failed) setError(`${failed} member${failed === 1 ? "" : "s"} could not be added.`);
+    setSelectedMembers(new Set());
     setReloadToken((n) => n + 1);
     onChanged();
   }
@@ -483,6 +498,14 @@ function SquadDialog({
               <Button type="submit" loading={busy} disabled={!pickUserId}>
                 Add to squad
               </Button>
+              <div className="tb-bulk-picker">
+                <div className="tb-row" style={{ justifyContent: "space-between" }}>
+                  <strong>Add several members at once</strong>
+                  <button type="button" className="tb-link" onClick={() => setSelectedMembers(new Set(assignable.map((member) => member.userId)))}>Select all</button>
+                </div>
+                {assignable.map((member) => <label key={member.userId} className="tb-role-option"><input type="checkbox" checked={selectedMembers.has(member.userId)} onChange={() => setSelectedMembers((previous) => { const next = new Set(previous); if (next.has(member.userId)) next.delete(member.userId); else next.add(member.userId); return next; })} /><span>{member.name} <small>({member.email})</small></span></label>)}
+                <Button type="button" variant="secondary" loading={busy} disabled={!selectedMembers.size} onClick={() => void addSelectedMembers()}>Add selected ({selectedMembers.size})</Button>
+              </div>
             </form>
           )}
         </Card>
