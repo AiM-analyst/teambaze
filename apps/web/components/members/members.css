@@ -62,7 +62,7 @@
   align-items: center;
   padding: 0.25rem 0.625rem;
   border-radius: var(--d-radius-full, 9999px);
-  background-color: rgb(92 252 211 / 0.2);
+  background-color: color-mix(in srgb, var(--tb-club-primary, #5cfcd3) 20%, transparent);
   color: var(--d-secondary, #006b56);
   font-size: 0.6875rem;
   font-weight: 700;

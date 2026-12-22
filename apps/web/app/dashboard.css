@@ -265,7 +265,7 @@
   white-space: nowrap;
 }
 .tb-shell .tb-badge--mint {
-  background-color: rgb(92 252 211 / 0.4);
+  background-color: color-mix(in srgb, var(--tb-club-primary, #5cfcd3) 24%, transparent);
   color: var(--d-on-secondary-fixed-variant);
 }
 .tb-shell .tb-badge--periwinkle {
@@ -381,7 +381,7 @@
   outline: none;
   background-color: var(--d-surface-lowest);
   border-color: var(--d-secondary-fixed-dim);
-  box-shadow: 0 0 0 2px rgb(92 252 211 / 0.35);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tb-club-primary, #5cfcd3) 35%, transparent);
 }
 
 /* ==========================================================================
@@ -667,7 +667,7 @@
   width: 20rem;
   height: 20rem;
   border-radius: 50%;
-  background-color: rgb(92 252 211 / 0.1);
+  background-color: color-mix(in srgb, var(--tb-club-primary, #5cfcd3) 10%, transparent);
   filter: blur(48px);
   pointer-events: none;
 }
@@ -697,7 +697,7 @@
   width: 2rem;
   height: 2rem;
   border-radius: var(--d-radius-lg);
-  background-color: rgb(92 252 211 / 0.2);
+  background-color: color-mix(in srgb, var(--tb-club-primary, #5cfcd3) 20%, transparent);
   color: var(--d-secondary-fixed);
 }
 .tb-dash-copilot__title {
@@ -711,7 +711,7 @@
 .tb-dash-copilot__tag {
   padding: 2px 0.5rem;
   border-radius: var(--d-radius-full);
-  background-color: rgb(92 252 211 / 0.3);
+  background-color: color-mix(in srgb, var(--tb-club-primary, #5cfcd3) 30%, transparent);
   color: var(--d-secondary-fixed);
   font-size: var(--d-label-sm);
   font-weight: 700;
@@ -1053,7 +1053,7 @@
   z-index: 1;
 }
 .tb-dash-timeline__icon--accent {
-  background-color: rgb(92 252 211 / 0.4);
+  background-color: color-mix(in srgb, var(--tb-club-primary, #5cfcd3) 24%, transparent);
   color: var(--d-secondary);
 }
 .tb-dash-timeline__body {
