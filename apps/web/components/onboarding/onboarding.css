@@ -842,6 +842,11 @@
 .tb-onb__stepbar--4 { grid-template-columns: repeat(4, 1fr); }
 .tb-club__form { display: grid; gap: var(--tb-space-4); }
 .tb-club__grid { display: grid; gap: var(--tb-space-4); grid-template-columns: 1fr; }
+.tb-field-with-status { display: grid; gap: 4px; align-content: start; }
+.tb-availability { display: inline-flex; align-items: center; gap: 5px; margin: 0; font-size: var(--tb-text-xs); font-weight: var(--tb-weight-semibold); }
+.tb-availability--checking { color: var(--tb-text-muted); }
+.tb-availability--available { color: #087f5b; }
+.tb-availability--taken { color: var(--tb-danger, #b42318); }
 .tb-colour-picker { display: grid; gap: 10px; }
 .tb-colour-picker__label { color: var(--tb-text-strong); font-size: var(--tb-text-sm); font-weight: var(--tb-weight-semibold); }
 .tb-colour-picker__control { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px 6px 6px; border: 1px solid var(--tb-border-default); border-radius: var(--tb-radius-md); background: var(--tb-surface-card); transition: border-color .16s ease, box-shadow .16s ease; }

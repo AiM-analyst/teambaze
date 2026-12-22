@@ -1,5 +1,6 @@
 /** Pure validation helpers for real onboarding forms. */
 import { ORGANISATION_TYPES, type OrganisationType } from "@teambaze/database";
+import { dialCodeForCountry, phoneMatchesCountry } from "./regions";
 
 export interface FieldError { field: string; message: string }
 export type Validation<T> = { ok: true; value: T } | { ok: false; errors: FieldError[] };
@@ -25,19 +26,36 @@ export function validateClubCreate(body: unknown): Validation<{
   if (!ORGANISATION_TYPES.includes(org as OrganisationType)) errors.push({ field: "organisationType", message: "Choose a valid organisation type." });
   const timezone = clean(b.timezone, 64) || "Europe/London";
   try { new Intl.DateTimeFormat("en-GB", { timeZone: timezone }); } catch { errors.push({ field: "timezone", message: "Choose a valid time zone." }); }
-  const currency = clean(b.currency, 3).toUpperCase() || "GBP";
-  if (!/^[A-Z]{3}$/.test(currency)) errors.push({ field: "currency", message: "Currency must be a three-letter code." });
+  const currency = clean(b.currency, 3).toUpperCase();
+  if (!currency) errors.push({ field: "currency", message: "Choose a currency." });
+  else if (!/^[A-Z]{3}$/.test(currency)) errors.push({ field: "currency", message: "Currency must be a three-letter code." });
   const contactEmail = clean(b.contactEmail, 255);
-  if (contactEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactEmail)) errors.push({ field: "contactEmail", message: "Enter a valid contact email." });
+  if (!contactEmail) errors.push({ field: "contactEmail", message: "Enter a contact email." });
+  else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactEmail)) errors.push({ field: "contactEmail", message: "Enter a valid contact email." });
   const country = clean(b.country, 2).toUpperCase();
-  if (country && !/^[A-Z]{2}$/.test(country)) errors.push({ field: "country", message: "Country must be a two-letter code." });
+  if (!country) errors.push({ field: "country", message: "Choose a country." });
+  else if (!/^[A-Z]{2}$/.test(country)) errors.push({ field: "country", message: "Country must be a two-letter code." });
+  const contactPhone = clean(b.contactPhone, 32);
+  if (!contactPhone) errors.push({ field: "contactPhone", message: "Enter a contact phone number." });
+  else if (!/^\+\d[\d\s().-]{6,30}$/.test(contactPhone)) errors.push({ field: "contactPhone", message: "Use an international phone number, including the country code." });
+  else if (country && dialCodeForCountry(country) && !phoneMatchesCountry(contactPhone, country)) {
+    errors.push({ field: "contactPhone", message: `Phone number must use the ${dialCodeForCountry(country)} country code.` });
+  }
+  const address = clean(b.address, 500);
+  if (!address) errors.push({ field: "address", message: "Enter a street or ground address." });
+  const state = clean(b.state, 120);
+  if (!state) errors.push({ field: "state", message: "Choose or enter a state, province, or region." });
+  const city = clean(b.city, 120);
+  if (!city) errors.push({ field: "city", message: "Choose or enter a city." });
+  const description = clean(b.description, 5000);
+  if (!description) errors.push({ field: "description", message: "Add a short club description." });
   if (errors.length) return { ok: false, errors };
   return { ok: true, value: {
     name, organisationType: org as OrganisationType, shortName: clean(b.shortName, 64) || null,
-    description: clean(b.description, 5000) || null, history: clean(b.history, 5000) || null,
-    contactEmail: contactEmail || null, contactPhone: clean(b.contactPhone, 32) || null,
+    description, history: clean(b.history, 5000) || null,
+    contactEmail, contactPhone,
     websiteUrl: clean(b.websiteUrl, 2048) || null, address: clean(b.address, 500) || null,
-    city: clean(b.city, 120) || null, state: clean(b.state, 120) || null, country: country || null,
+    city, state, country,
     timezone, currency,
   } };
 }

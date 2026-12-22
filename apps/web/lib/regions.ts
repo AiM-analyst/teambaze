@@ -94,6 +94,29 @@ export const CURRENCY_OPTIONS = [
   { value: "CHF", label: "CHF — Swiss franc" },
 ] as const;
 
+/** International calling prefixes used to keep club phone numbers aligned with country. */
+export const COUNTRY_DIAL_CODES: Record<string, string> = {
+  GB: "+44",
+  IE: "+353",
+  NG: "+234",
+  GH: "+233",
+  ZA: "+27",
+  KE: "+254",
+  UG: "+256",
+  TZ: "+255",
+  US: "+1",
+  CA: "+1",
+  AU: "+61",
+  NZ: "+64",
+  IN: "+91",
+  PK: "+92",
+  AE: "+971",
+  FR: "+33",
+  DE: "+49",
+  ES: "+34",
+  NL: "+31",
+};
+
 export type LocationOption = { value: string; label: string };
 
 function choices(values: string[]): LocationOption[] {
@@ -168,6 +191,37 @@ export function citiesForCountry(country: string | null | undefined): LocationOp
 
 export function countryDefaults(country: string | null | undefined): { timezone: string; currency: string } | null {
   return COUNTRY_DEFAULTS[country ?? ""] ?? null;
+}
+
+export function dialCodeForCountry(country: string | null | undefined): string {
+  return COUNTRY_DIAL_CODES[country ?? ""] ?? "";
+}
+
+/**
+ * Keep a phone value in a predictable international format. This deliberately
+ * does not attempt to prove that a number is assigned; it only applies the
+ * selected country's calling code and removes a duplicated local trunk zero.
+ */
+export function normalisePhoneForCountry(value: string, country: string | null | undefined): string {
+  const raw = value.trim();
+  if (!raw) return "";
+  const dial = dialCodeForCountry(country);
+  if (!dial) return raw;
+
+  let digits = raw.replace(/[^\d+]/g, "").replace(/^00/, "").replace(/^\+/, "");
+  const knownCodes = Object.values(COUNTRY_DIAL_CODES)
+    .map((code) => code.slice(1))
+    .sort((a, b) => b.length - a.length);
+  const existingCode = knownCodes.find((code) => digits.startsWith(code) && digits.length > code.length + 6);
+  if (existingCode) digits = digits.slice(existingCode.length);
+  digits = digits.replace(/^0+/, "");
+  return digits ? `${dial} ${digits}` : dial;
+}
+
+export function phoneMatchesCountry(value: string, country: string | null | undefined): boolean {
+  const dial = dialCodeForCountry(country);
+  if (!dial) return true;
+  return value.replace(/[^\d+]/g, "").startsWith(dial);
 }
 
 export function countryLabel(code: string | null | undefined): string {

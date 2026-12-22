@@ -1,5 +1,5 @@
 /** Create a real club tenant and its owner membership. */
-import { createClubWithOwner, getDb, type OrganisationType } from "@teambaze/database";
+import { createClubWithOwner, getDb, isClubSlugTaken, type OrganisationType } from "@teambaze/database";
 import { getCurrentUser } from "../../../../lib/auth";
 import { ACTIVE_CLUB_COOKIE } from "../../../../lib/club-workspace";
 import { slugify, validateClubCreate } from "../../../../lib/onboarding-validation";
@@ -14,9 +14,21 @@ export async function POST(req: Request): Promise<Response> {
   try { body = await req.json(); } catch { return Response.json({ error: "invalid_request" }, { status: 400 }); }
   const parsed = validateClubCreate(body);
   if (!parsed.ok) return Response.json({ error: "invalid_request", fields: parsed.errors }, { status: 400 });
+  const nameSlug = slugify(parsed.value.name);
   const slug = slugify(parsed.value.shortName || parsed.value.name);
   if (slug.length < 2) return Response.json({ error: "invalid_request", message: "Choose a club name that can form a URL slug." }, { status: 400 });
-  const result = await createClubWithOwner(getDb(), {
+  const db = getDb();
+  const [nameTaken, shortNameTaken] = await Promise.all([
+    isClubSlugTaken(db, nameSlug),
+    isClubSlugTaken(db, slug),
+  ]);
+  if (nameTaken) {
+    return Response.json({ error: "name_taken", message: "A club with this name already exists." }, { status: 409 });
+  }
+  if (shortNameTaken) {
+    return Response.json({ error: "short_name_taken", message: "That short name is already in use. Choose another one." }, { status: 409 });
+  }
+  const result = await createClubWithOwner(db, {
     userId: session.user.id,
     ...parsed.value,
     slug,

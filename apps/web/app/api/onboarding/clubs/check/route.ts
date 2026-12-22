@@ -1,8 +1,9 @@
 /**
- * Live duplicate club-name check for the identity form.
+ * Live duplicate club-name and short-name check for the identity form.
  *
  * Advisory only: the POST /api/onboarding/clubs handler still enforces the
- * unique slug constraint and returns 409 slug_taken. This endpoint exists so
+ * name/short-name checks and the unique slug constraint remain authoritative.
+ * This endpoint exists so
  * the form can warn while the user types instead of after a failed submit.
  */
 import { getDb, isClubSlugTaken } from "@teambaze/database";
@@ -15,19 +16,32 @@ export async function GET(req: Request): Promise<Response> {
   const session = await getCurrentUser();
   if (!session) return Response.json({ error: "unauthenticated" }, { status: 401 });
 
-  // Must mirror POST /api/onboarding/clubs exactly: slug comes from shortName
-  // when present, otherwise name. Otherwise the warning would fire on the wrong key.
   const params = new URL(req.url).searchParams;
-  const slug = slugify(params.get("shortName") || params.get("name") || "");
-  if (slug.length < 2) {
-    return Response.json({ taken: false, slug }, { headers: { "Cache-Control": "no-store" } });
+  const nameSlug = slugify(params.get("name") || "");
+  const shortNameInput = params.get("shortName") || "";
+  const shortNameSlug = slugify(shortNameInput || params.get("name") || "");
+  if (nameSlug.length < 2 && shortNameSlug.length < 2) {
+    return Response.json(
+      { taken: false, nameTaken: false, shortNameTaken: false, nameSlug, shortNameSlug },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   }
 
   try {
-    const taken = await isClubSlugTaken(getDb(), slug);
-    return Response.json({ taken, slug }, { headers: { "Cache-Control": "no-store" } });
+    const db = getDb();
+    const [nameTaken, shortNameTaken] = await Promise.all([
+      nameSlug.length >= 2 ? isClubSlugTaken(db, nameSlug) : Promise.resolve(false),
+      shortNameSlug.length >= 2 ? isClubSlugTaken(db, shortNameSlug) : Promise.resolve(false),
+    ]);
+    return Response.json(
+      { taken: nameTaken || shortNameTaken, nameTaken, shortNameTaken, nameSlug, shortNameSlug },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch {
     // Never block the form on a check failure; POST remains authoritative.
-    return Response.json({ taken: false, slug, degraded: true }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json(
+      { taken: false, nameTaken: false, shortNameTaken: false, nameSlug, shortNameSlug, degraded: true },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   }
 }

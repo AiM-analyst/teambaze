@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Building2, GraduationCap, Network } from "lucide-react";
+import { CheckCircle2, CircleX, Building2, GraduationCap, Network } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Alert, Badge, Button, Card, Select, TextInput, Textarea } from "@teambaze/ui";
-import { COUNTRY_OPTIONS, CURRENCY_OPTIONS, TIMEZONE_OPTIONS, citiesForCountry, countryDefaults, regionsForCountry } from "../../lib/regions";
+import { COUNTRY_OPTIONS, CURRENCY_OPTIONS, TIMEZONE_OPTIONS, citiesForCountry, countryDefaults, dialCodeForCountry, normalisePhoneForCountry, regionsForCountry } from "../../lib/regions";
 
 type Json = Record<string, unknown>;
 
@@ -12,7 +12,8 @@ async function submitJson<T>(url: string, method: string, body: Json): Promise<{
  try {
  const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
  const data = await res.json();
- if (!res.ok || data.ok === false) return { ok: false, error: data.message ?? data.error ?? "The request could not be completed." };
+ const fieldMessage = Array.isArray(data.fields) ? data.fields.find((field: unknown) => field && typeof field === "object" && "message" in field)?.message : undefined;
+ if (!res.ok || data.ok === false) return { ok: false, error: data.message ?? fieldMessage ?? data.error ?? "The request could not be completed." };
  return { ok: true, data };
  } catch {
  return { ok: false, error: "Network error. Check your connection and try again." };
@@ -67,6 +68,13 @@ export interface ClubDraft {
  country?: string; timezone?: string; currency?: string; websiteUrl?: string;
 }
 
+function AvailabilityStatus({ field, status }: { field: "Club name" | "Short name"; status: "idle" | "checking" | "available" | "taken" }) {
+ if (status === "idle") return null;
+ if (status === "checking") return <p className="tb-availability tb-availability--checking" role="status">Checking {field.toLowerCase()} availability…</p>;
+ if (status === "taken") return <p className="tb-availability tb-availability--taken" role="alert"><CircleX size={15} aria-hidden="true" /> {field} already exists. Choose another.</p>;
+ return <p className="tb-availability tb-availability--available" role="status"><CheckCircle2 size={15} aria-hidden="true" /> {field} is available.</p>;
+}
+
 export function ClubIdentityForm({
   initial,
   existingClubId,
@@ -80,8 +88,7 @@ export function ClubIdentityForm({
  const [form, setForm] = React.useState({ name: initial.name ?? "", shortName: initial.shortName ?? "", description: initial.description ?? "", history: initial.history ?? "", contactEmail: initial.contactEmail ?? "", contactPhone: initial.contactPhone ?? "", websiteUrl: initial.websiteUrl ?? "", address: initial.address ?? "", city: initial.city ?? "", state: initial.state ?? "", country: initial.country ?? "", timezone: initial.timezone ?? "Europe/London", currency: initial.currency ?? "GBP" });
  const [error, setError] = React.useState<string | null>(null);
  const [busy, setBusy] = React.useState(false);
- const [nameTaken, setNameTaken] = React.useState(false);
- const [checkingName, setCheckingName] = React.useState(false);
+ const [availability, setAvailability] = React.useState<{ name: "idle" | "checking" | "available" | "taken"; shortName: "idle" | "checking" | "available" | "taken" }>({ name: "idle", shortName: "idle" });
  const initialStates = regionsForCountry(initial.country);
  const initialCities = citiesForCountry(initial.country);
  const [stateMode, setStateMode] = React.useState(initial.state && initialStates.some((item) => item.value === initial.state) ? initial.state : initial.state ? "OTHER" : "");
@@ -95,71 +102,81 @@ export function ClubIdentityForm({
  // Live duplicate check: debounced 400ms, aborted on every keystroke. The POST
  // handler's 409 remains the source of truth; this only warns early.
  React.useEffect(() => {
- if (existingClubId) return;
+ if (existingClubId) { setAvailability({ name: "idle", shortName: "idle" }); return; }
  const name = form.name.trim();
  const shortName = form.shortName.trim();
- if (name.length < 2) { setNameTaken(false); setCheckingName(false); return; }
+ if (name.length < 2) { setAvailability({ name: "idle", shortName: "idle" }); return; }
  const controller = new AbortController();
- setCheckingName(true);
+ setAvailability({ name: "checking", shortName: shortName.length >= 2 ? "checking" : "idle" });
  const timer = setTimeout(async () => {
  try {
  const res = await fetch(`/api/onboarding/clubs/check?name=${encodeURIComponent(name)}&shortName=${encodeURIComponent(shortName)}`, { signal: controller.signal });
  const data = await res.json();
- if (!controller.signal.aborted) setNameTaken(Boolean(data.taken));
+ if (!controller.signal.aborted) setAvailability({
+   name: data.nameTaken ? "taken" : "available",
+   shortName: shortName.length >= 2 ? (data.shortNameTaken ? "taken" : "available") : "idle",
+ });
  } catch {
- if (!controller.signal.aborted) setNameTaken(false);
- } finally {
- if (!controller.signal.aborted) setCheckingName(false);
+ if (!controller.signal.aborted) setAvailability({ name: "idle", shortName: "idle" });
  }
  }, 400);
  return () => { clearTimeout(timer); controller.abort(); };
  }, [form.name, form.shortName, existingClubId]);
+ const nameTaken = availability.name === "taken";
+ const shortNameTaken = availability.shortName === "taken";
+ const checkingAvailability = availability.name === "checking" || availability.shortName === "checking";
  async function save(e: React.FormEvent) {
  e.preventDefault(); setBusy(true); setError(null);
+ const payload = { ...form, contactPhone: normalisePhoneForCountry(form.contactPhone, form.country) };
  if (existingClubId) {
- const res = await submitJson(`/api/clubs/${existingClubId}`, "PATCH", form);
+ const res = await submitJson(`/api/clubs/${existingClubId}`, "PATCH", payload);
  if (!res.ok) { setError(res.error ?? null); setBusy(false); return; }
  router.push(`/welcome/club/branding?clubId=${existingClubId}`);
  return;
  }
- const result = await submitJson<{ clubId: string }>("/api/onboarding/clubs", "POST", { ...form, organisationType });
+ const result = await submitJson<{ clubId: string }>("/api/onboarding/clubs", "POST", { ...payload, organisationType });
  if (!result.ok) { setError(result.error ?? null); setBusy(false); return; }
  router.push(`/welcome/club/branding?clubId=${result.data?.clubId}`);
  }
  return (
  <form className="tb-club__form" onSubmit={save}>
  <div className="tb-club__grid">
- <TextInput label="Club name" id="club-name" value={form.name} onChange={set("name")} required error={nameTaken ? "That club name is already taken. Try a different one." : undefined} hint={checkingName ? "Checking availability…" : undefined} />
- <TextInput label="Short name" id="club-short" value={form.shortName} onChange={set("shortName")} hint="Used in fixtures and member numbers" />
+ <div className="tb-field-with-status">
+  <TextInput label="Club name" id="club-name" value={form.name} onChange={set("name")} required error={nameTaken ? "That club name already exists." : undefined} />
+  <AvailabilityStatus field="Club name" status={availability.name} />
+ </div>
+ <div className="tb-field-with-status">
+  <TextInput label="Short name" id="club-short" value={form.shortName} onChange={set("shortName")} hint="Used in fixtures and member numbers" error={shortNameTaken ? "That short name already exists." : undefined} />
+  <AvailabilityStatus field="Short name" status={availability.shortName} />
+ </div>
  <TextInput label="Contact email" id="club-email" type="email" value={form.contactEmail} onChange={set("contactEmail")} required />
- <TextInput label="Contact phone" id="club-phone" value={form.contactPhone} onChange={set("contactPhone")} />
- <TextInput label="Address" id="club-address" value={form.address} onChange={set("address")} placeholder="Street address or ground address" />
- <Select label="Country / region" id="club-country" value={form.country} onChange={(e) => {
+ <TextInput label="Contact phone" id="club-phone" type="tel" inputMode="tel" autoComplete="tel" value={form.contactPhone} onChange={set("contactPhone")} onBlur={() => setForm((previous) => ({ ...previous, contactPhone: normalisePhoneForCountry(previous.contactPhone, previous.country) }))} required placeholder={dialCodeForCountry(form.country) ? `${dialCodeForCountry(form.country)} 20 0000 0000` : "+ country code and number"} hint={dialCodeForCountry(form.country) ? `Use the ${dialCodeForCountry(form.country)} country code.` : "Choose a country to set the calling code."} />
+ <Select label="Country / region" id="club-country" value={form.country} required onChange={(e) => {
    const country = e.target.value;
    const defaults = countryDefaults(country);
    setStateMode("");
    setCityMode("");
-   setForm((previous) => ({ ...previous, country, state: "", city: "", ...(defaults ?? {}) }));
+   setForm((previous) => ({ ...previous, country, state: "", city: "", contactPhone: normalisePhoneForCountry(previous.contactPhone, country), ...(defaults ?? {}) }));
  }} options={[{ value: "", label: "Choose a country or region" }, ...COUNTRY_OPTIONS.map((country) => ({ ...country }))]} />
- <Select label="State / province / region" id="club-state" value={stateMode} onChange={(e) => {
+ <Select label="State / province / region" id="club-state" value={stateMode} required onChange={(e) => {
    const value = e.target.value;
    setStateMode(value);
    setForm((previous) => ({ ...previous, state: value === "OTHER" ? "" : value }));
  }} options={[{ value: "", label: form.country ? "Choose a state or region" : "Choose a country first" }, ...stateOptions, { value: "OTHER", label: "Other / not listed" }]} />
- {stateMode === "OTHER" && <TextInput label="State / region name" id="club-state-other" value={form.state} onChange={set("state")} placeholder="Enter your state or region" />}
- <Select label="City" id="club-city" value={cityMode} onChange={(e) => {
+ {stateMode === "OTHER" && <TextInput label="State / region name" id="club-state-other" value={form.state} onChange={set("state")} placeholder="Enter your state or region" required />}
+ <Select label="City" id="club-city" value={cityMode} required onChange={(e) => {
    const value = e.target.value;
    setCityMode(value);
    setForm((previous) => ({ ...previous, city: value === "OTHER" ? "" : value }));
  }} options={[{ value: "", label: form.country ? "Choose a city" : "Choose a country first" }, ...cityOptions, { value: "OTHER", label: "Other / not listed" }]} />
- {cityMode === "OTHER" && <TextInput label="City name" id="club-city-other" value={form.city} onChange={set("city")} placeholder="Enter your city" />}
- <Select label="Time zone" id="club-tz" value={form.timezone} onChange={set("timezone")} options={TIMEZONE_OPTIONS.map((timezone) => ({ ...timezone }))} />
- <Select label="Currency" id="club-currency" value={form.currency} onChange={set("currency")} options={CURRENCY_OPTIONS.map((currency) => ({ ...currency }))} />
+ {cityMode === "OTHER" && <TextInput label="City name" id="club-city-other" value={form.city} onChange={set("city")} placeholder="Enter your city" required />}
+ <TextInput label="Street / ground address" id="club-address" value={form.address} onChange={set("address")} placeholder="Street address or ground address" required />
+ <Select label="Time zone" id="club-tz" value={form.timezone} required onChange={set("timezone")} options={TIMEZONE_OPTIONS.map((timezone) => ({ ...timezone }))} />
+ <Select label="Currency" id="club-currency" value={form.currency} required onChange={set("currency")} options={CURRENCY_OPTIONS.map((currency) => ({ ...currency }))} />
  </div>
- <Textarea label="Description" id="club-description" value={form.description} onChange={set("description")} />
- <Textarea label="Club history" id="club-history" value={form.history} onChange={set("history")} />
+ <Textarea label="Description" id="club-description" value={form.description} onChange={set("description")} required placeholder="Tell members what your club is about." />
  <Message error={error} success={null} />
- <nav className="tb-onb__stepnav"><Button type="submit" loading={busy} disabled={nameTaken || checkingName}>{existingClubId ? "Save identity" : "Create club"}</Button></nav>
+ <nav className="tb-onb__stepnav"><Button type="submit" loading={busy} disabled={nameTaken || shortNameTaken || checkingAvailability}>{existingClubId ? "Save identity" : "Create club"}</Button></nav>
  </form>
  );
 }
