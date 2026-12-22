@@ -1,0 +1,9 @@
+firstName,lastName,email,membershipType,team
+Jordan,Mensah,player.one@example.com,player,First XI
+Sofia,Ahmed,player.two@example.com,player,First XI
+Daniel,Okoro,player.three@example.com,player,Second XI
+Maya,Patel,player.four@example.com,player,Women's First XI
+Leo,Williams,player.five@example.com,player,Development XI
+Amara,Joseph,player.six@example.com,player,Under 19
+Noah,Clarke,player.seven@example.com,player,Under 15
+Grace,Mensah,player.eight@example.com,player,Under 15
