@@ -104,6 +104,28 @@ export interface Fixture {
   resultSummary: string | null;
 }
 
+export interface SeasonSummary {
+  id: string;
+  name: string;
+  startDate: string | null;
+  endDate: string | null;
+  status: string;
+}
+
+export interface VenueSummary {
+  id: string;
+  name: string;
+  address: string | null;
+}
+
+export const seasonApi = {
+  list: (clubId: string) => apiFetch<{ ok: true; seasons: SeasonSummary[] }>(base(clubId, "/seasons")),
+};
+
+export const venueApi = {
+  list: (clubId: string) => apiFetch<{ ok: true; venues: VenueSummary[]; homeVenueId: string | null }>(base(clubId, "/venues")),
+};
+
 export const fixtureApi = {
   list: (clubId: string) =>
     apiFetch<{ ok: true; fixtures: Fixture[] }>(base(clubId, "/fixtures")),
@@ -116,6 +138,8 @@ export const fixtureApi = {
       opponentName?: string | null;
       scheduledAt?: string | null;
       fixtureStatus?: string;
+      venueId?: string | null;
+      seasonId?: string | null;
     },
   ) =>
     apiFetch<{ ok: true; fixtureId: string }>(base(clubId, "/fixtures"), {
@@ -139,6 +163,12 @@ export const fixtureApi = {
       method: "PATCH",
       body: JSON.stringify(input),
     }),
+
+  importPlayCricketSeason: (clubId: string, seasonId: string) =>
+    apiFetch<{ ok: true; imported: number; skipped: number; total: number }>(
+      base(clubId, "/integrations/playcricket/fixtures"),
+      { method: "POST", body: JSON.stringify({ seasonId }) },
+    ),
 };
 
 /* ------------------------------- website ------------------------------ */
@@ -217,6 +247,11 @@ export const websiteApi = {
     apiFetch<{ ok: true; created: number; skipped: number; firstPageId: string | null }>(
       base(clubId, "/website/templates"),
       { method: "POST", body: JSON.stringify({ templateKey }) },
+    ),
+  importPlayCricketSeason: (clubId: string, seasonId: string) =>
+    apiFetch<{ ok: true; imported: number; skipped: number; total: number }>(
+      base(clubId, "/integrations/playcricket/fixtures"),
+      { method: "POST", body: JSON.stringify({ seasonId }) },
     ),
 
   listArticles: (clubId: string) =>

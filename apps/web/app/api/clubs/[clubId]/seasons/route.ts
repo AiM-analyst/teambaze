@@ -1,5 +1,15 @@
+import { asc, desc, eq } from "drizzle-orm";
 import { getDb, seasons } from "@teambaze/database";
 import { withClubAccess } from "../../../../../lib/club-route";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(_request: Request, { params }: { params: { clubId: string } }): Promise<Response> {
+  return withClubAccess(params.clubId, ["fixtures.view"], async ({ clubId }) => {
+    const rows = await getDb().select().from(seasons).where(eq(seasons.clubId, clubId)).orderBy(desc(seasons.startDate), asc(seasons.name));
+    return Response.json({ ok: true, seasons: rows });
+  });
+}
 
 function parseDate(value: unknown) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;

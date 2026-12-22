@@ -11,7 +11,7 @@ import {
   Select,
   TextInput,
 } from "@teambaze/ui";
-import { fixtureApi, teamApi, type Fixture, type TeamSummary } from "../../lib/club-ops-api";
+import { fixtureApi, seasonApi, teamApi, venueApi, type Fixture, type SeasonSummary, type TeamSummary, type VenueSummary } from "../../lib/club-ops-api";
 import "./fixtures.css";
 import {
   ClipboardCheck,
@@ -92,13 +92,18 @@ export function FixturesWorkspace({
   const [reloadToken, setReloadToken] = React.useState(0);
 
   const [createOpen, setCreateOpen] = React.useState(false);
-  const [homeTeamId, setHomeTeamId] = React.useState("");
-  const [awayTeamId, setAwayTeamId] = React.useState("");
+  const [selectedTeamId, setSelectedTeamId] = React.useState("");
+  const [teamPosition, setTeamPosition] = React.useState<"home" | "away">("home");
   const [opponentName, setOpponentName] = React.useState("");
-  const externalMatch = Boolean(homeTeamId) !== Boolean(awayTeamId);
+  const [seasons, setSeasons] = React.useState<SeasonSummary[]>([]);
+  const [venues, setVenues] = React.useState<VenueSummary[]>([]);
+  const [seasonId, setSeasonId] = React.useState("");
+  const [venueId, setVenueId] = React.useState("");
   const [scheduledAt, setScheduledAt] = React.useState("");
   const [createBusy, setCreateBusy] = React.useState(false);
   const [createError, setCreateError] = React.useState<string | null>(null);
+  const [importBusy, setImportBusy] = React.useState(false);
+  const [importNotice, setImportNotice] = React.useState<string | null>(null);
 
   const [period, setPeriod] = React.useState("all");
   const [query, setQuery] = React.useState("");
@@ -118,8 +123,8 @@ export function FixturesWorkspace({
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    Promise.all([fixtureApi.list(clubId), teamApi.list(clubId)])
-      .then(([fixtureResult, teamResult]) => {
+    Promise.all([fixtureApi.list(clubId), teamApi.list(clubId), seasonApi.list(clubId), venueApi.list(clubId)])
+      .then(([fixtureResult, teamResult, seasonResult, venueResult]) => {
         if (controller.signal.aborted) return;
         if (!fixtureResult.ok) {
           setError(message(fixtureResult.error, "Fixtures could not be loaded."));
@@ -131,6 +136,14 @@ export function FixturesWorkspace({
           }
         }
         if (teamResult.ok) setTeams(teamResult.data.teams);
+        if (seasonResult.ok) {
+          setSeasons(seasonResult.data.seasons);
+          setSeasonId((current) => current || (seasonResult.data.seasons.find((season) => season.status === "active")?.id ?? seasonResult.data.seasons[0]?.id ?? ""));
+        }
+        if (venueResult.ok) {
+          setVenues(venueResult.data.venues);
+          setVenueId((current) => current || venueResult.data.homeVenueId || venueResult.data.venues[0]?.id || "");
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -143,9 +156,11 @@ export function FixturesWorkspace({
     setCreateBusy(true);
     setCreateError(null);
     const result = await fixtureApi.create(clubId, {
-      homeTeamId: homeTeamId || null,
-      awayTeamId: awayTeamId || null,
-      opponentName: externalMatch ? opponentName.trim() || null : null,
+      homeTeamId: teamPosition === "home" ? selectedTeamId : null,
+      awayTeamId: teamPosition === "away" ? selectedTeamId : null,
+      opponentName: opponentName.trim(),
+      seasonId: seasonId || null,
+      venueId: venueId || null,
       scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null,
     });
     setCreateBusy(false);
@@ -153,12 +168,28 @@ export function FixturesWorkspace({
       setCreateError(message(result.error, "That fixture could not be created."));
       return;
     }
-    setHomeTeamId("");
-    setAwayTeamId("");
+    setSelectedTeamId("");
+    setTeamPosition("home");
     setOpponentName("");
     setScheduledAt("");
+    setImportNotice(null);
     setCreateOpen(false);
     refresh();
+  }
+
+  async function importPlayCricketSeason() {
+    if (!seasonId) return;
+    setImportBusy(true);
+    setCreateError(null);
+    setImportNotice(null);
+    const result = await fixtureApi.importPlayCricketSeason(clubId, seasonId);
+    if (result.ok) {
+      setImportNotice(`${result.data.imported} fixture${result.data.imported === 1 ? "" : "s"} imported from PlayCricket; ${result.data.skipped} skipped.`);
+      refresh();
+    } else {
+      setCreateError(message(result.error, "PlayCricket fixtures could not be imported."));
+    }
+    setImportBusy(false);
   }
 
   const upcoming = fixtures.filter(
@@ -167,8 +198,15 @@ export function FixturesWorkspace({
   const completed = fixtures.filter((fixture) => fixture.fixtureStatus === "completed").length;
 
   const teamOptions = [
-    { value: "", label: "Not set" },
     ...teams.map((team) => ({ value: team.id, label: team.name })),
+  ];
+  const seasonOptions = [
+    { value: "", label: "No season" },
+    ...seasons.map((season) => ({ value: season.id, label: `${season.name}${season.status === "active" ? " · Active" : ""}` })),
+  ];
+  const venueOptions = [
+    { value: "", label: "Venue not set" },
+    ...venues.map((venue) => ({ value: venue.id, label: venue.name })),
   ];
 
   const nextFixture = fixtures
@@ -305,7 +343,7 @@ export function FixturesWorkspace({
             <TextInput id="fixture-search" label="Search fixtures" type="search" value={query}
               placeholder="Team, opponent, venue or season" onChange={(event) => setQuery(event.target.value)} />
             <Select id="fixture-team-filter" label="Squad" value={teamFilter} onChange={(event) => setTeamFilter(event.target.value)}
-              options={[{ value: "", label: "All squads" }, ...teamOptions.slice(1)]} />
+              options={[{ value: "", label: "All squads" }, ...teamOptions]} />
             <Select id="fixture-status-filter" label="Status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}
               options={[{ value: "", label: "All statuses" }, ...STATUSES]} />
           </div>
@@ -396,29 +434,45 @@ export function FixturesWorkspace({
         <form className="tb-club__form" onSubmit={createFixture}>
           <div className="tb-club__grid">
             <Select
-              label="Home team"
-              id="fixture-home"
-              value={homeTeamId}
-              onChange={(e) => setHomeTeamId(e.target.value)}
+              label="Your team"
+              id="fixture-team"
+              value={selectedTeamId}
+              onChange={(e) => setSelectedTeamId(e.target.value)}
               options={teamOptions}
             />
             <Select
-              label="Away team"
-              id="fixture-away"
-              value={awayTeamId}
-              onChange={(e) => setAwayTeamId(e.target.value)}
-              options={teamOptions}
+              label="Home or away"
+              id="fixture-position"
+              value={teamPosition}
+              onChange={(e) => setTeamPosition(e.target.value as "home" | "away")}
+              options={[{ value: "home", label: "Home" }, { value: "away", label: "Away" }]}
             />
           </div>
-          {externalMatch && (
-            <TextInput
-              label={homeTeamId ? "External away team" : "External home team"}
-              id="fixture-opponent"
-              value={opponentName}
-              maxLength={200}
-              onChange={(event) => setOpponentName(event.target.value)}
+          <TextInput
+            label={teamPosition === "home" ? "Away team / opponent" : "Home team / opponent"}
+            id="fixture-opponent"
+            value={opponentName}
+            maxLength={200}
+            required
+            placeholder="e.g. Aim Cricket Club 1st XI"
+            onChange={(event) => setOpponentName(event.target.value)}
+          />
+          <div className="tb-club__grid">
+            <Select
+              label="Season"
+              id="fixture-season"
+              value={seasonId}
+              onChange={(e) => setSeasonId(e.target.value)}
+              options={seasonOptions}
             />
-          )}
+            <Select
+              label="Venue"
+              id="fixture-venue"
+              value={venueId}
+              onChange={(e) => setVenueId(e.target.value)}
+              options={venueOptions}
+            />
+          </div>
           <TextInput
             label="Date and time"
             id="fixture-when"
@@ -426,12 +480,18 @@ export function FixturesWorkspace({
             value={scheduledAt}
             onChange={(e) => setScheduledAt(e.target.value)}
           />
+          {seasonId && <div className="tb-fixture-modal__actions">
+            <Button type="button" variant="secondary" loading={importBusy} onClick={importPlayCricketSeason}>
+              {importBusy ? "Importing PlayCricket…" : "Import this season from PlayCricket"}
+            </Button>
+          </div>}
+          {importNotice && <Alert tone="success" title="PlayCricket season imported">{importNotice}</Alert>}
           {createError && <Alert tone="warning" title="Could not add fixture">{createError}</Alert>}
           <div className="tb-fixture-modal__actions">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" loading={createBusy} disabled={!homeTeamId && !awayTeamId}>
+            <Button type="submit" loading={createBusy} disabled={!selectedTeamId || !opponentName.trim()}>
               Add fixture
             </Button>
           </div>

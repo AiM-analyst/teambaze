@@ -6,8 +6,10 @@ export const dynamic = "force-dynamic";
 
 export async function GET(_req: Request, { params }: { params: { clubId: string } }): Promise<Response> {
   return withClubAccess(params.clubId, ["club.view"], async ({ clubId }) => {
-    const rows = await getDb().select().from(venues).where(and(eq(venues.clubId, clubId), eq(venues.status, "active"))).orderBy(venues.name);
-    return Response.json({ ok: true, venues: rows });
+    const db = getDb();
+    const [club] = await db.select({ homeVenueId: clubs.homeVenueId }).from(clubs).where(eq(clubs.id, clubId)).limit(1);
+    const rows = await db.select().from(venues).where(and(eq(venues.clubId, clubId), eq(venues.status, "active"))).orderBy(venues.name);
+    return Response.json({ ok: true, venues: rows, homeVenueId: club?.homeVenueId ?? null });
   });
 }
 

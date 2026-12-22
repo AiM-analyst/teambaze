@@ -1,3 +1,5 @@
+import { openSecret, secretKeyringFromEnv } from "@teambaze/auth";
+import { getClubIntegrationSecret, getDb } from "@teambaze/database";
 import { normaliseCricketScorecard, type CricketScorecard } from "@teambaze/database";
 
 type RecordValue = Record<string, unknown>;
@@ -10,6 +12,23 @@ export function playCricketConnection(clubId: string) {
   const siteId = process.env.PLAYCRICKET_CLUB_ID?.trim();
   const authorisedClub = process.env.PLAYCRICKET_TEAMBAZE_CLUB_ID?.trim();
   return token && siteId && authorisedClub === clubId ? { token, siteId } : null;
+}
+
+/** Resolve a club's saved PlayCricket credential, with the deployment env fallback for legacy setups. */
+export async function resolvePlayCricketConnection(clubId: string) {
+  const environment = playCricketConnection(clubId);
+  if (environment) return environment;
+  const keyring = secretKeyringFromEnv();
+  if (!keyring) return null;
+  const saved = await getClubIntegrationSecret(getDb(), clubId, "playcricket");
+  const siteId = saved?.config?.clubId?.trim();
+  if (!saved || !siteId) return null;
+  try {
+    const token = openSecret(`playcricket:secret:${clubId}`, saved.secretSealed, keyring).trim();
+    return token ? { token, siteId } : null;
+  } catch {
+    return null;
+  }
 }
 
 export function convertPlayCricketMatch(payload: unknown, id: string, siteId: string, fixture: {
@@ -75,5 +94,19 @@ export async function fetchPlayCricketMatch(connection: { token: string }, id: s
     signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) throw new Error("Play-Cricket request did not succeed");
+  return response.json();
+}
+
+/** Fetch the season fixture list used to seed TeamBaze fixtures. */
+export async function fetchPlayCricketMatches(connection: { token: string; siteId: string }, season: string): Promise<unknown> {
+  const url = new URL("https://www.play-cricket.com/api/v2/matches.json");
+  url.searchParams.set("site_id", connection.siteId);
+  url.searchParams.set("season", season);
+  url.searchParams.set("api_token", connection.token);
+  const response = await fetch(url, {
+    headers: { Accept: "application/json" }, cache: "no-store", redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error("Play-Cricket fixture request did not succeed");
   return response.json();
 }

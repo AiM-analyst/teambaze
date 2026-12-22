@@ -1,7 +1,7 @@
 import { changeCricketScorecard, getCricketMatch, getDb } from "@teambaze/database";
 import { withClubAccess } from "../../../../../../../lib/club-route";
 import { readJsonBody } from "../../../../../../../lib/club-write-http";
-import { convertPlayCricketMatch, fetchPlayCricketMatch, playCricketConnection } from "../../../../../../../lib/play-cricket-scorecard";
+import { convertPlayCricketMatch, fetchPlayCricketMatch, resolvePlayCricketConnection } from "../../../../../../../lib/play-cricket-scorecard";
 
 export async function PATCH(req: Request, { params }: { params: { clubId: string; fixtureId: string } }) {
   return withClubAccess(params.clubId, ["fixtures.manage"], async ({ clubId, access, user }) => {
@@ -16,7 +16,7 @@ export async function PATCH(req: Request, { params }: { params: { clubId: string
     const scope = { clubId, fixtureId, actorId: user.id };
     if (body?.action === "import" && typeof body.matchId === "string" && /^\d{1,15}$/.test(body.matchId)) {
       if (!access.permissions.has("club.manage")) return Response.json({ error: "forbidden" }, { status: 403 });
-      const connection = playCricketConnection(clubId);
+      const connection = await resolvePlayCricketConnection(clubId);
       if (!connection) return Response.json({ error: "provider_unconfigured" }, { status: 409 });
       const match = await getCricketMatch(db, clubId, fixtureId);
       if (!match) return Response.json({ error: "not_found" }, { status: 404 });
