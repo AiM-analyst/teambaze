@@ -1,6 +1,7 @@
 import { Alert, Badge, Card, EmptyState } from "@teambaze/ui";
 import { getWorkspace } from "../../../lib/club-workspace";
-import { ArrowUp, Sparkles, Terminal } from "lucide-react";
+import { Sparkles } from "lucide-react";
+import { AiCopilot } from "../../../components/ai/AiCopilot";
 
 export const dynamic = "force-dynamic";
 
@@ -46,28 +47,16 @@ export default async function AskAiPage() {
             </div>
             <span className="tb-dash-copilot__status">
               <span className="tb-dash-copilot__dot" aria-hidden="true" />
-              {clubName}: assistant not enabled
+              {clubName}: club-controlled assistant
             </span>
-          </div>
-
-          <div className="tb-dash-copilot__inputrow">
-            <Terminal size={20} aria-hidden="true" style={{ marginLeft: "0.5rem" }} />
-            <input
-              className="tb-dash-copilot__input"
-              type="text"
-              placeholder="The assistant is not enabled in this release."
-              aria-label="Ask TeamBaze"
-              disabled
-            />
-            <button className="tb-dash-copilot__send" type="button" aria-label="Send" disabled>
-              <ArrowUp size={20} />
-            </button>
           </div>
         </div>
       </section>
 
-      <Alert tone="warning" title="AI assistant is not enabled">
-        This release does not include a live AI assistant. No sample answers are shown.
+      <AiCopilot clubId={workspace?.club?.id ?? ""} canManage={workspace?.permissions.includes("club.manage") ?? false} />
+
+      <Alert tone="warning" title="AI assistant safety boundary">
+        TeamBaze only sends a permission-scoped club summary to OpenAI. It cannot publish, message members, change payments, or edit club data from this screen.
       </Alert>
 
       <Card>

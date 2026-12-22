@@ -162,6 +162,7 @@ export async function getUserClubs(
     slug: string;
     logoUrl: string | null;
     primaryColour: string | null;
+    secondaryColour: string | null;
     membershipId: string;
   }>
 > {
@@ -172,6 +173,7 @@ export async function getUserClubs(
       slug: clubs.slug,
       logoUrl: clubs.logoUrl,
       primaryColour: clubs.primaryColour,
+      secondaryColour: clubs.secondaryColour,
       membershipId: clubMemberships.id,
     })
     .from(clubMemberships)

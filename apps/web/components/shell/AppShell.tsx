@@ -15,7 +15,7 @@ export interface AppShellProps {
   groups: Array<NavGroup>;
   title: string;
   activeId?: string;
-  club: { id: string; name: string; logoUrl: string | null; primaryColour?: string | null };
+  club: { id: string; name: string; logoUrl: string | null; primaryColour?: string | null; secondaryColour?: string | null };
   clubAdmin?: boolean;
   clubs: TopbarClub[];
   user: { name: string; email: string; initials: string };
@@ -42,6 +42,7 @@ export function AppShell({
       clubName={club.name}
       clubLogo={club.logoUrl}
       clubColour={club.primaryColour}
+      clubSecondaryColour={club.secondaryColour}
       clubMeta={clubs.length > 1 ? `${clubs.length} clubs • Active` : "Active club"}
       userName={user.name}
       userRole={roleLabel}

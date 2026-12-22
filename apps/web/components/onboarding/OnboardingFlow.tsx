@@ -4,6 +4,7 @@ import * as React from "react";
 import { Building2, GraduationCap, Network } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Alert, Badge, Button, Card, Select, TextInput, Textarea } from "@teambaze/ui";
+import { COUNTRY_OPTIONS } from "../../lib/regions";
 
 type Json = Record<string, unknown>;
 
@@ -81,7 +82,7 @@ export function ClubIdentityForm({
  const [busy, setBusy] = React.useState(false);
  const [nameTaken, setNameTaken] = React.useState(false);
  const [checkingName, setCheckingName] = React.useState(false);
- const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
+ const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
 
  // Live duplicate check: debounced 400ms, aborted on every keystroke. The POST
  // handler's 409 remains the source of truth; this only warns early.
@@ -125,7 +126,7 @@ export function ClubIdentityForm({
  <TextInput label="Contact email" id="club-email" type="email" value={form.contactEmail} onChange={set("contactEmail")} required />
  <TextInput label="Contact phone" id="club-phone" value={form.contactPhone} onChange={set("contactPhone")} />
  <TextInput label="City" id="club-city" value={form.city} onChange={set("city")} />
- <TextInput label="Country" id="club-country" value={form.country} onChange={set("country")} hint="Two-letter code, e.g. GB" />
+ <Select label="Country / region" id="club-country" value={form.country} onChange={set("country")} options={[{ value: "", label: "Choose a country or region" }, ...COUNTRY_OPTIONS.map((country) => ({ ...country }))]} />
  <TextInput label="Time zone" id="club-tz" value={form.timezone} onChange={set("timezone")} />
  <TextInput label="Currency" id="club-currency" value={form.currency} onChange={set("currency")} />
  </div>

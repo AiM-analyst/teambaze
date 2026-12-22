@@ -32,9 +32,10 @@
   display: flex;
   align-items: center;
   gap: var(--d-space-sm, 0.5rem);
-  height: 4rem;
+  min-height: 4.5rem;
   padding: 0 var(--d-space-md, 1rem);
   flex-shrink: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--tb-club-primary, #5cfcd3) 26%, transparent);
 }
 .tb-sidebar__mark {
   display: inline-flex;
@@ -66,6 +67,29 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.tb-sidebar__clubbrandmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 0.7rem;
+  background: var(--tb-club-primary, #5cfcd3);
+  color: #07121f;
+  font-size: 1rem;
+  font-weight: 800;
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+.tb-sidebar__clubbrandmark:has(img) { background: #fff; padding: 3px; }
+.tb-sidebar__clubbrandtext { min-width: 0; display: grid; gap: 2px; }
+.tb-sidebar__brandmeta {
+  color: var(--d-on-primary-container, #9da8bc);
+  font-size: .65rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 
 /* ---- Club switcher ---- */
@@ -227,12 +251,12 @@
   color: var(--d-on-primary, #fff);
 }
 .tb-sidebar__link--active {
-  background-color: var(--d-secondary-container, #5cfcd3);
+  background-color: var(--tb-club-primary, var(--d-secondary-container, #5cfcd3));
   color: var(--d-on-secondary-fixed, #002018);
   font-weight: 700;
 }
 .tb-sidebar__link--active:hover {
-  background-color: var(--d-secondary-container, #5cfcd3);
+  background-color: var(--tb-club-primary, var(--d-secondary-container, #5cfcd3));
   color: var(--d-on-secondary-fixed, #002018);
 }
 .tb-sidebar__link svg.lucide {
@@ -263,7 +287,7 @@
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  background-color: var(--d-secondary-container, #5cfcd3);
+  background-color: var(--tb-club-primary, var(--d-secondary-container, #5cfcd3));
   color: var(--d-on-secondary-fixed, #002018);
   font-size: 0.75rem;
   font-weight: 700;

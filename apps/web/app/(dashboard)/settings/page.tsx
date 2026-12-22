@@ -4,11 +4,13 @@ import { clubs, getDb } from "@teambaze/database";
 import { BrandingForm } from "../../../components/onboarding/OnboardingFlow";
 import { ClubProfileEditor } from "../../../components/operations/ClubProfileEditor";
 import { MfaEnrollment } from "../../../components/security/MfaEnrollment";
+import { AccountDeletion } from "../../../components/security/AccountDeletion";
+import { IntegrationsPanel } from "../../../components/settings/IntegrationsPanel";
 import { getCurrentUser } from "../../../lib/auth";
 import { getWorkspace } from "../../../lib/club-workspace";
 import { allIntegrationStatuses } from "../../../lib/integrations";
 import { formatDate } from "../../../lib/club-workspace-format";
-import { Building2, CreditCard, Globe, ShieldCheck, UsersRound } from "lucide-react";
+import { Building2, CreditCard, ShieldCheck, UsersRound } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -95,6 +97,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { s
                   <ClubProfileEditor clubId={club.id} profile={{
                     name: club.name, contactEmail: club.contactEmail ?? "",
                     contactPhone: club.contactPhone ?? "", websiteUrl: club.websiteUrl ?? "",
+                    address: club.address ?? "", city: club.city ?? "", state: club.state ?? "", country: club.country ?? "",
                   }} />
                 )}
                 <dl className="tb-kv">
@@ -155,48 +158,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { s
           {
             id: "integrations",
             label: "Integrations",
-            panel: (
-              <Card>
-                <div className="tb-cardhead">
-                  <div className="tb-row" style={{ gap: "var(--d-space-sm)" }}>
-                    <span className="tb-dash-kpiicon" aria-hidden="true">
-                      <Globe size={20} />
-                    </span>
-                    <div>
-                      <h2>Connected services</h2>
-                      <p className="tb-dash-caption">Read from this deployment&apos;s environment</p>
-                    </div>
-                  </div>
-                  <Badge tone="slate">
-                    {integrations.filter((integration) => integration.configured).length} of{" "}
-                    {integrations.length} configured
-                  </Badge>
-                </div>
-                <p className="tb-auth__help">
-                  These are read from this deployment&apos;s environment. Nothing here is simulated:
-                  an unconfigured service is shown as unavailable rather than as a button that does nothing.
-                </p>
-                <ul className="tb-list">
-                  {integrations.map((integration) => (
-                    <li key={integration.key} className="tb-list__item">
-                      <div className="tb-list__main">
-                        <p className="tb-list__title">{integration.name}</p>
-                        <p className="tb-list__sub">{integration.capability}</p>
-                        <p className="tb-list__sub">{integration.note}</p>
-                        {!integration.configured && integration.missing.length > 0 && (
-                          <p className="tb-list__sub">
-                            Missing: {integration.missing.join(", ")}
-                          </p>
-                        )}
-                      </div>
-                      <Badge tone={integration.configured ? "mint" : "slate"}>
-                        {integration.configured ? "configured" : "not configured"}
-                      </Badge>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            ),
+            panel: <IntegrationsPanel clubId={club.id} canManage={canManageClub} statuses={integrations} />,
           },
           {
             id: "security",
@@ -217,7 +179,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: { s
                     {session?.user.mfaEnabled ? "Two-factor on" : "Two-factor off"}
                   </Badge>
                 </div>
-                <MfaEnrollment initiallyEnabled={Boolean(session?.user.mfaEnabled)} />
+                  <MfaEnrollment initiallyEnabled={Boolean(session?.user.mfaEnabled)} />
+                  <hr className="tb-settings__divider" />
+                  <h3>Delete account</h3>
+                  <AccountDeletion />
               </Card>
             ),
           },

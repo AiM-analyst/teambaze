@@ -37,6 +37,9 @@ export function MfaEnrollment({ initiallyEnabled = false }: { initiallyEnabled?:
   const [recoveryCodes, setRecoveryCodes] = React.useState<string[]>([]);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [disableOpen, setDisableOpen] = React.useState(false);
+  const [disablePassword, setDisablePassword] = React.useState("");
+  const [disableCode, setDisableCode] = React.useState("");
 
   async function start() {
     if (busy) return;
@@ -103,6 +106,19 @@ export function MfaEnrollment({ initiallyEnabled = false }: { initiallyEnabled?:
     } finally {
       setBusy(false);
     }
+  }
+
+  async function disable(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true); setError(null);
+    try {
+      const res = await fetch("/api/auth/mfa/disable", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: disablePassword, code: disableCode }) });
+      const data = (await res.json().catch(() => ({}))) as EnrollmentResponse;
+      if (!res.ok || !data.ok) { setError(data.message ?? "Two-factor authentication could not be disabled."); setBusy(false); return; }
+      setEnabledBefore(false); setDisableOpen(false); setDisablePassword(""); setDisableCode(""); setStep("idle");
+    } catch { setError("Two-factor authentication could not be disabled. Please try again."); }
+    setBusy(false);
   }
 
   return (
@@ -213,10 +229,10 @@ export function MfaEnrollment({ initiallyEnabled = false }: { initiallyEnabled?:
               </p>
             </>
           ) : (
-            <p>
-              Two-factor authentication is already on for this account. To change device
-              or key, disable it first and set it up again.
-            </p>
+            <>
+              <p>Two-factor authentication is already on for this account. To change device or key, disable it first and set it up again.</p>
+              {!disableOpen ? <Button variant="secondary" onClick={() => setDisableOpen(true)}>Disable authenticator</Button> : <form className="tb-auth__form" onSubmit={disable}><TextInput label="Current password" id="mfa-disable-password" type="password" value={disablePassword} onChange={(e) => setDisablePassword(e.target.value)} required /><TextInput label="Current authenticator code" id="mfa-disable-code" inputMode="numeric" value={disableCode} onChange={(e) => setDisableCode(e.target.value)} placeholder="123456" required /><div className="tb-operations-tabs"><Button type="submit" variant="destructive" disabled={busy || !disablePassword || disableCode.replace(/\D/g, "").length !== 6}>{busy ? "Disabling…" : "Disable authenticator"}</Button><Button type="button" variant="secondary" onClick={() => setDisableOpen(false)}>Cancel</Button></div></form>}
+            </>
           )}
         </>
       )}

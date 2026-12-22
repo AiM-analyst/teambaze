@@ -25,7 +25,7 @@ const ROUTES: Record<string, { title: string; activeId?: string }> = {
 
 export interface ShellHostProps {
   groups: NavGroup[];
-  club: { id: string; name: string; logoUrl: string | null; primaryColour?: string | null };
+  club: { id: string; name: string; logoUrl: string | null; primaryColour?: string | null; secondaryColour?: string | null };
   clubAdmin?: boolean;
   clubs: TopbarClub[];
   user: { name: string; email: string; initials: string };

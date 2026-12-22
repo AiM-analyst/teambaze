@@ -27,6 +27,7 @@ export interface WorkspaceClub {
   slug: string;
   logoUrl: string | null;
   primaryColour: string | null;
+  secondaryColour: string | null;
   membershipId: string;
 }
 

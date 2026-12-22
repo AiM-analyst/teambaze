@@ -223,6 +223,8 @@ export {
   markProviderSynced,
   importStripeCharges,
 } from "./payment-providers.js";
+export { getClubIntegration, getClubIntegrationSecret, saveClubIntegration, disconnectClubIntegration } from "./club-integrations.js";
+export type { ClubIntegrationSummary } from "./club-integrations.js";
 export type {
   PaymentProviderSummary,
   SaveProviderInput,

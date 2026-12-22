@@ -39,6 +39,7 @@ export default async function DashboardLayout({
         name: workspace.club.name,
         logoUrl: workspace.club.logoUrl,
         primaryColour: workspace.club.primaryColour,
+        secondaryColour: workspace.club.secondaryColour,
       }}
       clubs={workspace.clubs.map((c) => ({ id: c.id, name: c.name }))}
       user={{

@@ -10,6 +10,7 @@ export * from "./competitions.js";
 export * from "./training.js";
 export * from "./finance.js";
 export * from "./payment-providers.js";
+export * from "./integrations.js";
 export * from "./websites.js";
 export * from "./notifications.js";
 export * from "./files.js";

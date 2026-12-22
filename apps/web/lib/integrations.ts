@@ -1,4 +1,4 @@
-import { getCloudflareEmail, getResendEmail } from "./email";
+import { getResendEmail } from "./email";
 
 /**
  * Third-party integration status.
@@ -55,20 +55,19 @@ export function stripeStatus(): IntegrationStatus {
   };
 }
 
-export function cloudflareEmailStatus(): IntegrationStatus {
+export function transactionalEmailStatus(): IntegrationStatus {
   const resend = getResendEmail();
-  const cloudflare = getCloudflareEmail();
-  const configured = Boolean(resend || cloudflare);
+  const configured = Boolean(resend);
   return {
     key: "email",
-    name: "Cloudflare Email Service",
+    name: "Transactional email (Resend)",
     configured,
     capability: "Send verification, invitation and reset emails.",
-    missing: configured ? [] : ["RESEND_API_KEY + RESEND_FROM_EMAIL or TRANSACTIONAL_EMAIL + CLOUDFLARE_EMAIL_FROM"],
-    note: resend ? "Resend API and sender are configured." : cloudflare ? "The Cloudflare email binding and sender are configured." : "Connect a verified sending domain and configure a transactional email provider.",
+    missing: configured ? [] : ["RESEND_API_KEY + RESEND_FROM_EMAIL"],
+    note: configured ? "Resend is the only transactional email provider used by TeamBaze." : "Configure Resend with a verified sender domain before sending account or invitation email.",
   };
 }
 
 export function allIntegrationStatuses(): IntegrationStatus[] {
-  return [cloudflareEmailStatus(), stripeStatus(), playCricketStatus()];
+  return [transactionalEmailStatus(), stripeStatus(), playCricketStatus()];
 }

@@ -1,7 +1,6 @@
 "use client";
 
-import { useId } from "react";
-import { BrandMark } from "../brand/BrandMark";
+import { useId, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavGroup } from "./nav-config";
@@ -44,6 +43,7 @@ export interface SidebarProps {
   clubName: string;
   clubLogo?: string | null;
   clubColour?: string | null;
+  clubSecondaryColour?: string | null;
   clubMeta?: string;
   userName: string;
   userRole: string;
@@ -62,39 +62,37 @@ export function Sidebar({
   groups,
   clubName,
   clubLogo = null,
-  clubMeta,
   userName,
   userRole,
   userInitials,
   activeId,
   clubColour,
+  clubSecondaryColour,
 }: SidebarProps) {
   const pathname = usePathname();
   const navigationId = useId();
   const accent = /^#[0-9a-f]{6}$/i.test(clubColour ?? "") ? clubColour : undefined;
+  const secondary = /^#[0-9a-f]{6}$/i.test(clubSecondaryColour ?? "") ? clubSecondaryColour : undefined;
   const clubInitial = clubName.trim().charAt(0).toUpperCase() || "C";
+  const themeStyle = {
+    "--tb-club-primary": accent ?? "#5cfcd3",
+    "--tb-club-secondary": secondary ?? "#243047",
+  } as CSSProperties;
 
   return (
-    <aside className="tb-sidebar" aria-label="Primary">
+    <aside className="tb-sidebar" aria-label="Primary" style={themeStyle}>
       <div className="tb-sidebar__top">
         <div className="tb-sidebar__brand">
-          <BrandMark className="tb-sidebar__mark" />
-          <span className="tb-sidebar__wordmark">Team<span>Baze</span></span>
-        </div>
-
-        <div className="tb-sidebar__clubwrap">
-          <div className="tb-sidebar__club" style={accent ? { borderInlineStartColor: accent } : undefined}>
-            <span className="tb-sidebar__clubmark" aria-hidden="true">
-              {clubLogo ? (
-                // eslint-disable-next-line @next/next/no-img-element -- club-owned crest
-                <img src={clubLogo} alt="" className="tb-sidebar__logo" />
-              ) : clubInitial}
-            </span>
-            <span className="tb-sidebar__clubtext">
-              <span className="tb-sidebar__clubname">{clubName}</span>
-              <span className="tb-sidebar__clubmeta">{clubMeta ?? "Active club"}</span>
-            </span>
-          </div>
+          <span className="tb-sidebar__clubbrandmark" aria-hidden="true">
+            {clubLogo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- club-owned crest
+              <img src={clubLogo} alt="" className="tb-sidebar__logo" />
+            ) : clubInitial}
+          </span>
+          <span className="tb-sidebar__clubbrandtext">
+            <span className="tb-sidebar__wordmark">{clubName}</span>
+            <span className="tb-sidebar__brandmeta">Club workspace</span>
+          </span>
         </div>
 
         <div className="tb-sidebar__aiwrap">
