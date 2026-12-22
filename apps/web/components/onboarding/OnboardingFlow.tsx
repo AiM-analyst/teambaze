@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Alert, Badge, Button, Card, Select, TextInput, Textarea } from "@teambaze/ui";
 import { COUNTRY_OPTIONS, CURRENCY_OPTIONS, TIMEZONE_OPTIONS, citiesForCountry, countryDefaults, dialCodeForCountry, normalisePhoneForCountry, regionsForCountry } from "../../lib/regions";
 import { TEAM_CSV_TEMPLATE, parseTeamCsv } from "../../lib/team-import";
+import { STAFF_CSV_TEMPLATE, parseStaffCsv } from "../../lib/staff-import";
 
 type Json = Record<string, unknown>;
 
@@ -412,6 +413,11 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
  const [emailSent, setEmailSent] = React.useState(false);
  const [copied, setCopied] = React.useState(false);
  const [error, setError] = React.useState<string | null>(null);
+ const [staffCsv, setStaffCsv] = React.useState("");
+ const [staffFileName, setStaffFileName] = React.useState<string | null>(null);
+ const [staffImportBusy, setStaffImportBusy] = React.useState(false);
+ const [staffImportSummary, setStaffImportSummary] = React.useState<string | null>(null);
+ const [staffImportLinks, setStaffImportLinks] = React.useState<Array<{ email: string; link: string }>>([]);
  async function invite(e: React.FormEvent) {
  e.preventDefault(); setError(null); setCopied(false);
  const result = await submitJson<{ token: string; invitation: InvitationRecord; inviteUrl: string; emailSent: boolean }>(`/api/clubs/${clubId}/invitations`, "POST", { email, intendedRole });
@@ -424,6 +430,58 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
  async function copyLink() {
  try { await navigator.clipboard.writeText(link); setCopied(true); } catch { setCopied(false); }
  }
+ async function onStaffFile(event: React.ChangeEvent<HTMLInputElement>) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  setStaffFileName(file.name);
+  setError(null);
+  setStaffImportSummary(null);
+  try { setStaffCsv(await file.text()); } catch { setError("That file could not be read. Save it as CSV and try again."); }
+ }
+ function downloadStaffTemplate() {
+  const blob = new Blob([STAFF_CSV_TEMPLATE], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "teambaze-staff-template.csv";
+  anchor.click();
+  URL.revokeObjectURL(url);
+ }
+ async function importStaff() {
+  setError(null);
+  setStaffImportSummary(null);
+  setStaffImportLinks([]);
+  const parsed = parseStaffCsv(staffCsv);
+  if (parsed.rows.length === 0) {
+   setError(parsed.errors[0]?.message ?? "No staff rows were found in the CSV.");
+   return;
+  }
+  setStaffImportBusy(true);
+  const added: InvitationRecord[] = [];
+  const fallbackLinks: Array<{ email: string; link: string }> = [];
+  let sent = 0;
+  let failed = 0;
+  for (const row of parsed.rows) {
+   const result = await submitJson<{ invitation: InvitationRecord; inviteUrl: string; emailSent: boolean }>(
+    `/api/clubs/${clubId}/invitations`,
+    "POST",
+    { email: row.email, intendedRole: row.intendedRole },
+   );
+   if (!result.ok || !result.data?.invitation) {
+    failed += 1;
+    continue;
+   }
+   added.push({ ...result.data.invitation, email: row.email });
+   if (result.data.emailSent) sent += 1;
+   else fallbackLinks.push({ email: row.email, link: result.data.inviteUrl });
+  }
+  setStaffImportBusy(false);
+  if (added.length) setInvitations((previous) => [...added, ...previous]);
+  setStaffImportLinks(fallbackLinks);
+  setStaffImportSummary(`Processed ${added.length} invitation${added.length === 1 ? "" : "s"}: ${sent} email${sent === 1 ? "" : "s"} sent.${failed ? ` ${failed} could not be created.` : ""}${parsed.errors.length ? ` ${parsed.errors.length} row${parsed.errors.length === 1 ? " was" : "s were"} skipped.` : ""}`);
+  setStaffCsv("");
+  setStaffFileName(null);
+ }
  return (
  <>
  <Card><div className="tb-cardhead"><h2>Staff invitations</h2><Badge tone="slate">Pending memberships only</Badge></div>
@@ -435,6 +493,20 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
  <Button type="button" variant="secondary" onClick={copyLink}>{copied ? "Copied" : "Copy link"}</Button>
  </Alert>
  )}
+ </Card>
+ <Card>
+  <div className="tb-cardhead"><div><h2>Import staff</h2><p className="tb-dash-caption">Upload a CSV to invite several coaches, managers or administrators at once. Every row is checked independently.</p></div><Badge tone="slate">CSV</Badge></div>
+  <div className="tb-member-import__row">
+   <input type="file" accept=".csv,text/csv" onChange={onStaffFile} aria-label="Choose a staff CSV file" />
+   <Button type="button" variant="secondary" onClick={downloadStaffTemplate}>Download template</Button>
+  </div>
+  {staffFileName && <p className="tb-auth__help">Loaded {staffFileName}</p>}
+  <Textarea label="Or paste staff CSV" id="staff-import-csv" value={staffCsv} onChange={(event) => { setStaffCsv(event.target.value); setStaffImportSummary(null); }} rows={5} placeholder={STAFF_CSV_TEMPLATE} />
+  <Button type="button" variant="secondary" loading={staffImportBusy} disabled={!staffCsv.trim() || staffImportBusy} onClick={() => void importStaff()}>Import staff</Button>
+  {staffImportSummary && <Alert tone={staffImportLinks.length ? "warning" : "success"} title="Staff import finished">
+   <p>{staffImportSummary}</p>
+   {staffImportLinks.length > 0 && <><p>Email delivery is not configured for these rows. Copy and share their links:</p><ul>{staffImportLinks.map((item) => <li key={item.email}><strong>{item.email}</strong>: <span style={{ wordBreak: "break-all" }}>{item.link}</span></li>)}</ul></>}
+  </Alert>}
  </Card>
  <form className="tb-club__form" onSubmit={invite}>
  <div className="tb-club__grid">

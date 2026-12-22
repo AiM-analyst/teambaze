@@ -24,25 +24,47 @@ interface EmailBinding {
 
 interface ResendConfig { apiKey: string; from: string }
 
+interface WorkerEmailEnv {
+  RESEND_API_KEY?: string;
+  RESEND_FROM_EMAIL?: string;
+  CLOUDFLARE_EMAIL_FROM?: string;
+  APP_URL?: string;
+  NEXT_PUBLIC_APP_URL?: string;
+  TRANSACTIONAL_EMAIL?: EmailBinding;
+}
+
+/**
+ * Cloudflare secrets/vars are Worker bindings. OpenNext also mirrors some
+ * values to process.env locally, but production Workers must be read through
+ * getCloudflareContext().env. Keeping the fallback makes local Node tests
+ * continue to work without weakening the production path.
+ */
+function workerEmailEnv(): WorkerEmailEnv {
+  try {
+    return getCloudflareContext().env as WorkerEmailEnv;
+  } catch {
+    return {};
+  }
+}
+
 export function getResendEmail(): ResendConfig | null {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = (process.env.RESEND_FROM_EMAIL ?? process.env.CLOUDFLARE_EMAIL_FROM)?.trim();
+  const env = workerEmailEnv();
+  const apiKey = (env.RESEND_API_KEY ?? process.env.RESEND_API_KEY)?.trim();
+  const from = (env.RESEND_FROM_EMAIL ?? env.CLOUDFLARE_EMAIL_FROM ?? process.env.RESEND_FROM_EMAIL ?? process.env.CLOUDFLARE_EMAIL_FROM)?.trim();
   return apiKey && from ? { apiKey, from } : null;
 }
 
 export function getCloudflareEmail() {
-  const from = process.env.CLOUDFLARE_EMAIL_FROM?.trim();
+  const env = workerEmailEnv();
+  const from = (env.CLOUDFLARE_EMAIL_FROM ?? process.env.CLOUDFLARE_EMAIL_FROM)?.trim();
   if (!from) return null;
-  try {
-    const email = (getCloudflareContext().env as { TRANSACTIONAL_EMAIL?: EmailBinding }).TRANSACTIONAL_EMAIL;
-    return email ? { email, from } : null;
-  } catch {
-    return null;
-  }
+  return env.TRANSACTIONAL_EMAIL ? { email: env.TRANSACTIONAL_EMAIL, from } : null;
 }
 
 function appUrl(): string {
   return (
+    workerEmailEnv().APP_URL ??
+    workerEmailEnv().NEXT_PUBLIC_APP_URL ??
     process.env.APP_URL ??
     process.env.NEXT_PUBLIC_APP_URL ??
     "http://localhost:3000"
