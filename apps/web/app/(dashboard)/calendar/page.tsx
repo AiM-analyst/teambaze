@@ -1,5 +1,6 @@
 import { ScheduleCreate } from "../../../components/operations/ScheduleCreate";
 import { CalendarBoard } from "../../../components/operations/CalendarBoard";
+import { CalendarWeekNavigator } from "../../../components/operations/CalendarWeekNavigator";
 import { Alert, Badge, Card, EmptyState } from "@teambaze/ui";
 import { asc, eq } from "drizzle-orm";
 import { clubs, getDb, teams, trainingSessions, listClubFixtures } from "@teambaze/database";
@@ -10,8 +11,6 @@ import {
   CalendarDays,
   Clock,
   Dumbbell,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 
 /**
@@ -77,12 +76,6 @@ export default async function CalendarPage({searchParams}: {searchParams: {week?
   const requested = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.week ?? "") ? new Date(`${searchParams.week}T00:00:00Z`) : today;
   const weekStart = startOfWeek(Number.isFinite(requested.getTime()) ? requested : today);
   const selectedSquad = teamNames.has(searchParams.squad ?? "") ? searchParams.squad : undefined;
-  function weekHref(offset: number) {
-    const date = new Date(weekStart.getTime() + offset * 7 * DAY_MS).toISOString().slice(0, 10);
-    const params = new URLSearchParams({ week: date });
-    if (selectedSquad) params.set("squad", selectedSquad);
-    return `/calendar?${params}`;
-  }
   const weekEnd = new Date(weekStart.getTime() + 7 * DAY_MS);
   const days = Array.from({ length: 7 }, (_, i) => new Date(weekStart.getTime() + i * DAY_MS));
 
@@ -122,14 +115,11 @@ export default async function CalendarPage({searchParams}: {searchParams: {week?
         </div>
         <div className="tb-dash-toolbar">
           {workspace.permissions.includes("training.manage") && <ScheduleCreate clubId={workspace.club.id} kind="training" squads={teamRows} />}
-          <a className="tb-dash-select" href={weekHref(-1)} aria-label="Previous week"><ChevronLeft size={18} /></a>
-          <a className="tb-dash-select" href={selectedSquad ? `/calendar?squad=${selectedSquad}` : "/calendar"}>Today</a>
-          <a className="tb-dash-select" href={weekHref(1)} aria-label="Next week"><ChevronRight size={18} /></a>
-          <span className="tb-dash-select" aria-label="Week">
-            <CalendarDays size={20} aria-hidden="true" />
-            {formatDate(weekStart, { day: "numeric", month: "short", timeZone: "UTC" })} –{" "}
-            {formatDate(new Date(weekEnd.getTime() - DAY_MS), { day: "numeric", month: "short", timeZone: "UTC" })}
-          </span>
+          <CalendarWeekNavigator
+            weekStart={weekStart.toISOString().slice(0, 10)}
+            weekEnd={new Date(weekEnd.getTime() - DAY_MS).toISOString().slice(0, 10)}
+            selectedSquad={selectedSquad}
+          />
         </div>
       </div>
 

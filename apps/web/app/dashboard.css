@@ -998,6 +998,26 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.tb-cal-event-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--d-space-md);
+  margin-block: var(--d-space-md);
+}
+.tb-cal-event-details dt {
+  color: var(--d-on-surface-variant);
+  font-size: var(--d-label-sm);
+}
+.tb-cal-event-details dd {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+@media (max-width: 640px) {
+  .tb-cal-event-details {
+    grid-template-columns: 1fr;
+  }
+}
 
 /* Progress meter (payments collected vs outstanding). */
 .tb-dash-meter {
