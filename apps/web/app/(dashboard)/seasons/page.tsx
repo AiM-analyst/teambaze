@@ -1,4 +1,5 @@
 import { ScheduleCreate } from "../../../components/operations/ScheduleCreate";
+import { SeasonRowActions } from "../../../components/operations/SeasonRowActions";
 import { Alert, Badge, Card, EmptyState } from "@teambaze/ui";
 import { asc, eq } from "drizzle-orm";
 import { getDb, seasons } from "@teambaze/database";
@@ -23,6 +24,7 @@ export default async function SeasonsPage({searchParams}: {searchParams: {status
   if (!workspace.permissions.includes("fixtures.view")) {
     return <div className="tb-page"><Alert tone="warning" title="Season access unavailable" /></div>;
   }
+  const clubId = workspace.club.id;
   const rows = await getDb()
     .select()
     .from(seasons)
@@ -148,6 +150,10 @@ export default async function SeasonsPage({searchParams}: {searchParams: {status
                   >
                     {season.status}
                   </Badge>
+                  {workspace.permissions.includes("club.manage") && <SeasonRowActions
+                    clubId={clubId}
+                    season={{ id: season.id, name: season.name, startDate: season.startDate?.toISOString() ?? null, endDate: season.endDate?.toISOString() ?? null, status: season.status }}
+                  />}
                 </div>
               </li>
             ))}

@@ -120,6 +120,14 @@ export interface VenueSummary {
 
 export const seasonApi = {
   list: (clubId: string) => apiFetch<{ ok: true; seasons: SeasonSummary[] }>(base(clubId, "/seasons")),
+  update: (clubId: string, seasonId: string, input: { name?: string; start?: string; end?: string; status?: string }) =>
+    apiFetch<{ ok: true; seasonId: string }>(base(clubId, `/seasons/${encodeURIComponent(seasonId)}`), {
+      method: "PATCH", body: JSON.stringify(input),
+    }),
+  remove: (clubId: string, seasonId: string) =>
+    apiFetch<{ ok: true; seasonId: string }>(base(clubId, `/seasons/${encodeURIComponent(seasonId)}`), {
+      method: "DELETE",
+    }),
 };
 
 export const venueApi = {
