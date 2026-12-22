@@ -128,13 +128,13 @@ export function ClubIdentityForm({
  <TextInput label="Short name" id="club-short" value={form.shortName} onChange={set("shortName")} hint="Used in fixtures and member numbers" />
  <TextInput label="Contact email" id="club-email" type="email" value={form.contactEmail} onChange={set("contactEmail")} required />
  <TextInput label="Contact phone" id="club-phone" value={form.contactPhone} onChange={set("contactPhone")} />
+ <Select label="Country / region" id="club-country" value={form.country} onChange={set("country")} options={[{ value: "", label: "Choose a country or region" }, ...COUNTRY_OPTIONS.map((country) => ({ ...country }))]} />
  <Select label="City" id="club-city" value={cityMode} onChange={(e) => {
    const value = e.target.value;
    setCityMode(value);
    setForm({ ...form, city: value === "OTHER" ? "" : value });
  }} options={[{ value: "", label: "Choose a city" }, ...CITY_OPTIONS, { value: "OTHER", label: "Other / not listed" }]} />
  {cityMode === "OTHER" && <TextInput label="City name" id="club-city-other" value={form.city} onChange={set("city")} placeholder="Enter your city" />}
- <Select label="Country / region" id="club-country" value={form.country} onChange={set("country")} options={[{ value: "", label: "Choose a country or region" }, ...COUNTRY_OPTIONS.map((country) => ({ ...country }))]} />
  <Select label="Time zone" id="club-tz" value={form.timezone} onChange={set("timezone")} options={TIMEZONE_OPTIONS.map((timezone) => ({ ...timezone }))} />
  <Select label="Currency" id="club-currency" value={form.currency} onChange={set("currency")} options={CURRENCY_OPTIONS.map((currency) => ({ ...currency }))} />
  </div>
