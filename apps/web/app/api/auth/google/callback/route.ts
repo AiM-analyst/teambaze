@@ -48,6 +48,7 @@ import {
 } from "../../../../../lib/auth";
 import { dispatchEmail } from "../../../../../lib/email";
 import { deactivateAccount } from "../../../../../lib/account-deletion";
+import { reactivateDeletedAccount } from "../../../../../lib/account-recovery";
 
 export const dynamic = "force-dynamic";
 
@@ -350,7 +351,24 @@ export async function GET(req: Request): Promise<Response> {
   }
 
   // 6. Account usability + session.
-  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  let [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  if (user && (user.deletedAt || user.accountStatus === "deactivated")) {
+    await reactivateDeletedAccount({
+      userId: user.id,
+      displayName: identity.name ?? user.displayName,
+      profileImageUrl: identity.picture ?? user.profileImageUrl,
+      emailVerifiedAt: new Date(),
+    });
+    [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+    isNewAccount = true;
+    await recordSecurityEvent({
+      userId,
+      eventType: "account.reactivated",
+      ipAddress: ip,
+      userAgent,
+      metadata: "google:deleted_account_reactivated",
+    });
+  }
   if (!user || user.deletedAt || user.accountStatus !== "active") {
     await recordSecurityEvent({
       userId,

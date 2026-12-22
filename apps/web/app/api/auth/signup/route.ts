@@ -121,11 +121,20 @@ export async function POST(req: Request): Promise<Response> {
   const { ip, userAgent } = requestContext();
 
   const existing = await db
-    .select({ id: users.id })
+    .select({ id: users.id, accountStatus: users.accountStatus, deletedAt: users.deletedAt })
     .from(users)
     .where(eq(users.normalizedEmail, email))
     .limit(1);
   if (existing.length > 0) {
+    if (existing[0].deletedAt || existing[0].accountStatus === "deactivated") {
+      return Response.json(
+        {
+          error: "account_deleted",
+          message: "This email belongs to a previously deleted TeamBaze account. Use Continue with Google to restore it, or contact support if you no longer have access to that Google account.",
+        },
+        { status: 409 },
+      );
+    }
     // State 02 — duplicate, no new account, no details leaked.
     return Response.json(
       {

@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { clubs, getDb, mfaRecoveryCodes, sessions, users } from "@teambaze/database";
+import { clubMemberships, clubs, getDb, mfaRecoveryCodes, sessions, users } from "@teambaze/database";
 
 /**
  * Deactivate an identity without deleting club history. This is shared by the
@@ -10,6 +10,7 @@ export async function deactivateAccount(userId: string, now = new Date()): Promi
   const db = getDb();
   await db.transaction(async (tx) => {
     await tx.update(clubs).set({ ownerUserId: null, updatedAt: now }).where(eq(clubs.ownerUserId, userId));
+    await tx.update(clubMemberships).set({ membershipStatus: "inactive", updatedAt: now }).where(eq(clubMemberships.userId, userId));
     await tx.delete(mfaRecoveryCodes).where(eq(mfaRecoveryCodes.userId, userId));
     await tx.update(users).set({
       accountStatus: "deactivated",
