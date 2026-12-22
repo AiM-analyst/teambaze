@@ -75,6 +75,10 @@ export function ImportMembersDialog({
           <code>email</code> is required. Existing accounts get a pending membership; unknown
           emails get an invitation link you can copy.
         </p>
+        <div className="tb-import-format">
+          <strong>Required columns</strong><code>email</code><code>membershipType</code><code>team</code>
+          <span>Use player, coach, team_manager, parent or general. Names are optional.</span>
+        </div>
 
         <div className="tb-member-import__row">
           <input
@@ -96,6 +100,7 @@ export function ImportMembersDialog({
           value={csv}
           onChange={(e) => setCsv(e.target.value)}
           rows={6}
+          hint="Paste your own rows here. The grey example is only a format guide."
           placeholder={MEMBER_CSV_TEMPLATE}
         />
 

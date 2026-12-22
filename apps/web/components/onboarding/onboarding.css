@@ -868,6 +868,10 @@
   .tb-brand-preview button { margin-left: auto; }
 }
 .tb-club__list { display: grid; gap: var(--tb-space-3); }
+.tb-import-format { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; padding: 12px 14px; border: 1px solid var(--tb-border-default); border-radius: var(--tb-radius-md); background: var(--tb-surface-page); color: var(--tb-text-muted); font-size: var(--tb-text-xs); }
+.tb-import-format strong { color: var(--tb-text-strong); margin-right: 4px; }
+.tb-import-format code { padding: 3px 7px; border-radius: 6px; background: var(--tb-surface-card); color: var(--tb-text-strong); font-size: .75rem; }
+.tb-import-format span { flex-basis: 100%; }
 .tb-club__row { display: flex; align-items: center; justify-content: space-between; gap: var(--tb-space-3); flex-wrap: wrap; background: var(--tb-surface-page); border-radius: var(--tb-radius-md); padding: var(--tb-space-3) var(--tb-space-4); }
 .tb-club__row strong { display: block; color: var(--tb-text-strong); }
 .tb-club__row small { color: var(--tb-text-muted); }

@@ -382,6 +382,7 @@ export function TeamForm({ clubId, initialTeams }: { clubId: string; initialTeam
  </Card>
  <Card>
   <div className="tb-cardhead"><div><h2>Import teams</h2><p className="tb-dash-caption">Upload a CSV when you already have a team list. You can also add teams one at a time below.</p></div><Badge tone="slate">CSV</Badge></div>
+  <div className="tb-import-format"><strong>Required columns</strong><code>name</code><code>ageGroup</code><span>Example format: First XI, Senior</span></div>
   <div className="tb-member-import__row">
    <input type="file" accept=".csv,text/csv" onChange={onFile} aria-label="Choose a team CSV file" />
    <Button type="button" variant="secondary" onClick={downloadTemplate}>Download template</Button>
@@ -517,13 +518,14 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
  )}
  </Card>
  <Card>
-  <div className="tb-cardhead"><div><h2>Import staff</h2><p className="tb-dash-caption">Upload a CSV to invite several coaches, managers or administrators at once. Every row is checked independently.</p></div><Badge tone="slate">CSV</Badge></div>
+  <div className="tb-cardhead"><div><h2>Import staff from CSV</h2><p className="tb-dash-caption">Invite coaches, managers or administrators in one upload. Use one row per person; each email is checked independently.</p></div><Badge tone="slate">CSV</Badge></div>
+  <div className="tb-import-format"><strong>Required columns</strong><code>firstName</code><code>lastName</code><code>email</code><code>intendedRole</code><span>Roles: coach, team_manager, club_admin, finance_officer or webmaster</span></div>
   <div className="tb-member-import__row">
    <input type="file" accept=".csv,text/csv" onChange={onStaffFile} aria-label="Choose a staff CSV file" />
    <Button type="button" variant="secondary" onClick={downloadStaffTemplate}>Download template</Button>
   </div>
   {staffFileName && <p className="tb-auth__help">Loaded {staffFileName}</p>}
-  <Textarea label="Or paste staff CSV" id="staff-import-csv" value={staffCsv} onChange={(event) => { setStaffCsv(event.target.value); setStaffImportSummary(null); }} rows={5} placeholder={STAFF_CSV_TEMPLATE} />
+  <Textarea label="Or paste staff CSV" id="staff-import-csv" hint="Paste your own rows here. The grey example is only a format guide." value={staffCsv} onChange={(event) => { setStaffCsv(event.target.value); setStaffImportSummary(null); }} rows={5} placeholder={STAFF_CSV_TEMPLATE} />
   <Button type="button" variant="secondary" loading={staffImportBusy} disabled={!staffCsv.trim() || staffImportBusy} onClick={() => void importStaff()}>Import staff</Button>
   {staffImportSummary && <Alert tone={staffImportLinks.length ? "warning" : "success"} title="Staff import finished">
    <p>{staffImportSummary}</p>

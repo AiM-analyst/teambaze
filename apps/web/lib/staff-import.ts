@@ -1,8 +1,9 @@
 /** Pure CSV parsing for bulk staff invitations during onboarding. */
 
+/** Neutral examples only — never prefill a user's real stakeholder data. */
 export const STAFF_CSV_TEMPLATE = `firstName,lastName,email,intendedRole
-AIM,DC Services,aim.dcservices@gmail.com,coach
-Abdullah,Iyandamusa,abdullah@10alytics.org,team_manager`;
+Jordan,Example,jordan@example.com,coach
+Taylor,Example,taylor@example.com,team_manager`;
 
 export const STAFF_INVITATION_ROLES = [
   "coach",

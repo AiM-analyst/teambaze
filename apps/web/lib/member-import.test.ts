@@ -13,7 +13,7 @@ describe("member CSV import", () => {
     expect(parsed.errors).toEqual([]);
     expect(parsed.rows).toHaveLength(2);
     expect(parsed.rows[0]).toMatchObject({
-      email: "ada@example.com",
+      email: "jordan@example.com",
       membershipType: "player",
       team: "First XI",
     });

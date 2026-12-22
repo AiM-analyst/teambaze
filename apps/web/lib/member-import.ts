@@ -202,6 +202,6 @@ export function parseMemberCsv(text: string): ParsedImport {
 /** The template the UI offers for download — keeps the header in one place. */
 export const MEMBER_CSV_TEMPLATE = [
   "firstName,lastName,email,membershipType,team",
-  "Ada,Lovelace,ada@example.com,player,First XI",
-  "Grace,Hopper,grace@example.com,coach,First XI",
+  "Jordan,Player,jordan@example.com,player,First XI",
+  "Taylor,Coach,taylor@example.com,coach,First XI",
 ].join("\n");
