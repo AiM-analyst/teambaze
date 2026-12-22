@@ -138,9 +138,10 @@ export async function dispatchEmail(opts: {
     return { sent: false, providerId: null, error: "email_not_configured" };
   }
 
-  let providerId: string;
-  try {
-    if (resend) {
+  let providerId: string | null = null;
+  let lastError = "email_delivery_failed";
+  if (resend) {
+    try {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${resend.apiKey}`, "Content-Type": "application/json" },
@@ -155,22 +156,34 @@ export async function dispatchEmail(opts: {
       const payload = await response.json().catch(() => ({})) as { id?: string; message?: string };
       if (!response.ok || !payload.id) throw new Error(payload.message ?? "resend_delivery_failed");
       providerId = payload.id;
-    } else {
-      const result = await cloudflare!.email.send({
+    } catch (error) {
+      lastError = error instanceof Error && "code" in error && typeof error.code === "string"
+        ? error.code
+        : "resend_delivery_failed";
+    }
+  }
+  // Keep the existing Cloudflare Email binding as a fail-safe. This is useful
+  // while a Resend sender domain is being verified and prevents an invitation
+  // from silently becoming link-only when the secondary provider is ready.
+  if (!providerId && cloudflare) {
+    try {
+      const result = await cloudflare.email.send({
         ...opts.message,
         to: opts.to,
-        from: { email: cloudflare!.from, name: "TeamBaze" },
+        from: { email: cloudflare.from, name: "TeamBaze" },
       });
       providerId = result.messageId;
+    } catch (error) {
+      lastError = error instanceof Error && "code" in error && typeof error.code === "string"
+        ? error.code
+        : "cloudflare_email_delivery_failed";
     }
-  } catch (error) {
-    const code = error instanceof Error && "code" in error && typeof error.code === "string"
-      ? error.code
-      : "email_delivery_failed";
+  }
+  if (!providerId) {
     if (notificationId) {
       await db.update(notifications).set({ status: "failed" }).where(eq(notifications.id, notificationId));
     }
-    await log("failed", null, code);
+    await log("failed", null, lastError);
     return { sent: false, providerId: null, error: "email_delivery_failed" };
   }
   if (notificationId) {

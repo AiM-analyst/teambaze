@@ -411,6 +411,7 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
  const [link, setLink] = React.useState("");
  const [sentTo, setSentTo] = React.useState("");
  const [emailSent, setEmailSent] = React.useState(false);
+ const [emailError, setEmailError] = React.useState<string | null>(null);
  const [copied, setCopied] = React.useState(false);
  const [error, setError] = React.useState<string | null>(null);
  const [staffCsv, setStaffCsv] = React.useState("");
@@ -420,10 +421,11 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
  const [staffImportLinks, setStaffImportLinks] = React.useState<Array<{ email: string; link: string }>>([]);
  async function invite(e: React.FormEvent) {
  e.preventDefault(); setError(null); setCopied(false);
- const result = await submitJson<{ token: string; invitation: InvitationRecord; inviteUrl: string; emailSent: boolean }>(`/api/clubs/${clubId}/invitations`, "POST", { email, intendedRole });
+ const result = await submitJson<{ token: string; invitation: InvitationRecord; inviteUrl: string; emailSent: boolean; emailError?: string | null }>(`/api/clubs/${clubId}/invitations`, "POST", { email, intendedRole });
  if (!result.ok) { setError(result.error ?? null); return; }
  setLink(result.data!.inviteUrl ?? `${window.location.origin}/welcome/join?invite=${result.data!.token}`);
  setEmailSent(Boolean(result.data!.emailSent));
+ setEmailError(result.data!.emailError ?? null);
  setSentTo(email);
  setInvitations([{ ...result.data!.invitation, email }, ...invitations]); setEmail("");
  }
@@ -460,9 +462,10 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
   const added: InvitationRecord[] = [];
   const fallbackLinks: Array<{ email: string; link: string }> = [];
   let sent = 0;
+  let deliveryFailed = 0;
   let failed = 0;
   for (const row of parsed.rows) {
-   const result = await submitJson<{ invitation: InvitationRecord; inviteUrl: string; emailSent: boolean }>(
+   const result = await submitJson<{ invitation: InvitationRecord; inviteUrl: string; emailSent: boolean; emailError?: string | null }>(
     `/api/clubs/${clubId}/invitations`,
     "POST",
     { email: row.email, intendedRole: row.intendedRole },
@@ -473,12 +476,15 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
    }
    added.push({ ...result.data.invitation, email: row.email });
    if (result.data.emailSent) sent += 1;
-   else fallbackLinks.push({ email: row.email, link: result.data.inviteUrl });
+   else {
+    deliveryFailed += 1;
+    fallbackLinks.push({ email: row.email, link: result.data.inviteUrl });
+   }
   }
   setStaffImportBusy(false);
   if (added.length) setInvitations((previous) => [...added, ...previous]);
   setStaffImportLinks(fallbackLinks);
-  setStaffImportSummary(`Processed ${added.length} invitation${added.length === 1 ? "" : "s"}: ${sent} email${sent === 1 ? "" : "s"} sent.${failed ? ` ${failed} could not be created.` : ""}${parsed.errors.length ? ` ${parsed.errors.length} row${parsed.errors.length === 1 ? " was" : "s were"} skipped.` : ""}`);
+  setStaffImportSummary(`Processed ${added.length} invitation${added.length === 1 ? "" : "s"}: ${sent} email${sent === 1 ? "" : "s"} sent.${deliveryFailed ? ` ${deliveryFailed} invitation${deliveryFailed === 1 ? " was" : "s were"} saved but the email provider rejected delivery.` : ""}${failed ? ` ${failed} could not be created.` : ""}${parsed.errors.length ? ` ${parsed.errors.length} row${parsed.errors.length === 1 ? " was" : "s were"} skipped.` : ""}`);
   setStaffCsv("");
   setStaffFileName(null);
  }
@@ -488,7 +494,7 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
  {invitations.length === 0 ? <p>No staff invited yet.</p> : <ul className="tb-club__list">{invitations.map((i) => <li key={i.id} className="tb-club__row"><strong>{i.email}</strong><small>{i.intendedRole}</small><Badge tone="slate">{i.status}</Badge></li>)}</ul>}
  {link && (
  <Alert tone={emailSent ? "success" : "warning"} title={emailSent ? "Invitation emailed" : "Invitation created — email not sent"}>
- <p>{emailSent ? `We emailed ${sentTo}. You can also share this link directly:` : "Share this link directly with the person you invited:"}</p>
+ <p>{emailSent ? `We emailed ${sentTo}. You can also share this link directly:` : emailError === "email_not_configured" ? "The invitation was saved, but no email provider is configured in the Worker. Share this link now, then configure a verified Resend sender domain." : "The invitation was saved, but the email provider rejected the message. Check that RESEND_FROM_EMAIL uses a verified Resend domain."}</p>
  <p className="tb-onb__invite-sub" style={{ wordBreak: "break-all" }}>{link}</p>
  <Button type="button" variant="secondary" onClick={copyLink}>{copied ? "Copied" : "Copy link"}</Button>
  </Alert>
@@ -505,7 +511,7 @@ export function StaffForm({ clubId, initialInvitations }: { clubId: string; init
   <Button type="button" variant="secondary" loading={staffImportBusy} disabled={!staffCsv.trim() || staffImportBusy} onClick={() => void importStaff()}>Import staff</Button>
   {staffImportSummary && <Alert tone={staffImportLinks.length ? "warning" : "success"} title="Staff import finished">
    <p>{staffImportSummary}</p>
-   {staffImportLinks.length > 0 && <><p>Email delivery is not configured for these rows. Copy and share their links:</p><ul>{staffImportLinks.map((item) => <li key={item.email}><strong>{item.email}</strong>: <span style={{ wordBreak: "break-all" }}>{item.link}</span></li>)}</ul></>}
+   {staffImportLinks.length > 0 && <><p>Email delivery was not accepted for these rows. Copy and share their links:</p><ul>{staffImportLinks.map((item) => <li key={item.email}><strong>{item.email}</strong>: <span style={{ wordBreak: "break-all" }}>{item.link}</span></li>)}</ul></>}
   </Alert>}
  </Card>
  <form className="tb-club__form" onSubmit={invite}>
