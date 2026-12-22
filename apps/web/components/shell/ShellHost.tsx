@@ -9,6 +9,7 @@ const ROUTES: Record<string, { title: string; activeId?: string }> = {
   "/overview": { title: "Overview", activeId: "overview" },
   "/members": { title: "Members", activeId: "members" },
   "/teams": { title: "Teams & Squads", activeId: "teams" },
+  "/communications": { title: "Communications", activeId: "communications" },
   "/fixtures": { title: "Fixtures & Results", activeId: "fixtures" },
   "/calendar": { title: "Calendar & Training", activeId: "calendar" },
   "/seasons": { title: "Seasons", activeId: "seasons" },

@@ -167,7 +167,7 @@ export const NAV_REQUIRED_PERMISSION: Record<string, string> = {
   "coach-reports": "fixtures.view",
   members: "members.view",
   teams: "teams.view",
-  communications: "club.manage",
+  communications: "club.view",
   fixtures: "fixtures.view",
   calendar: "fixtures.view",
   seasons: "fixtures.view",

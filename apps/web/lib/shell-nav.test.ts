@@ -22,7 +22,7 @@ describe("filterNavByPermissions", () => {
       "members.view",
       "club.view",
     ]);
-    expect(ids(visible)).toEqual(["overview", "members", "settings"]);
+    expect(ids(visible)).toEqual(["overview", "members", "communications", "settings"]);
   });
 
   it("always keeps the overview link for active members", () => {

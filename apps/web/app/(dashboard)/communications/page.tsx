@@ -7,6 +7,6 @@ export const dynamic = "force-dynamic";
 export default async function CommunicationsPage() {
   const workspace = await getWorkspace();
   if (!workspace?.club) return <div className="tb-page"><Alert tone="warning" title="No active club" /></div>;
-  if (!workspace.permissions.includes("club.manage")) return <div className="tb-page"><Alert tone="warning" title="Communications access unavailable" /> </div>;
-  return <CommunicationsWorkspace clubId={workspace.club.id} />;
+  if (!workspace.permissions.includes("club.view")) return <div className="tb-page"><Alert tone="warning" title="Communications access unavailable" /> </div>;
+  return <CommunicationsWorkspace clubId={workspace.club.id} canSend={workspace.permissions.includes("club.manage")} />;
 }
