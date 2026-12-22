@@ -21,7 +21,7 @@ const OAUTH_ERROR_COPY: Record<string, string> = {
 export default function SignInPage({
   searchParams,
 }: {
-  searchParams?: { next?: string; email?: string; error?: string };
+  searchParams?: { next?: string; email?: string; error?: string; account_deleted?: string };
 }) {
   const oauthError = searchParams?.error
     ? OAUTH_ERROR_COPY[searchParams.error] ?? "Google sign-in failed. Please try again."
@@ -52,6 +52,11 @@ export default function SignInPage({
         <p className="tb-auth__lede">
           Sign in to access your sports organisation, teams, and matchday operations.
         </p>
+        {searchParams?.account_deleted === "1" && (
+          <p className="tb-auth__help" role="status">
+            Your account has been deleted. Club records were retained for organisational continuity.
+          </p>
+        )}
       </div>
       <p className="tb-auth__switch">
         New to TeamBaze? <a href="/sign-up">Create an account <ArrowRight size={16} aria-hidden="true" /></a>

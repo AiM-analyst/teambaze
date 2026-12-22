@@ -37,7 +37,9 @@ import {
 } from "@teambaze/auth";
 import { welcomeEmailTemplate } from "@teambaze/notifications";
 import {
+  clearSessionCookieHeader,
   createSession,
+  getCurrentUser,
   isSafeNext,
   recordAudit,
   recordSecurityEvent,
@@ -45,19 +47,37 @@ import {
   sessionCookieHeader,
 } from "../../../../../lib/auth";
 import { dispatchEmail } from "../../../../../lib/email";
+import { deactivateAccount } from "../../../../../lib/account-deletion";
 
 export const dynamic = "force-dynamic";
+
+const DELETE_PENDING_COOKIE = "tb_account_delete_pending";
+const DELETE_INTENT_COOKIE = "tb_oauth_delete_intent";
 
 function back(req: Request, code: OAuthErrorCode, next?: string | null): NextResponse {
   const res = NextResponse.redirect(new URL(signInErrorUrl(code, next ?? undefined), req.url));
   for (const name of Object.values(OAUTH_COOKIES)) {
     res.headers.append("Set-Cookie", clearCookie(name));
   }
+  res.headers.append("Set-Cookie", clearDeleteCookie(DELETE_PENDING_COOKIE, "/api/auth"));
+  res.headers.append("Set-Cookie", clearDeleteCookie(DELETE_INTENT_COOKIE, "/api/auth/google"));
   return res;
 }
 
 function clearCookie(name: string): string {
   return `${name}=; Path=/api/auth/google; HttpOnly; SameSite=Lax; Max-Age=0`;
+}
+
+function clearDeleteCookie(name: string, path: string): string {
+  return `${name}=; Path=${path}; HttpOnly; SameSite=Lax; Max-Age=0`;
+}
+
+function finishDeleteCookies(res: NextResponse): void {
+  for (const name of Object.values(OAUTH_COOKIES)) {
+    res.headers.append("Set-Cookie", clearCookie(name));
+  }
+  res.headers.append("Set-Cookie", clearDeleteCookie(DELETE_PENDING_COOKIE, "/api/auth"));
+  res.headers.append("Set-Cookie", clearDeleteCookie(DELETE_INTENT_COOKIE, "/api/auth/google"));
 }
 
 export async function GET(req: Request): Promise<Response> {
@@ -160,6 +180,59 @@ export async function GET(req: Request): Promise<Response> {
   const db = getDb();
   const { ip, userAgent } = requestContext();
   const email = normalizeEmail(identity.email);
+
+  // OAuth-only accounts can confirm deletion by re-authenticating with the
+  // same linked Google subject. Never delete if another Google account was
+  // selected in the provider dialog.
+  if (jar.get(DELETE_INTENT_COOKIE)?.value === "account-delete") {
+    const current = await getCurrentUser();
+    const pending = jar.get(DELETE_PENDING_COOKIE)?.value;
+    const [linked] = current && pending === "DELETE"
+      ? await db
+        .select({ id: externalIdentities.id })
+        .from(externalIdentities)
+        .where(and(
+          eq(externalIdentities.userId, current.user.id),
+          eq(externalIdentities.provider, "google"),
+          eq(externalIdentities.providerSubject, identity.subject),
+        ))
+        .limit(1)
+      : [];
+
+    if (!current || !linked || !identity.emailVerified) {
+      await recordSecurityEvent({
+        userId: current?.user.id ?? null,
+        eventType: SECURITY_EVENTS.oauthRejected,
+        ipAddress: ip,
+        userAgent,
+        metadata: "google:account_delete_reauth_mismatch",
+      });
+      const response = NextResponse.redirect(new URL("/settings?section=security&delete_error=google_mismatch", req.url));
+      finishDeleteCookies(response);
+      return response;
+    }
+
+    await deactivateAccount(current.user.id);
+    await recordSecurityEvent({
+      userId: current.user.id,
+      eventType: "account_deleted",
+      ipAddress: ip,
+      userAgent,
+      metadata: "google_reauthentication",
+    });
+    await recordAudit({
+      actorUserId: current.user.id,
+      action: "account.deleted",
+      resourceType: "user",
+      resourceId: current.user.id,
+      metadata: { provider: "google" },
+    });
+    const response = NextResponse.redirect(new URL("/sign-in?account_deleted=1", req.url));
+    finishDeleteCookies(response);
+    response.headers.append("Set-Cookie", clearSessionCookieHeader());
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  }
 
   const [link] = await db
     .select({ userId: externalIdentities.userId })

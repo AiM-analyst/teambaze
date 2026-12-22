@@ -44,6 +44,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: { s
   }
 
   const canManageClub = workspace.permissions.includes("club.manage");
+  const requestedSection = searchParams.section ?? "profile";
+  const defaultSection = ["profile", "branding", "roles", "integrations", "security"].includes(requestedSection)
+    ? requestedSection
+    : "profile";
   const integrations = allIntegrationStatuses();
   const address = [club.address, club.city, club.state, club.country]
     .filter(Boolean)
@@ -74,7 +78,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { s
       <Tabs
         key={`${club.id}-${searchParams.section ?? "profile"}`}
         label="Club settings sections"
-        defaultTab={searchParams.section === "branding" && canManageClub ? "branding" : "profile"}
+        defaultTab={defaultSection === "branding" && !canManageClub ? "profile" : defaultSection}
         tabs={[
           {
             id: "profile",
