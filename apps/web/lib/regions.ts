@@ -22,6 +22,75 @@ export const COUNTRY_OPTIONS = [
   { value: "OTHER", label: "Other" },
 ] as const;
 
+/** Common club locations. "Other / not listed" reveals a free-text fallback. */
+export const CITY_OPTIONS = [
+  { value: "London", label: "London" },
+  { value: "Manchester", label: "Manchester" },
+  { value: "Birmingham", label: "Birmingham" },
+  { value: "Liverpool", label: "Liverpool" },
+  { value: "Leeds", label: "Leeds" },
+  { value: "Nottingham", label: "Nottingham" },
+  { value: "Bristol", label: "Bristol" },
+  { value: "Dublin", label: "Dublin" },
+  { value: "Lagos", label: "Lagos" },
+  { value: "Abuja", label: "Abuja" },
+  { value: "Accra", label: "Accra" },
+  { value: "Johannesburg", label: "Johannesburg" },
+  { value: "Cape Town", label: "Cape Town" },
+  { value: "Nairobi", label: "Nairobi" },
+  { value: "Kampala", label: "Kampala" },
+  { value: "Dar es Salaam", label: "Dar es Salaam" },
+  { value: "New York", label: "New York" },
+  { value: "Toronto", label: "Toronto" },
+  { value: "Sydney", label: "Sydney" },
+  { value: "Auckland", label: "Auckland" },
+  { value: "Mumbai", label: "Mumbai" },
+  { value: "Dubai", label: "Dubai" },
+  { value: "Paris", label: "Paris" },
+  { value: "Berlin", label: "Berlin" },
+] as const;
+
+export const TIMEZONE_OPTIONS = [
+  { value: "Europe/London", label: "London (GMT/BST)" },
+  { value: "Europe/Dublin", label: "Dublin (GMT/IST)" },
+  { value: "Africa/Lagos", label: "Lagos (WAT)" },
+  { value: "Africa/Accra", label: "Accra (GMT)" },
+  { value: "Africa/Johannesburg", label: "Johannesburg (SAST)" },
+  { value: "Africa/Nairobi", label: "Nairobi (EAT)" },
+  { value: "Africa/Kampala", label: "Kampala (EAT)" },
+  { value: "Africa/Dar_es_Salaam", label: "Dar es Salaam (EAT)" },
+  { value: "America/New_York", label: "New York (ET)" },
+  { value: "America/Chicago", label: "Chicago (CT)" },
+  { value: "America/Los_Angeles", label: "Los Angeles (PT)" },
+  { value: "America/Toronto", label: "Toronto (ET)" },
+  { value: "Australia/Sydney", label: "Sydney (AET)" },
+  { value: "Pacific/Auckland", label: "Auckland (NZT)" },
+  { value: "Asia/Kolkata", label: "Mumbai / India (IST)" },
+  { value: "Asia/Dubai", label: "Dubai (GST)" },
+  { value: "Europe/Paris", label: "Paris (CET/CEST)" },
+  { value: "Europe/Berlin", label: "Berlin (CET/CEST)" },
+  { value: "UTC", label: "UTC" },
+] as const;
+
+export const CURRENCY_OPTIONS = [
+  { value: "GBP", label: "GBP — Pound sterling" },
+  { value: "EUR", label: "EUR — Euro" },
+  { value: "USD", label: "USD — US dollar" },
+  { value: "NGN", label: "NGN — Nigerian naira" },
+  { value: "GHS", label: "GHS — Ghanaian cedi" },
+  { value: "ZAR", label: "ZAR — South African rand" },
+  { value: "KES", label: "KES — Kenyan shilling" },
+  { value: "UGX", label: "UGX — Ugandan shilling" },
+  { value: "TZS", label: "TZS — Tanzanian shilling" },
+  { value: "CAD", label: "CAD — Canadian dollar" },
+  { value: "AUD", label: "AUD — Australian dollar" },
+  { value: "NZD", label: "NZD — New Zealand dollar" },
+  { value: "INR", label: "INR — Indian rupee" },
+  { value: "PKR", label: "PKR — Pakistani rupee" },
+  { value: "AED", label: "AED — UAE dirham" },
+  { value: "CHF", label: "CHF — Swiss franc" },
+] as const;
+
 export function countryLabel(code: string | null | undefined): string {
   return COUNTRY_OPTIONS.find((country) => country.value === code)?.label ?? code ?? "";
 }

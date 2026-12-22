@@ -4,7 +4,7 @@ import * as React from "react";
 import { Building2, GraduationCap, Network } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Alert, Badge, Button, Card, Select, TextInput, Textarea } from "@teambaze/ui";
-import { COUNTRY_OPTIONS } from "../../lib/regions";
+import { CITY_OPTIONS, COUNTRY_OPTIONS, CURRENCY_OPTIONS, TIMEZONE_OPTIONS } from "../../lib/regions";
 
 type Json = Record<string, unknown>;
 
@@ -82,6 +82,9 @@ export function ClubIdentityForm({
  const [busy, setBusy] = React.useState(false);
  const [nameTaken, setNameTaken] = React.useState(false);
  const [checkingName, setCheckingName] = React.useState(false);
+ const [cityMode, setCityMode] = React.useState(
+   initial.city && CITY_OPTIONS.some((city) => city.value === initial.city) ? initial.city : initial.city ? "OTHER" : "",
+ );
  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
 
  // Live duplicate check: debounced 400ms, aborted on every keystroke. The POST
@@ -125,10 +128,15 @@ export function ClubIdentityForm({
  <TextInput label="Short name" id="club-short" value={form.shortName} onChange={set("shortName")} hint="Used in fixtures and member numbers" />
  <TextInput label="Contact email" id="club-email" type="email" value={form.contactEmail} onChange={set("contactEmail")} required />
  <TextInput label="Contact phone" id="club-phone" value={form.contactPhone} onChange={set("contactPhone")} />
- <TextInput label="City" id="club-city" value={form.city} onChange={set("city")} />
+ <Select label="City" id="club-city" value={cityMode} onChange={(e) => {
+   const value = e.target.value;
+   setCityMode(value);
+   setForm({ ...form, city: value === "OTHER" ? "" : value });
+ }} options={[{ value: "", label: "Choose a city" }, ...CITY_OPTIONS, { value: "OTHER", label: "Other / not listed" }]} />
+ {cityMode === "OTHER" && <TextInput label="City name" id="club-city-other" value={form.city} onChange={set("city")} placeholder="Enter your city" />}
  <Select label="Country / region" id="club-country" value={form.country} onChange={set("country")} options={[{ value: "", label: "Choose a country or region" }, ...COUNTRY_OPTIONS.map((country) => ({ ...country }))]} />
- <TextInput label="Time zone" id="club-tz" value={form.timezone} onChange={set("timezone")} />
- <TextInput label="Currency" id="club-currency" value={form.currency} onChange={set("currency")} />
+ <Select label="Time zone" id="club-tz" value={form.timezone} onChange={set("timezone")} options={TIMEZONE_OPTIONS.map((timezone) => ({ ...timezone }))} />
+ <Select label="Currency" id="club-currency" value={form.currency} onChange={set("currency")} options={CURRENCY_OPTIONS.map((currency) => ({ ...currency }))} />
  </div>
  <Textarea label="Description" id="club-description" value={form.description} onChange={set("description")} />
  <Textarea label="Club history" id="club-history" value={form.history} onChange={set("history")} />
