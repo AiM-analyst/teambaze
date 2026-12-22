@@ -20,6 +20,7 @@ import {
   getDb,
   getMemberRecord,
   isJunior,
+  linkGuardian,
   membershipRoles,
   playerProfiles,
   roles,
@@ -194,7 +195,7 @@ export async function POST(req: Request, { params }: RouteParams): Promise<Respo
 
     const parsed = parseCreateMemberBody(body.value);
     if (!parsed.ok) return invalidFields(parsed.errors);
-    const { email, membershipType } = parsed.value;
+    const { email, membershipType, playerAge, guardianUserId } = parsed.value;
 
     const db = getDb();
 
@@ -235,10 +236,57 @@ export async function POST(req: Request, { params }: RouteParams): Promise<Respo
       return notFoundClub();
     }
 
+    // A player age is stored as a club-scoped profile so junior safeguarding
+    // and role compatibility work immediately, including for pending players.
+    if (membershipType === "player" && playerAge !== undefined) {
+      const now = new Date();
+      const dateOfBirth = `${now.getUTCFullYear() - playerAge}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-${String(now.getUTCDate()).padStart(2, "0")}`;
+      await db
+        .insert(playerProfiles)
+        .values({
+          userId: target.id,
+          clubId,
+          dateOfBirth,
+          profileStatus: "active",
+        })
+        .onConflictDoUpdate({
+          target: [playerProfiles.userId, playerProfiles.clubId],
+          set: { dateOfBirth, profileStatus: "active", updatedAt: now },
+        });
+    }
+
+    let guardianLinked = false;
+    let guardianLinkMessage: string | undefined;
+    if (membershipType === "player" && guardianUserId) {
+      const guardianResult = await linkGuardian(db, {
+        clubId,
+        actorUserId: user.id,
+        parentUserId: guardianUserId,
+        childUserId: target.id,
+        verify: true,
+      });
+      if (guardianResult.ok || guardianResult.code === "duplicate") {
+        guardianLinked = true;
+      } else {
+        guardianLinkMessage =
+          guardianResult.code === "not_a_club_member"
+            ? "The guardian must be an active club member; the link can be completed after the player is approved."
+            : guardianResult.code === "same_person"
+              ? "A player cannot be their own guardian."
+              : "The guardian link could not be created; use Guardian links to finish it later.";
+      }
+    }
+
     const record = await getMemberRecord(db, clubId, result.membership.id);
     if (!record) return notFoundMember();
     return Response.json(
-      { ok: true, clubId, member: serialiseMember(record, canSeeMemberEmail(access.permissions)) },
+      {
+        ok: true,
+        clubId,
+        member: serialiseMember(record, canSeeMemberEmail(access.permissions)),
+        guardianLinked,
+        ...(guardianLinkMessage ? { guardianLinkMessage } : {}),
+      },
       { status: 201 },
     );
   });

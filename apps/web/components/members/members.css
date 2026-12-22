@@ -138,6 +138,10 @@
 
 .tb-member-details__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .tb-member-details__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.tb-member-details__connections { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--tb-border, rgba(148, 163, 184, 0.35)); }
+.tb-member-details__connections h4 { margin: 0 0 8px; font-size: var(--tb-text-sm, 14px); }
+.tb-member-details__connections-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tb-member-details__connections-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
 .tb-role-list { display: flex; flex-direction: column; gap: 10px; }
 .tb-role-option { display: flex; align-items: center; gap: 10px; cursor: pointer; }

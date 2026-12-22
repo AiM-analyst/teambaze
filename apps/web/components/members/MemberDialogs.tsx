@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Alert, Badge, Button, Modal, Select, TextInput } from "@teambaze/ui";
 import { memberApi, type Member, type RolesResponse } from "../../lib/member-api";
+import { guardianApi, type GuardianLink } from "../../lib/club-ops-api";
 import {
   MEMBER_TYPES,
   PROTECTED_ROLES,
@@ -23,18 +24,23 @@ import {
 export function AddMemberDialog({
   open,
   clubId,
+  canLinkGuardian = false,
   onClose,
   onCreated,
   onOpenExisting,
 }: {
   open: boolean;
   clubId: string;
+  canLinkGuardian?: boolean;
   onClose: () => void;
   onCreated: (member: Member) => void;
   onOpenExisting?: (membershipId: string) => void;
 }) {
   const [email, setEmail] = React.useState("");
   const [type, setType] = React.useState("");
+  const [playerAge, setPlayerAge] = React.useState("");
+  const [guardianUserId, setGuardianUserId] = React.useState("");
+  const [guardianOptions, setGuardianOptions] = React.useState<Member[]>([]);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [fields, setFields] = React.useState<Array<{ field: string; message: string }>>([]);
@@ -45,12 +51,21 @@ export function AddMemberDialog({
     if (open) {
       setEmail("");
       setType("");
+      setPlayerAge("");
+      setGuardianUserId("");
       setError(null);
       setFields([]);
       setSuccess(null);
       setDuplicateMembershipId(null);
+      if (canLinkGuardian) {
+        memberApi.list(clubId, { status: "active", type: "parent", limit: 100 }).then((result) => {
+          if (result.ok) setGuardianOptions(result.data.members);
+        });
+      } else {
+        setGuardianOptions([]);
+      }
     }
-  }, [open]);
+  }, [open, clubId, canLinkGuardian]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -58,7 +73,12 @@ export function AddMemberDialog({
     setBusy(true);
     setError(null);
     setFields([]);
-    const result = await memberApi.create(clubId, { email, membershipType: type as "" });
+    const result = await memberApi.create(clubId, {
+      email,
+      membershipType: type as "",
+      ...(type === "player" && playerAge ? { playerAge: Number(playerAge) } : {}),
+      ...(type === "player" && guardianUserId ? { guardianUserId } : {}),
+    });
     setBusy(false);
     if (!result.ok) {
       setError(errorMessage(result.error, result.message ?? "The member could not be added."));
@@ -66,8 +86,13 @@ export function AddMemberDialog({
       setDuplicateMembershipId(result.error === "duplicate_membership" && typeof result.details?.membershipId === "string" ? result.details.membershipId : null);
       return;
     }
+    const guardianNote = result.data.guardianLinked
+      ? " The selected guardian was linked automatically."
+      : result.data.guardianLinkMessage
+        ? ` ${result.data.guardianLinkMessage}`
+        : "";
     setSuccess(
-      `${memberName(result.data.member)} was added as Pending. Approve their membership when you're ready.`,
+      `${memberName(result.data.member)} was added as Pending. Approve their membership when you're ready.${guardianNote}`,
     );
     onCreated(result.data.member);
     window.setTimeout(onClose, 900);
@@ -118,6 +143,47 @@ export function AddMemberDialog({
         {fields.filter((f) => f.field === "membershipType").map((f) => (
           <p className="tb-field-error" key={`type-${f.message}`}>{f.message}</p>
         ))}
+        {type === "player" && (
+          <>
+            <Select
+              label="Player age"
+              id="add-member-player-age"
+              name="playerAge"
+              value={playerAge}
+              onChange={(e) => setPlayerAge(e.target.value)}
+              options={[
+                { value: "", label: "Select age…" },
+                ...Array.from({ length: 13 }, (_, index) => {
+                  const age = index + 5;
+                  return { value: String(age), label: `${age} years` };
+                }),
+                { value: "18", label: "18+ years" },
+              ]}
+            />
+            <p className="tb-auth__help">
+              This routes junior players into safeguarding rules and keeps staff roles restricted for under-18s.
+            </p>
+            {canLinkGuardian && (
+              <Select
+                label="Auto-link parent / guardian (optional)"
+                id="add-member-guardian"
+                name="guardianUserId"
+                value={guardianUserId}
+                onChange={(e) => setGuardianUserId(e.target.value)}
+                options={[
+                  { value: "", label: "Link later from Guardian links" },
+                  ...guardianOptions.map((guardian) => ({
+                    value: guardian.user.id,
+                    label: `${memberName(guardian)} (${guardian.user.emailMasked})`,
+                  })),
+                ]}
+              />
+            )}
+            {fields.filter((f) => f.field === "playerAge" || f.field === "guardianUserId").map((f) => (
+              <p className="tb-field-error" key={`${f.field}-${f.message}`}>{f.message}</p>
+            ))}
+          </>
+        )}
         <div className="tb-member-form__actions">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit" disabled={busy}>{busy ? "Adding…" : "Add Member"}</Button>
@@ -212,6 +278,8 @@ export function MemberDetailsDialog({
   const [member, setMember] = React.useState<Member | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [guardianLinks, setGuardianLinks] = React.useState<GuardianLink[]>([]);
+  const [guardianLoading, setGuardianLoading] = React.useState(false);
 
   React.useEffect(() => {
     if (!open || !membershipId) return;
@@ -219,6 +287,8 @@ export function MemberDetailsDialog({
     setLoading(true);
     setError(null);
     setMember(null);
+    setGuardianLinks([]);
+    setGuardianLoading(true);
     memberApi
       .detail(clubId, membershipId)
       .then((result) => {
@@ -229,6 +299,15 @@ export function MemberDetailsDialog({
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
+    guardianApi
+      .list(clubId)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        if (result.ok) setGuardianLinks(result.data.links);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setGuardianLoading(false);
+      });
     return () => controller.abort();
   }, [open, clubId, membershipId]);
 
@@ -238,6 +317,12 @@ export function MemberDetailsDialog({
     { key: "suspend", label: "Suspend", allowed: member?.status === "active" && can("members.suspend") },
     { key: "reinstate", label: "Reinstate", allowed: member?.status === "suspended" && can("members.suspend") },
   ];
+  const memberGuardians = member
+    ? guardianLinks.filter((link) => link.childUserId === member.user.id)
+    : [];
+  const linkedChildren = member
+    ? guardianLinks.filter((link) => link.parentUserId === member.user.id)
+    : [];
 
   return (
     <Modal open={open} onClose={onClose} title="Member Details">
@@ -259,6 +344,27 @@ export function MemberDetailsDialog({
             <dt>Added</dt><dd>{formatDateOrDash(member.createdAt)}</dd>
             <dt>Roles</dt><dd>{member.roles.length ? member.roles.map(roleLabel).join(", ") : "No roles"}</dd>
           </dl>
+          <section className="tb-member-details__connections" aria-label="Guardian connections">
+            <h4>{member.type === "parent" ? "Linked children" : "Guardians"}</h4>
+            {guardianLoading ? (
+              <p className="tb-auth__help">Loading guardian links…</p>
+            ) : (member.type === "parent" ? linkedChildren : memberGuardians).length === 0 ? (
+              <p className="tb-auth__help">
+                {member.type === "parent" ? "No children linked yet." : "No guardian linked yet."}
+              </p>
+            ) : (
+              <ul className="tb-member-details__connections-list">
+                {(member.type === "parent" ? linkedChildren : memberGuardians).map((link) => (
+                  <li key={link.id}>
+                    <span>{member.type === "parent" ? link.childName : link.parentName}</span>
+                    <Badge tone={link.verificationStatus === "verified" ? "mint" : "slate"}>
+                      {link.relationshipType} · {link.verificationStatus}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
           <div className="tb-member-details__actions">
             {actions.filter((a) => a.allowed).map((a) => (
               <Button key={a.key} onClick={() => onAction(member, a.key)}>{a.label}</Button>

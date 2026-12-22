@@ -115,8 +115,21 @@ export const memberApi = {
       `/api/clubs/${encodeURIComponent(clubId)}/members/${encodeURIComponent(membershipId)}/roles`,
     ),
 
-  create: (clubId: string, input: { email: string; membershipType?: MemberType | "" }) =>
-    apiFetch<{ ok: true; member: Member }>(
+  create: (
+    clubId: string,
+    input: {
+      email: string;
+      membershipType?: MemberType | "";
+      playerAge?: number | null;
+      guardianUserId?: string | null;
+    },
+  ) =>
+    apiFetch<{
+      ok: true;
+      member: Member;
+      guardianLinked?: boolean;
+      guardianLinkMessage?: string;
+    }>(
       `/api/clubs/${encodeURIComponent(clubId)}/members`,
       { method: "POST", body: JSON.stringify(input) },
     ),

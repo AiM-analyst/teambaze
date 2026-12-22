@@ -57,7 +57,12 @@ function cleanText(value: string, multiline = false): string {
 /* ------------------------------------------------------------------ */
 
 /** Fields a client may send when creating a membership. */
-export const CREATE_MEMBER_FIELDS: readonly string[] = ["email", "membershipType"];
+export const CREATE_MEMBER_FIELDS: readonly string[] = [
+  "email",
+  "membershipType",
+  "playerAge",
+  "guardianUserId",
+];
 
 /**
  * Rejected with an explanation rather than "unknown field", so the refusal
@@ -81,7 +86,13 @@ export interface CreateMemberInput {
   /** Normalised (lower-cased, trimmed) address. */
   email: string;
   membershipType?: MembershipType;
+  /** Age used to create/update the player's club profile. */
+  playerAge?: number;
+  /** Existing active parent/guardian account to link after creation. */
+  guardianUserId?: string;
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function parseCreateMemberBody(body: unknown): ParseResult<CreateMemberInput> {
   if (!isPlainObject(body)) {
@@ -128,8 +139,43 @@ export function parseCreateMemberBody(body: unknown): ParseResult<CreateMemberIn
     }
   }
 
+  let playerAge: number | undefined;
+  const rawAge = body.playerAge;
+  if (rawAge !== undefined && rawAge !== null && rawAge !== "") {
+    if (typeof rawAge !== "number" || !Number.isInteger(rawAge) || rawAge < 1 || rawAge > 120) {
+      errors.push({ field: "playerAge", message: "Player age must be a whole number from 1 to 120." });
+    } else {
+      playerAge = rawAge;
+    }
+  }
+
+  let guardianUserId: string | undefined;
+  const rawGuardian = body.guardianUserId;
+  if (rawGuardian !== undefined && rawGuardian !== null && rawGuardian !== "") {
+    if (typeof rawGuardian !== "string" || !UUID_RE.test(rawGuardian.trim())) {
+      errors.push({ field: "guardianUserId", message: "Guardian must be an existing member account." });
+    } else {
+      guardianUserId = rawGuardian.trim();
+    }
+  }
+
+  if ((playerAge !== undefined || guardianUserId !== undefined) && membershipType !== "player") {
+    errors.push({
+      field: "membershipType",
+      message: "Player age and guardian linking are only available for player memberships.",
+    });
+  }
+
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, value: { email: email!, ...(membershipType ? { membershipType } : {}) } };
+  return {
+    ok: true,
+    value: {
+      email: email!,
+      ...(membershipType ? { membershipType } : {}),
+      ...(playerAge !== undefined ? { playerAge } : {}),
+      ...(guardianUserId ? { guardianUserId } : {}),
+    },
+  };
 }
 
 /* ------------------------------------------------------------------ */

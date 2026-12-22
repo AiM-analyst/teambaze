@@ -4,10 +4,10 @@
  * A club administrator links an existing parent account to an existing child
  * account inside their own club. Links are never deleted: revoking sets
  * verification_status = 'revoked' so the history of who could see a child's
- * data stays auditable. Both accounts must hold an active membership in the
- * SAME club, which is what stops a link being forged across tenants.
+ * data stays auditable. The parent must be active; a newly added child may be
+ * pending so an administrator can pre-link a guardian before approval.
  */
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { clubMemberships, parentGuardianRelationships, users } from "./schema/index.js";
 import type { Db } from "./client.js";
 import { writeAuditLog } from "./audit.js";
@@ -63,7 +63,12 @@ export type GuardianWriteResult =
   | { ok: true; linkId: string }
   | { ok: false; code: "not_a_club_member" | "same_person" | "duplicate" | "not_found" };
 
-async function isActiveClubMember(db: Db, clubId: string, userId: string): Promise<boolean> {
+async function isClubMember(
+  db: Db,
+  clubId: string,
+  userId: string,
+  statuses: readonly string[],
+): Promise<boolean> {
   const [row] = await db
     .select({ id: clubMemberships.id })
     .from(clubMemberships)
@@ -71,7 +76,7 @@ async function isActiveClubMember(db: Db, clubId: string, userId: string): Promi
       and(
         eq(clubMemberships.clubId, clubId),
         eq(clubMemberships.userId, userId),
-        eq(clubMemberships.membershipStatus, "active"),
+        inArray(clubMemberships.membershipStatus, statuses as ["active", "pending"]),
       ),
     )
     .limit(1);
@@ -90,10 +95,10 @@ export async function linkGuardian(
   },
 ): Promise<GuardianWriteResult> {
   if (opts.parentUserId === opts.childUserId) return { ok: false, code: "same_person" };
-  if (!(await isActiveClubMember(db, opts.clubId, opts.parentUserId))) {
+  if (!(await isClubMember(db, opts.clubId, opts.parentUserId, ["active"]))) {
     return { ok: false, code: "not_a_club_member" };
   }
-  if (!(await isActiveClubMember(db, opts.clubId, opts.childUserId))) {
+  if (!(await isClubMember(db, opts.clubId, opts.childUserId, ["active", "pending"]))) {
     return { ok: false, code: "not_a_club_member" };
   }
 
@@ -208,10 +213,19 @@ export async function listChildrenForParent(
     })
     .from(parentGuardianRelationships)
     .innerJoin(users, eq(users.id, parentGuardianRelationships.childUserId))
+    .innerJoin(
+      clubMemberships,
+      and(
+        eq(clubMemberships.userId, parentGuardianRelationships.childUserId),
+        eq(clubMemberships.clubId, clubId),
+      ),
+    )
     .where(
       and(
         eq(parentGuardianRelationships.clubId, clubId),
         eq(parentGuardianRelationships.parentUserId, parentUserId),
+        eq(parentGuardianRelationships.verificationStatus, "verified"),
+        eq(clubMemberships.membershipStatus, "active"),
       ),
     )
     .orderBy(asc(users.lastName));

@@ -399,6 +399,7 @@ export function MembersWorkspace({
       <AddMemberDialog
         open={addOpen}
         clubId={clubId}
+        canLinkGuardian={permissions.includes("members.approve")}
         onClose={() => setAddOpen(false)}
         onCreated={refresh}
         onOpenExisting={async (membershipId) => {
