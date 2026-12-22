@@ -9,7 +9,7 @@
  * 4. rows filtered by the authorised clubId (never another club's data)
  */
 import { and, eq, sql } from "drizzle-orm";
-import { createClubTeam, getDb, updateClubDraft, teams } from "@teambaze/database";
+import { createClubTeam, getDb, listClubTeams, updateClubDraft, teams } from "@teambaze/database";
 import { withClubAccess } from "../../../../../lib/club-route";
 import { validateTeamCreate } from "../../../../../lib/onboarding-validation";
 
@@ -21,18 +21,10 @@ interface RouteParams {
 
 export async function GET(_req: Request, { params }: RouteParams): Promise<Response> {
   return withClubAccess(params.clubId, ["teams.view"], async ({ clubId }) => {
-    const rows = await getDb()
-      .select({
-        id: teams.id,
-        name: teams.name,
-        slug: teams.slug,
-        ageGroup: teams.ageGroup,
-        status: teams.status,
-      })
-      .from(teams)
-      .where(and(eq(teams.clubId, clubId), eq(teams.status, "active")))
-      .orderBy(teams.name);
-
+    // Use the same live roster-count query as the dashboard cards. Returning
+    // only team metadata here left playerCount/coachCount undefined in the
+    // client, which rendered aggregate totals as NaN.
+    const rows = await listClubTeams(getDb(), clubId);
     return Response.json({ ok: true, clubId, teams: rows });
   });
 }

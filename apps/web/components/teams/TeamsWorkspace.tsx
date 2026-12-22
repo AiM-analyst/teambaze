@@ -26,8 +26,8 @@ import {
   Volleyball,
 } from "lucide-react";
 
-const SQUAD_ROLES = [
-  { value: "player", label: "Player" },
+const PLAYER_SQUAD_ROLES = [{ value: "player", label: "Player" }];
+const COACH_SQUAD_ROLES = [
   { value: "coach", label: "Coach" },
   { value: "manager", label: "Manager" },
   { value: "scorer", label: "Scorer" },
@@ -316,6 +316,7 @@ function SquadDialog({
 
   const [pickUserId, setPickUserId] = React.useState("");
   const [removeTarget, setRemoveTarget] = React.useState<RosterEntry | null>(null);
+  const [assignmentFlow, setAssignmentFlow] = React.useState<"player" | "coach">("player");
   const [pickRole, setPickRole] = React.useState("player");
   const [selectedMembers, setSelectedMembers] = React.useState<Set<string>>(new Set());
 
@@ -325,6 +326,20 @@ function SquadDialog({
   const [editBusy, setEditBusy] = React.useState(false);
   const [editError, setEditError] = React.useState<string | null>(null);
   const [editSaved, setEditSaved] = React.useState(false);
+
+  const rosterForFlow = roster.filter((entry) =>
+    assignmentFlow === "player" ? entry.membershipType === "player" : entry.membershipType !== "player",
+  );
+  const assignableForFlow = assignable.filter((member) =>
+    assignmentFlow === "player" ? member.membershipType === "player" : member.membershipType !== "player",
+  );
+  const roleOptions = assignmentFlow === "player" ? PLAYER_SQUAD_ROLES : COACH_SQUAD_ROLES;
+
+  React.useEffect(() => {
+    setPickRole(assignmentFlow === "player" ? "player" : "coach");
+    setPickUserId("");
+    setSelectedMembers(new Set());
+  }, [assignmentFlow]);
 
   React.useEffect(() => {
     const controller = new AbortController();
@@ -417,19 +432,42 @@ function SquadDialog({
 
       <Card>
         <div className="tb-cardhead">
-          <h2>Roster</h2>
-          <Badge tone="slate">{roster.length} active</Badge>
+          <div>
+            <h2>{assignmentFlow === "player" ? "Players" : "Coaches"}</h2>
+            <p className="tb-dash-caption">Manage this team&apos;s {assignmentFlow === "player" ? "players" : "coaches and support staff"} separately.</p>
+          </div>
+          <Badge tone="slate">{rosterForFlow.length} active</Badge>
+        </div>
+        <div className="tb-team-flow-tabs" role="tablist" aria-label="Team people">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={assignmentFlow === "player"}
+            className={assignmentFlow === "player" ? "tb-team-flow-tab tb-team-flow-tab--active" : "tb-team-flow-tab"}
+            onClick={() => setAssignmentFlow("player")}
+          >
+            Players <span>{roster.filter((entry) => entry.membershipType === "player").length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={assignmentFlow === "coach"}
+            className={assignmentFlow === "coach" ? "tb-team-flow-tab tb-team-flow-tab--active" : "tb-team-flow-tab"}
+            onClick={() => setAssignmentFlow("coach")}
+          >
+            Coaches <span>{roster.filter((entry) => entry.membershipType !== "player").length}</span>
+          </button>
         </div>
         {loading ? (
           <p className="tb-auth__help">Loading squad…</p>
-        ) : roster.length === 0 ? (
+        ) : rosterForFlow.length === 0 ? (
           <EmptyState
-            title="Nobody in this squad yet"
-            description="Add club members below — only people with an active membership in this club can be added."
+            title={`No ${assignmentFlow === "player" ? "players" : "coaches"} in this squad yet`}
+            description="Use the matching assignment flow below to add active club members to this team."
           />
         ) : (
           <ul className="tb-list">
-            {roster.map((entry) => (
+            {rosterForFlow.map((entry) => (
               <li key={entry.teamMembershipId} className="tb-list__item">
                 <div className="tb-list__main">
                   <p className="tb-list__title">{entry.name}</p>
@@ -464,24 +502,27 @@ function SquadDialog({
       {canManage && (
         <Card>
           <div className="tb-cardhead">
-            <h2>Add a club member</h2>
-            <Badge tone="slate">{assignable.length} available</Badge>
+            <div>
+              <h2>Add {assignmentFlow === "player" ? "players" : "coaches"}</h2>
+              <p className="tb-dash-caption">Only active {assignmentFlow === "player" ? "player" : "staff"} memberships are shown.</p>
+            </div>
+            <Badge tone="slate">{assignableForFlow.length} available</Badge>
           </div>
-          {assignable.length === 0 ? (
+          {assignableForFlow.length === 0 ? (
             <p className="tb-auth__help">
-              Every active club member is already in this squad. Add members from the Members page first.
+              No eligible {assignmentFlow === "player" ? "players" : "coaches"} are available. Add or approve them from the Members page first.
             </p>
           ) : (
             <form className="tb-club__form" onSubmit={addMember}>
               <div className="tb-club__grid">
                 <Select
-                  label="Club member"
+                  label={assignmentFlow === "player" ? "Player" : "Coach or staff member"}
                   id="squad-member"
                   value={pickUserId}
                   onChange={(e) => setPickUserId(e.target.value)}
                   options={[
                     { value: "", label: "Choose a member…" },
-                    ...assignable.map((member) => ({
+                    ...assignableForFlow.map((member) => ({
                       value: member.userId,
                       label: `${member.name} (${member.email})`,
                     })),
@@ -492,7 +533,7 @@ function SquadDialog({
                   id="squad-role"
                   value={pickRole}
                   onChange={(e) => setPickRole(e.target.value)}
-                  options={SQUAD_ROLES}
+                  options={roleOptions}
                 />
               </div>
               <Button type="submit" loading={busy} disabled={!pickUserId}>
@@ -500,10 +541,10 @@ function SquadDialog({
               </Button>
               <div className="tb-bulk-picker">
                 <div className="tb-row" style={{ justifyContent: "space-between" }}>
-                  <strong>Add several members at once</strong>
-                  <button type="button" className="tb-link" onClick={() => setSelectedMembers(new Set(assignable.map((member) => member.userId)))}>Select all</button>
+                  <strong>Add several {assignmentFlow === "player" ? "players" : "coaches"} at once</strong>
+                  <button type="button" className="tb-link" onClick={() => setSelectedMembers(new Set(assignableForFlow.map((member) => member.userId)))}>Select all</button>
                 </div>
-                {assignable.map((member) => <label key={member.userId} className="tb-role-option"><input type="checkbox" checked={selectedMembers.has(member.userId)} onChange={() => setSelectedMembers((previous) => { const next = new Set(previous); if (next.has(member.userId)) next.delete(member.userId); else next.add(member.userId); return next; })} /><span>{member.name} <small>({member.email})</small></span></label>)}
+                {assignableForFlow.map((member) => <label key={member.userId} className="tb-role-option"><input type="checkbox" checked={selectedMembers.has(member.userId)} onChange={() => setSelectedMembers((previous) => { const next = new Set(previous); if (next.has(member.userId)) next.delete(member.userId); else next.add(member.userId); return next; })} /><span>{member.name} <small>({member.email})</small></span></label>)}
                 <Button type="button" variant="secondary" loading={busy} disabled={!selectedMembers.size} onClick={() => void addSelectedMembers()}>Add selected ({selectedMembers.size})</Button>
               </div>
             </form>
