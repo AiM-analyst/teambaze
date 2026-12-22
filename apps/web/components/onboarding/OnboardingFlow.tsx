@@ -5,6 +5,7 @@ import { CheckCircle2, CircleX, Building2, GraduationCap, Network } from "lucide
 import { useRouter } from "next/navigation";
 import { Alert, Badge, Button, Card, Select, TextInput, Textarea } from "@teambaze/ui";
 import { COUNTRY_OPTIONS, CURRENCY_OPTIONS, TIMEZONE_OPTIONS, citiesForCountry, countryDefaults, dialCodeForCountry, normalisePhoneForCountry, regionsForCountry } from "../../lib/regions";
+import { TEAM_CSV_TEMPLATE, parseTeamCsv } from "../../lib/team-import";
 
 type Json = Record<string, unknown>;
 
@@ -324,23 +325,77 @@ export function TeamForm({ clubId, initialTeams }: { clubId: string; initialTeam
  const [name, setName] = React.useState("");
  const [ageGroup, setAgeGroup] = React.useState("");
  const [error, setError] = React.useState<string | null>(null);
+ const [csv, setCsv] = React.useState("");
+ const [fileName, setFileName] = React.useState<string | null>(null);
+ const [importBusy, setImportBusy] = React.useState(false);
+ const [importSummary, setImportSummary] = React.useState<string | null>(null);
  async function add(e: React.FormEvent) {
  e.preventDefault(); setError(null);
  const result = await submitJson<{ team: TeamRecord }>(`/api/clubs/${clubId}/teams`, "POST", { name, ageGroup });
  if (!result.ok) { setError(result.error ?? null); return; }
  setTeams([...teams, result.data!.team]); setName(""); setAgeGroup(""); router.refresh();
  }
+ async function onFile(event: React.ChangeEvent<HTMLInputElement>) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  setFileName(file.name);
+  setError(null);
+  setImportSummary(null);
+  try { setCsv(await file.text()); } catch { setError("That file could not be read. Save it as CSV and try again."); }
+ }
+ function downloadTemplate() {
+  const blob = new Blob([TEAM_CSV_TEMPLATE], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "teambaze-teams-template.csv";
+  anchor.click();
+  URL.revokeObjectURL(url);
+ }
+ async function importTeams() {
+  setError(null);
+  setImportSummary(null);
+  const parsed = parseTeamCsv(csv);
+  if (parsed.rows.length === 0) {
+   setError(parsed.errors[0]?.message ?? "No teams were found in the CSV.");
+   return;
+  }
+  setImportBusy(true);
+  const added: TeamRecord[] = [];
+  let failed = 0;
+  for (const row of parsed.rows) {
+   const result = await submitJson<{ team: TeamRecord }>(`/api/clubs/${clubId}/teams`, "POST", { name: row.name, ageGroup: row.ageGroup ?? "" });
+   if (result.ok && result.data?.team) added.push(result.data.team);
+   else failed += 1;
+  }
+  setImportBusy(false);
+  if (added.length) setTeams((previous) => [...previous, ...added]);
+  setImportSummary(`Imported ${added.length} team${added.length === 1 ? "" : "s"}.${failed ? ` ${failed} could not be added because they already exist or were invalid.` : ""}${parsed.errors.length ? ` ${parsed.errors.length} row${parsed.errors.length === 1 ? " was" : "s were"} skipped.` : ""}`);
+  setCsv("");
+  setFileName(null);
+ }
  return (
  <>
  <Card><div className="tb-cardhead"><h2>Cricket teams</h2><Badge tone="mint">{teams.length} saved</Badge></div>
  {teams.length === 0 ? <p>No teams saved yet. Add your first squad below.</p> : <ul className="tb-club__list">{teams.map((t) => <li key={t.id} className="tb-club__row"><strong>{t.name}</strong><small>{t.ageGroup ?? "Senior"}</small><Badge tone="slate">{t.status}</Badge></li>)}</ul>}
+ </Card>
+ <Card>
+  <div className="tb-cardhead"><div><h2>Import teams</h2><p className="tb-dash-caption">Upload a CSV when you already have a team list. You can also add teams one at a time below.</p></div><Badge tone="slate">CSV</Badge></div>
+  <div className="tb-member-import__row">
+   <input type="file" accept=".csv,text/csv" onChange={onFile} aria-label="Choose a team CSV file" />
+   <Button type="button" variant="secondary" onClick={downloadTemplate}>Download template</Button>
+  </div>
+  {fileName && <p className="tb-auth__help">Loaded {fileName}</p>}
+  <Textarea label="Or paste team CSV" id="team-import-csv" value={csv} onChange={(event) => { setCsv(event.target.value); setImportSummary(null); }} rows={4} placeholder={TEAM_CSV_TEMPLATE} />
+  <Button type="button" variant="secondary" loading={importBusy} disabled={!csv.trim() || importBusy} onClick={() => void importTeams()}>Import teams</Button>
+  {importSummary && <Alert tone="success" title="Team import finished">{importSummary}</Alert>}
  </Card>
  <form className="tb-club__form" onSubmit={add}>
  <div className="tb-club__grid"><TextInput label="Team or squad name" id="team-name" value={name} onChange={(e) => setName(e.target.value)} required placeholder="e.g. First XI" /><TextInput label="Age group" id="team-age" value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)} placeholder="e.g. U15" /></div>
  <Message error={error} success={null} />
  <nav className="tb-onb__stepnav"><Button type="submit" variant="secondary">Add team</Button></nav>
  </form>
- <nav className="tb-onb__stepnav"><Button onClick={() => router.push(`/welcome/club/staff?clubId=${clubId}`)}>Continue to staff access</Button></nav>
+ <nav className="tb-onb__stepnav"><Button type="button" variant="secondary" onClick={() => router.push(`/welcome/club/staff?clubId=${clubId}`)}>Skip for now</Button><Button type="button" onClick={() => router.push(`/welcome/club/staff?clubId=${clubId}`)}>Continue to staff access</Button></nav>
  </>
  );
 }

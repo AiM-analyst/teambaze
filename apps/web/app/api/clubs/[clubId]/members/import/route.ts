@@ -5,14 +5,15 @@
  *
  * - the email already has an account → a PENDING membership is created
  *   (never active, never with a role — approval stays a separate action)
- * - the email has no account → an invitation is created and its token is
- *   returned so the admin can send the link. This endpoint never creates a
- *   user account and never sets a password.
+ * - the email has no account → an invitation is created and TeamBaze attempts
+ *   to send the invitation email. The token is still returned as a copy-link
+ *   fallback. This endpoint never creates a user account or sets a password.
  *
  * Rows are processed independently: one bad row does not roll back the rest,
  * and the response reports exactly what happened to every line.
  */
 import { createHash, randomBytes } from "node:crypto";
+import { eq } from "drizzle-orm";
 import {
   createClubInvitation,
   createMembership,
@@ -20,9 +21,12 @@ import {
   getDb,
   listClubTeams,
   assignTeamMember,
+  clubs,
 } from "@teambaze/database";
+import { clubInvitationTemplate } from "@teambaze/notifications";
 import { withClubAccess } from "../../../../../../lib/club-route";
 import { requestMeta } from "../../../../../../lib/club-write-http";
+import { dispatchEmail } from "../../../../../../lib/email";
 import { parseMemberCsv } from "../../../../../../lib/member-import";
 
 export const dynamic = "force-dynamic";
@@ -71,6 +75,8 @@ export async function POST(req: Request, { params }: RouteParams): Promise<Respo
     const meta = requestMeta(req);
     const teams = await listClubTeams(db, clubId);
     const teamByName = new Map(teams.map((team) => [team.name.toLowerCase(), team.id]));
+    const [club] = await db.select({ name: clubs.name }).from(clubs).where(eq(clubs.id, clubId)).limit(1);
+    const appUrl = process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
     const outcomes: RowOutcome[] = [];
     let created = 0;
@@ -91,15 +97,34 @@ export async function POST(req: Request, { params }: RouteParams): Promise<Respo
           continue;
         }
         const token = randomBytes(32).toString("base64url");
+        const intendedRole = row.membershipType === "general" ? "general_member" : row.membershipType;
         await createClubInvitation(db, {
           clubId,
           userId: user.id,
           email: row.email,
-          intendedRole: row.membershipType === "general" ? "general_member" : row.membershipType,
+          intendedRole,
           tokenHash: createHash("sha256").update(token).digest("hex"),
           expiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
         });
-        outcomes.push({ line: row.line, email: row.email, status: "invited", inviteToken: token });
+        const inviteUrl = `${appUrl}/welcome/join?invite=${encodeURIComponent(token)}`;
+        const delivery = await dispatchEmail({
+          userId: null,
+          to: row.email,
+          eventKey: "club.invitation",
+          message: clubInvitationTemplate({
+            clubName: club?.name ?? "your club",
+            role: intendedRole,
+            inviteUrl,
+            inviterName: user.displayName ?? null,
+          }),
+        });
+        outcomes.push({
+          line: row.line,
+          email: row.email,
+          status: "invited",
+          inviteToken: token,
+          message: delivery.sent ? "Invitation email sent." : "Invitation created; email was not sent. Share the invitation link from Club Admin.",
+        });
         invited += 1;
         continue;
       }
