@@ -13,7 +13,7 @@ async function submitJson<T>(url: string, method: string, body: Json): Promise<{
  const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
  const data = await res.json();
  const fieldMessage = Array.isArray(data.fields) ? data.fields.find((field: unknown) => field && typeof field === "object" && "message" in field)?.message : undefined;
- if (!res.ok || data.ok === false) return { ok: false, error: data.message ?? fieldMessage ?? data.error ?? "The request could not be completed." };
+ if (!res.ok || data.ok === false) return { ok: false, error: fieldMessage ?? data.message ?? data.error ?? "The request could not be completed." };
  return { ok: true, data };
  } catch {
  return { ok: false, error: "Network error. Check your connection and try again." };
@@ -129,8 +129,23 @@ export function ClubIdentityForm({
  e.preventDefault(); setBusy(true); setError(null);
  const payload = { ...form, contactPhone: normalisePhoneForCountry(form.contactPhone, form.country) };
  if (existingClubId) {
- const res = await submitJson(`/api/clubs/${existingClubId}`, "PATCH", payload);
- if (!res.ok) { setError(res.error ?? null); setBusy(false); return; }
+ const profilePayload = {
+   name: payload.name,
+   description: payload.description,
+   contactEmail: payload.contactEmail,
+   contactPhone: payload.contactPhone,
+   websiteUrl: payload.websiteUrl,
+   address: payload.address,
+   city: payload.city,
+   state: payload.state,
+   country: payload.country,
+ };
+ const profileResult = await submitJson(`/api/clubs/${existingClubId}`, "PATCH", profilePayload);
+ if (!profileResult.ok) { setError(profileResult.error ?? null); setBusy(false); return; }
+ const settingsResult = await submitJson(`/api/clubs/${existingClubId}/settings`, "PATCH", { timezone: payload.timezone, currency: payload.currency });
+ if (!settingsResult.ok) { setError(settingsResult.error ?? null); setBusy(false); return; }
+ const brandingResult = await submitJson(`/api/clubs/${existingClubId}/branding`, "PATCH", { shortName: payload.shortName || null });
+ if (!brandingResult.ok) { setError(brandingResult.error ?? null); setBusy(false); return; }
  router.push(`/welcome/club/branding?clubId=${existingClubId}`);
  return;
  }
