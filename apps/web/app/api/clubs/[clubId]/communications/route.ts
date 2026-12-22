@@ -1,5 +1,5 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
-import { clubMemberships, getDb, notifications, users } from "@teambaze/database";
+import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { clubMemberships, getDb, membershipRoles, notifications, roles, users } from "@teambaze/database";
 import { withClubAccess } from "../../../../../lib/club-route";
 import { dispatchEmail } from "../../../../../lib/email";
 
@@ -30,16 +30,31 @@ export async function POST(req: Request, { params }: { params: { clubId: string 
     if (!(AUDIENCES as readonly string[]).includes(audience)) {
       return Response.json({ error: "invalid_request", message: "Choose a valid communication audience." }, { status: 400 });
     }
+    // Membership type is a useful shortcut, but role assignments are the
+    // source of truth for existing members (for example a coach may still
+    // have a legacy `general` membership type). Join roles so audience
+    // targeting works for both records and never drops a valid recipient.
     const audienceFilter = audience === "all"
       ? undefined
       : audience === "players"
-        ? eq(clubMemberships.membershipType, "player")
+        ? or(eq(clubMemberships.membershipType, "player"), eq(roles.key, "player"))
         : audience === "parents"
-          ? eq(clubMemberships.membershipType, "parent")
+          ? or(eq(clubMemberships.membershipType, "parent"), eq(roles.key, "parent"))
           : audience === "coaches"
-            ? eq(clubMemberships.membershipType, "staff")
-            : inArray(clubMemberships.membershipType, ["general", "fan"]);
-    const recipients = await getDb().select({ id: users.id, email: users.email }).from(clubMemberships).innerJoin(users, eq(users.id, clubMemberships.userId)).where(and(eq(clubMemberships.clubId, clubId), eq(clubMemberships.membershipStatus, "active"), isNull(users.deletedAt), audienceFilter));
+            ? or(
+              eq(clubMemberships.membershipType, "staff"),
+              inArray(roles.key, ["club_owner", "club_admin", "webmaster", "finance_officer", "coach", "team_manager"]),
+            )
+            : or(
+              inArray(clubMemberships.membershipType, ["general", "fan"]),
+              inArray(roles.key, ["general_member", "fan"]),
+            );
+    const recipients = await getDb().selectDistinct({ id: users.id, email: users.email })
+      .from(clubMemberships)
+      .innerJoin(users, eq(users.id, clubMemberships.userId))
+      .leftJoin(membershipRoles, eq(membershipRoles.membershipId, clubMemberships.id))
+      .leftJoin(roles, eq(roles.id, membershipRoles.roleId))
+      .where(and(eq(clubMemberships.clubId, clubId), eq(clubMemberships.membershipStatus, "active"), isNull(users.deletedAt), audienceFilter));
     if (!recipients.length) return Response.json({ error: "no_recipients", message: "There are no active club members to notify." }, { status: 409 });
     const db = getDb();
     await db.insert(notifications).values(recipients.map((recipient) => ({ userId: recipient.id, clubId, eventKey: "club_communication", channel: "in_app" as const, subject, body: message, status: "sent" as const })));

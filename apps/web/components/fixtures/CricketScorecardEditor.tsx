@@ -55,8 +55,10 @@ export function CricketScorecardEditor({ clubId, fixtureId, initial, published, 
 }) {
   const router = useRouter();
   const [card, setCard] = useState(initial);
-  const [rosters, setRosters] = useState({ home: initial.players.home.map((player) => player.name).join("\n"),
-    away: initial.players.away.map((player) => player.name).join("\n") });
+  const rosterText = (side: CricketSide) => initial.players[side].length
+    ? initial.players[side].map((player) => player.name).join("\n")
+    : selections[side].join("\n");
+  const [rosters, setRosters] = useState({ home: rosterText("home"), away: rosterText("away") });
   const [dirty, setDirty] = useState(false);
   const [live, setLive] = useState(published);
   const [busy, setBusy] = useState(false);

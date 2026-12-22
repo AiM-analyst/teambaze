@@ -44,9 +44,11 @@ export async function getScorecardLineupDefaults(
     .from(fixtureLineups).where(and(
       eq(fixtureLineups.clubId, clubId), eq(fixtureLineups.fixtureId, fixtureId), eq(fixtureLineups.teamId, teamId),
     ));
-  if (!lineup?.players?.length) return [];
-  const names = new Map((await getFixtureSquadPlayers(db, { clubId, fixtureId, teamId }))
-    .map((player) => [player.userId, player.name]));
+  // Start a new scorecard with the selected team's active player roster. If a
+  // published matchday lineup exists, use that narrower selection instead.
+  const roster = await getFixtureSquadPlayers(db, { clubId, fixtureId, teamId });
+  if (!lineup?.players?.length) return roster.map((player) => player.name);
+  const names = new Map(roster.map((player) => [player.userId, player.name]));
   return lineup.players.flatMap((id) => {
     const name = names.get(id);
     return name ? [name] : [];
