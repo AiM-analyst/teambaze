@@ -164,6 +164,11 @@ export const fixtureApi = {
       body: JSON.stringify(input),
     }),
 
+  remove: (clubId: string, fixtureId: string) =>
+    apiFetch<{ ok: true; fixtureId: string }>(base(clubId, `/fixtures/${encodeURIComponent(fixtureId)}`), {
+      method: "DELETE",
+    }),
+
   importPlayCricketSeason: (clubId: string, seasonId: string) =>
     apiFetch<{ ok: true; imported: number; skipped: number; total: number }>(
       base(clubId, "/integrations/playcricket/fixtures"),

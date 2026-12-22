@@ -529,6 +529,7 @@ function UpdateFixtureDialog({
   const [awayScore, setAwayScore] = React.useState(fixture.awayScore ?? "");
   const [summary, setSummary] = React.useState(fixture.resultSummary ?? "");
   const [busy, setBusy] = React.useState(false);
+  const [deleteBusy, setDeleteBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   async function save(e: React.FormEvent) {
@@ -548,6 +549,20 @@ function UpdateFixtureDialog({
     setBusy(false);
     if (!result.ok) {
       setError(message(result.error, "That fixture could not be updated."));
+      return;
+    }
+    onChanged();
+    onClose();
+  }
+
+  async function remove() {
+    if (!window.confirm(`Delete ${matchTitle(fixture)}? This will remove the fixture and its associated matchday records.`)) return;
+    setDeleteBusy(true);
+    setError(null);
+    const result = await fixtureApi.remove(clubId, fixture.id);
+    setDeleteBusy(false);
+    if (!result.ok) {
+      setError(message(result.error, "That fixture could not be deleted."));
       return;
     }
     onChanged();
@@ -616,6 +631,9 @@ function UpdateFixtureDialog({
         />
         {error && <Alert tone="warning" title="Could not save">{error}</Alert>}
         <div className="tb-fixture-modal__actions">
+          <Button type="button" variant="destructive" loading={deleteBusy} onClick={remove}>
+            Delete fixture
+          </Button>
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>

@@ -3,7 +3,7 @@
  * or change status. Gated on `fixtures.manage`; the fixture id is validated
  * against the authorised clubId.
  */
-import { getDb, updateClubFixture } from "@teambaze/database";
+import { deleteClubFixture, getDb, updateClubFixture } from "@teambaze/database";
 import { withClubAccess } from "../../../../../../lib/club-route";
 import { readJsonBody } from "../../../../../../lib/club-write-http";
 
@@ -54,6 +54,20 @@ export async function PATCH(req: Request, { params }: RouteParams): Promise<Resp
         return Response.json({ error: "not_found", message: "No such fixture in this club." }, { status: 404 });
       }
       return Response.json({ error: result.code, message: "That update is not valid." }, { status: 400 });
+    }
+    return Response.json({ ok: true, clubId, fixtureId });
+  });
+}
+
+export async function DELETE(_req: Request, { params }: RouteParams): Promise<Response> {
+  return withClubAccess(params.clubId, ["fixtures.manage"], async ({ clubId, user }) => {
+    const fixtureId = params.fixtureId?.trim() ?? "";
+    if (!UUID_RE.test(fixtureId)) {
+      return Response.json({ error: "invalid_request", message: "fixtureId must be a UUID." }, { status: 400 });
+    }
+    const result = await deleteClubFixture(getDb(), { clubId, fixtureId, actorUserId: user.id });
+    if (!result.ok) {
+      return Response.json({ error: result.code, message: "No such fixture in this club." }, { status: 404 });
     }
     return Response.json({ ok: true, clubId, fixtureId });
   });

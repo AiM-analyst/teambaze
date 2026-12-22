@@ -314,3 +314,43 @@ export async function updateClubFixture(
     return { ok: true, fixtureId: opts.fixtureId } as const;
   });
 }
+
+/** Delete a fixture and its dependent line-ups, RSVPs and scorecard records. */
+export async function deleteClubFixture(
+  db: Db,
+  opts: { clubId: string; fixtureId: string; actorUserId: string },
+): Promise<FixtureWriteResult> {
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({
+        id: fixtures.id,
+        fixtureStatus: fixtures.fixtureStatus,
+        scheduledAt: fixtures.scheduledAt,
+        homeTeamId: fixtures.homeTeamId,
+        awayTeamId: fixtures.awayTeamId,
+        opponentName: fixtures.opponentName,
+      })
+      .from(fixtures)
+      .where(and(eq(fixtures.id, opts.fixtureId), eq(fixtures.clubId, opts.clubId)))
+      .limit(1)
+      .for("update");
+    if (!existing) return { ok: false, code: "not_found" };
+
+    await tx.delete(fixtures).where(and(eq(fixtures.id, opts.fixtureId), eq(fixtures.clubId, opts.clubId)));
+    await writeAuditLog(tx, {
+      actorUserId: opts.actorUserId,
+      clubId: opts.clubId,
+      action: "fixture.deleted",
+      resourceType: "fixture",
+      resourceId: opts.fixtureId,
+      oldValues: {
+        fixtureStatus: existing.fixtureStatus,
+        scheduledAt: existing.scheduledAt ? existing.scheduledAt.toISOString() : null,
+        homeTeamId: existing.homeTeamId,
+        awayTeamId: existing.awayTeamId,
+        opponentName: existing.opponentName,
+      },
+    });
+    return { ok: true, fixtureId: opts.fixtureId } as const;
+  });
+}

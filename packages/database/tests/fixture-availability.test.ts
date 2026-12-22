@@ -3,9 +3,11 @@ import {
   assignTeamMember,
   changeFixtureLineup,
   createClubFixture,
+  deleteClubFixture,
   getCoachFixture,
   getPlayerFixtureDetail,
   getPlayerFixtureLineup,
+  listClubFixtures,
   listCoachFixtureAvailability,
   saveFixtureAvailability,
   updateClubFixture,
@@ -106,5 +108,13 @@ describe("fixtures against an external opponent", () => {
     await updateClubFixture(db, { clubId, fixtureId, actorUserId: coachId, input: { fixtureStatus: "completed" } });
     expect(await saveFixtureAvailability(db, { clubId, fixtureId, userId: playerId, response: "unavailable" }))
       .toEqual({ ok: false, code: "responses_closed" });
+  });
+
+  it("deletes a fixture and its dependent matchday records", async () => {
+    expect(await deleteClubFixture(db, { clubId, fixtureId, actorUserId: coachId }))
+      .toEqual({ ok: true, fixtureId });
+    expect((await listClubFixtures(db, clubId)).some((fixture) => fixture.id === fixtureId)).toBe(false);
+    expect(await deleteClubFixture(db, { clubId, fixtureId, actorUserId: coachId }))
+      .toMatchObject({ ok: false, code: "not_found" });
   });
 });
