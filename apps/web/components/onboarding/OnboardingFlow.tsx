@@ -148,6 +148,59 @@ export function ClubIdentityForm({
 
 export interface MediaAsset { id: string; objectKey: string; fileName: string; mimeType: string; url?: string }
 
+const BRAND_SWATCHES = [
+  "#0F766E", "#14B8A6", "#22C55E", "#84CC16", "#F59E0B", "#EF4444",
+  "#EC4899", "#8B5CF6", "#2563EB", "#0F172A", "#475569", "#FFFFFF",
+];
+
+function validColour(value: string, fallback: string): string {
+ const trimmed = value.trim();
+ if (/^#[0-9a-f]{6}$/i.test(trimmed)) return trimmed.toUpperCase();
+ if (/^[0-9a-f]{6}$/i.test(trimmed)) return `#${trimmed.toUpperCase()}`;
+ if (/^#[0-9a-f]{3}$/i.test(trimmed)) return `#${trimmed.slice(1).split("").map((c) => `${c}${c}`).join("").toUpperCase()}`;
+ return fallback;
+}
+
+function ColourPicker({ label, value, onChange, fallback }: { label: string; value: string; onChange: (value: string) => void; fallback: string }) {
+ const safeValue = validColour(value, fallback);
+ const commit = (next: string) => onChange(validColour(next, safeValue));
+ return (
+  <div className="tb-colour-picker">
+   <span className="tb-colour-picker__label">{label}</span>
+   <div className="tb-colour-picker__control">
+    <input
+     className="tb-colour-picker__native"
+     type="color"
+     value={safeValue}
+     aria-label={`${label} colour selector`}
+     onChange={(e) => commit(e.target.value)}
+    />
+    <input
+     className="tb-colour-picker__hex"
+     value={value}
+     aria-label={`${label} HEX value`}
+     spellCheck={false}
+     onChange={(e) => onChange(e.target.value)}
+     onBlur={(e) => commit(e.target.value)}
+    />
+   </div>
+   <div className="tb-colour-picker__swatches" role="group" aria-label={`${label} preset colours`}>
+    {BRAND_SWATCHES.map((swatch) => (
+     <button
+      key={swatch}
+      type="button"
+      className={`tb-colour-picker__swatch${safeValue === swatch ? " tb-colour-picker__swatch--active" : ""}`}
+      style={{ backgroundColor: swatch }}
+      aria-label={`Use ${swatch}`}
+      aria-pressed={safeValue === swatch}
+      onClick={() => onChange(swatch)}
+     />
+    ))}
+   </div>
+  </div>
+ );
+}
+
 export function BrandingForm({ clubId, initialLogo, initialPrimary, initialSecondary, assets, inSettings = false }: { clubId: string; initialLogo?: string | null; initialPrimary?: string | null; initialSecondary?: string | null; assets: MediaAsset[]; inSettings?: boolean }) {
  const router = useRouter();
  const [file, setFile] = React.useState<File | null>(null);
@@ -174,9 +227,13 @@ export function BrandingForm({ clubId, initialLogo, initialPrimary, initialSecon
  return;
  }
  }
- const result = await submitJson(`/api/clubs/${clubId}/branding`, "PATCH", { logoUrl, primaryColour, secondaryColour });
+ const nextPrimary = validColour(primaryColour, "#0F766E");
+ const nextSecondary = validColour(secondaryColour, "#1E293B");
+ const result = await submitJson(`/api/clubs/${clubId}/branding`, "PATCH", { logoUrl, primaryColour: nextPrimary, secondaryColour: nextSecondary });
  if (!result.ok) { setError(result.error ?? null); setBusy(false); return; }
  setSuccess("Club branding saved.");
+ setPrimaryColour(nextPrimary);
+ setSecondaryColour(nextSecondary);
  setSavedLogo(logoUrl);
  setFile(null);
  if (fileInput.current) fileInput.current.value = "";
@@ -194,8 +251,12 @@ export function BrandingForm({ clubId, initialLogo, initialPrimary, initialSecon
  {savedLogo && <img src={savedLogo} alt="Current club logo" width={96} height={96} />}
  <label className="tb-setup__upload">Choose club crest<input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
  <div className="tb-club__grid">
- <TextInput label="Primary colour" id="brand-primary" value={primaryColour} onChange={(e) => setPrimaryColour(e.target.value)} />
- <TextInput label="Secondary colour" id="brand-secondary" value={secondaryColour} onChange={(e) => setSecondaryColour(e.target.value)} />
+ <ColourPicker label="Primary colour" value={primaryColour} fallback="#0F766E" onChange={setPrimaryColour} />
+ <ColourPicker label="Secondary colour" value={secondaryColour} fallback="#1E293B" onChange={setSecondaryColour} />
+ </div>
+ <div className="tb-brand-preview" style={{ backgroundColor: validColour(primaryColour, "#0F766E") }}>
+  <div><span className="tb-brand-preview__eyebrow">Live brand preview</span><strong style={{ color: validColour(secondaryColour, "#1E293B") }}>Your club workspace</strong></div>
+  <button type="button" style={{ backgroundColor: validColour(secondaryColour, "#1E293B"), color: validColour(primaryColour, "#0F766E") }}>Example action</button>
  </div>
  </Card>
  {assets.length > 0 && <Card><div className="tb-cardhead"><h2>Saved media</h2></div><ul>{assets.map((a) => <li key={a.id}>{a.fileName}</li>)}</ul></Card>}
