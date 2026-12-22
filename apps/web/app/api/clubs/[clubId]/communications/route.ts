@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { clubMemberships, getDb, notifications, users } from "@teambaze/database";
 import { withClubAccess } from "../../../../../lib/club-route";
 import { dispatchEmail } from "../../../../../lib/email";
@@ -7,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max) : "";
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
+const AUDIENCES = ["all", "players", "parents", "coaches", "general"] as const;
+type Audience = (typeof AUDIENCES)[number];
 
 export async function GET(_req: Request, { params }: { params: { clubId: string } }): Promise<Response> {
   return withClubAccess(params.clubId, ["club.view"], async ({ clubId }) => {
@@ -23,8 +25,21 @@ export async function POST(req: Request, { params }: { params: { clubId: string 
     const body = await req.json().catch(() => null) as Record<string, unknown> | null;
     const subject = clean(body?.subject, 255);
     const message = clean(body?.body, 10000);
+    const audience = clean(body?.audience, 32) as Audience || "all";
     if (subject.length < 2 || message.length < 2) return Response.json({ error: "invalid_request", message: "Add a subject and message." }, { status: 400 });
-    const recipients = await getDb().select({ id: users.id, email: users.email }).from(clubMemberships).innerJoin(users, eq(users.id, clubMemberships.userId)).where(and(eq(clubMemberships.clubId, clubId), eq(clubMemberships.membershipStatus, "active"), isNull(users.deletedAt)));
+    if (!(AUDIENCES as readonly string[]).includes(audience)) {
+      return Response.json({ error: "invalid_request", message: "Choose a valid communication audience." }, { status: 400 });
+    }
+    const audienceFilter = audience === "all"
+      ? undefined
+      : audience === "players"
+        ? eq(clubMemberships.membershipType, "player")
+        : audience === "parents"
+          ? eq(clubMemberships.membershipType, "parent")
+          : audience === "coaches"
+            ? eq(clubMemberships.membershipType, "staff")
+            : inArray(clubMemberships.membershipType, ["general", "fan"]);
+    const recipients = await getDb().select({ id: users.id, email: users.email }).from(clubMemberships).innerJoin(users, eq(users.id, clubMemberships.userId)).where(and(eq(clubMemberships.clubId, clubId), eq(clubMemberships.membershipStatus, "active"), isNull(users.deletedAt), audienceFilter));
     if (!recipients.length) return Response.json({ error: "no_recipients", message: "There are no active club members to notify." }, { status: 409 });
     const db = getDb();
     await db.insert(notifications).values(recipients.map((recipient) => ({ userId: recipient.id, clubId, eventKey: "club_communication", channel: "in_app" as const, subject, body: message, status: "sent" as const })));
@@ -33,6 +48,6 @@ export async function POST(req: Request, { params }: { params: { clubId: string 
       const result = await dispatchEmail({ userId: recipient.id, to: recipient.email, eventKey: "club_communication", message: { to: recipient.email, subject, html: `<h1>${escapeHtml(subject)}</h1><p>${escapeHtml(message).replace(/\n/g, "<br />")}</p>`, text: message } });
       if (result.sent) sent += 1; else failed += 1;
     }));
-    return Response.json({ ok: true, recipients: recipients.length, sent, failed }, { status: 201 });
+    return Response.json({ ok: true, audience, recipients: recipients.length, sent, failed }, { status: 201 });
   });
 }
