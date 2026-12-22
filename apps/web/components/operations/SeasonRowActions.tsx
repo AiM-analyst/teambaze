@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Alert, Button, Modal, Select, TextInput } from "@teambaze/ui";
 import { seasonApi } from "../../lib/club-ops-api";
 
@@ -24,6 +25,7 @@ export function SeasonRowActions({
   season: { id: string; name: string; startDate: string | null; endDate: string | null; status: string };
   onChanged?: () => void;
 }) {
+  const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [name, setName] = React.useState(season.name);
   const [start, setStart] = React.useState(dateValue(season.startDate));
@@ -57,6 +59,7 @@ export function SeasonRowActions({
     }
     setOpen(false);
     onChanged?.();
+    router.refresh();
   }
 
   async function deleteSeason() {
@@ -71,6 +74,7 @@ export function SeasonRowActions({
     }
     setOpen(false);
     onChanged?.();
+    router.refresh();
   }
 
   return (
