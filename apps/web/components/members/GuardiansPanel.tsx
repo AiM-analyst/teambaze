@@ -87,6 +87,9 @@ export function GuardiansPanel({
     setParentUserId("");
     setChildUserId("");
     refresh();
+    // The members table is a sibling client component. Notify it so the
+    // parent's new membership tag appears without requiring a page reload.
+    window.dispatchEvent(new Event("teambaze:members-refresh"));
   }
 
   async function revoke(linkId: string) {

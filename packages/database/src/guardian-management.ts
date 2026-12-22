@@ -115,6 +115,37 @@ export async function linkGuardian(
     .limit(1);
 
   return db.transaction(async (tx) => {
+    // A guardian link is also the source of truth for the parent's club tag.
+    // Keep the membership type in sync inside the same transaction so the
+    // directory immediately identifies this account as a Parent.
+    const [parentMembership] = await tx
+      .select({ id: clubMemberships.id, membershipType: clubMemberships.membershipType })
+      .from(clubMemberships)
+      .where(
+        and(
+          eq(clubMemberships.clubId, opts.clubId),
+          eq(clubMemberships.userId, opts.parentUserId),
+          eq(clubMemberships.membershipStatus, "active"),
+        ),
+      )
+      .limit(1);
+    if (!parentMembership) return { ok: false, code: "not_a_club_member" } as const;
+    if (parentMembership.membershipType !== "parent") {
+      await tx
+        .update(clubMemberships)
+        .set({ membershipType: "parent", updatedAt: new Date() })
+        .where(eq(clubMemberships.id, parentMembership.id));
+      await writeAuditLog(tx, {
+        actorUserId: opts.actorUserId,
+        clubId: opts.clubId,
+        action: "member.parent_tagged",
+        resourceType: "club_membership",
+        resourceId: parentMembership.id,
+        oldValues: { membershipType: parentMembership.membershipType },
+        newValues: { membershipType: "parent", source: "guardian_link" },
+      });
+    }
+
     if (existing) {
       if (existing.status === "revoked" || existing.status === "rejected") {
         // Re-linking a previously revoked pair reopens the same row.

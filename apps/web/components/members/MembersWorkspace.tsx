@@ -67,6 +67,12 @@ export function MembersWorkspace({
   const refresh = React.useCallback(() => setReloadToken((n) => n + 1), []);
 
   React.useEffect(() => {
+    const handleGuardianLink = () => refresh();
+    window.addEventListener("teambaze:members-refresh", handleGuardianLink);
+    return () => window.removeEventListener("teambaze:members-refresh", handleGuardianLink);
+  }, [refresh]);
+
+  React.useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
