@@ -74,19 +74,38 @@ export const CLUB_ADMIN_NAV: Array<NavGroup> = [
     ],
   },
   {
+    id: "communication",
+    heading: "Communication",
+    links: [
+      { id: "communications", label: "Conversations", href: "/communications", icon: "MessageCircle" },
+      { id: "communications-sent", label: "Sent", href: "/communications?view=sent", icon: "Send" },
+      { id: "communications-compose", label: "Compose", href: "/communications?view=compose", icon: "PenLine" },
+    ],
+  },
+  {
     id: "engagement",
     heading: "Engagement",
     links: [
-      { id: "communications", label: "Communications", href: "/communications", icon: "Megaphone" },
       { id: "reports", label: "Reports & analytics", href: "/reports", icon: "ChartColumn" },
       { id: "ask-ai", label: "Ask TeamBaze AI", href: "/ask-ai", icon: "Sparkles" },
     ],
   },
   {
     id: "settings",
-    heading: "",
+    heading: "Settings",
     links: [
-      { id: "settings", label: "Settings", href: "/settings", icon: "Settings" },
+      { id: "settings-access", label: "Access control", href: "/settings?section=access", icon: "ShieldCheck" },
+      { id: "settings-website", label: "Website settings", href: "/settings?section=website", icon: "Globe" },
+      { id: "settings-automated", label: "Automated messages", href: "/settings?section=automated", icon: "Bot" },
+      { id: "settings", label: "Club information", href: "/settings?section=club", icon: "Building2" },
+      { id: "settings-navigation", label: "Navigation", href: "/settings?section=navigation", icon: "Menu" },
+      { id: "settings-domain", label: "Domain name", href: "/settings?section=domain", icon: "Link2" },
+      { id: "settings-ssl", label: "SSL certificate", href: "/settings?section=ssl", icon: "LockKeyhole" },
+      { id: "settings-email", label: "Email addresses", href: "/settings?section=email", icon: "Mail" },
+      { id: "settings-social", label: "Social accounts", href: "/settings?section=social", icon: "Share2" },
+      { id: "settings-roundup", label: "Weekly roundup emails", href: "/settings?section=roundup", icon: "CalendarClock" },
+      { id: "settings-comments", label: "Comments", href: "/settings?section=comments", icon: "MessageSquare" },
+      { id: "settings-seasons", label: "Seasons", href: "/settings?section=seasons", icon: "Repeat" },
     ],
   },
 ];
@@ -205,6 +224,8 @@ export const NAV_REQUIRED_PERMISSION: Record<string, string> = {
   membership: "members.view",
   teams: "teams.view",
   communications: "club.view",
+  "communications-sent": "club.view",
+  "communications-compose": "club.manage",
   "fixtures-results": "fixtures.view",
   "calendar-training": "fixtures.view",
   seasons: "fixtures.view",
@@ -225,6 +246,17 @@ export const NAV_REQUIRED_PERMISSION: Record<string, string> = {
   design: "website.view",
   "site-content": "website.view",
   settings: "club.view",
+  "settings-access": "club.view",
+  "settings-website": "club.view",
+  "settings-automated": "club.view",
+  "settings-navigation": "club.view",
+  "settings-domain": "club.view",
+  "settings-ssl": "club.view",
+  "settings-email": "club.view",
+  "settings-social": "club.view",
+  "settings-roundup": "club.view",
+  "settings-comments": "club.view",
+  "settings-seasons": "club.view",
 };
 
 /** Pure filter: returns the same design groups with forbidden links removed. */

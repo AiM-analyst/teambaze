@@ -7,6 +7,7 @@ import { MfaEnrollment } from "../../../components/security/MfaEnrollment";
 import { AccountDeletion } from "../../../components/security/AccountDeletion";
 import { IntegrationsPanel } from "../../../components/settings/IntegrationsPanel";
 import { UserProfileEditor } from "../../../components/settings/UserProfileEditor";
+import { SettingsFlowWorkspace, type SettingsFlowSection } from "../../../components/settings/SettingsFlowWorkspace";
 import { getCurrentUser } from "../../../lib/auth";
 import { getWorkspace } from "../../../lib/club-workspace";
 import { allIntegrationStatuses } from "../../../lib/integrations";
@@ -46,16 +47,48 @@ export default async function SettingsPage({ searchParams }: { searchParams: { s
   const [homeVenue] = club.homeVenueId ? await getDb().select({ name: venues.name }).from(venues).where(eq(venues.id, club.homeVenueId)).limit(1) : [];
 
   const canManageClub = workspace.permissions.includes("club.manage");
-  const requestedSection = searchParams.section ?? "profile";
-  const defaultSection = ["profile", "branding", "roles", "integrations", "security"].includes(requestedSection)
-    ? requestedSection
-    : "profile";
   const integrations = allIntegrationStatuses();
   const address = [club.address, club.city, club.state, club.country]
     .filter(Boolean)
     .join(", ");
   const contact = [club.contactEmail, club.contactPhone].filter(Boolean).join(" · ");
-
+  const requestedSection = searchParams.section ?? "club";
+  const flowSections: SettingsFlowSection[] = ["access", "website", "automated", "club", "navigation", "domain", "ssl", "email", "social", "roundup", "comments", "seasons"];
+  if (flowSections.includes(requestedSection as SettingsFlowSection)) {
+    const flowSection = requestedSection as SettingsFlowSection;
+    return <SettingsFlowWorkspace
+      clubId={club.id}
+      clubName={club.name}
+      clubStatus={club.clubStatus}
+      currency={club.currency}
+      timezone={club.timezone}
+      logoUrl={club.logoUrl}
+      primaryColour={club.primaryColour}
+      secondaryColour={club.secondaryColour}
+      profile={{
+        name: club.name,
+        contactEmail: club.contactEmail ?? "",
+        contactPhone: club.contactPhone ?? "",
+        websiteUrl: club.websiteUrl ?? "",
+        address: club.address ?? "",
+        city: club.city ?? "",
+        state: club.state ?? "",
+        country: club.country ?? "",
+        homeVenueName: homeVenue?.name ?? "",
+      }}
+      address={address}
+      contact={contact}
+      permissions={workspace.permissions}
+      roles={workspace.roles}
+      user={{ firstName: session?.user.firstName ?? "", lastName: session?.user.lastName ?? "", displayName: session?.user.displayName ?? workspace.user.name, email: workspace.user.email, profileImageUrl: session?.user.profileImageUrl ?? "" }}
+      mfaEnabled={Boolean(session?.user.mfaEnabled)}
+      integrations={integrations}
+      initialSection={flowSection}
+    />;
+  }
+  const defaultSection = ["profile", "branding", "roles", "integrations", "security"].includes(requestedSection)
+    ? requestedSection
+    : "profile";
   return (
     <div className="tb-page">
       <div className="tb-page__head">

@@ -22,7 +22,25 @@ describe("filterNavByPermissions", () => {
       "members.view",
       "club.view",
     ]);
-    expect(ids(visible)).toEqual(["overview", "membership", "communications", "ask-ai", "settings"]);
+    expect(ids(visible)).toEqual([
+      "overview",
+      "membership",
+      "communications",
+      "communications-sent",
+      "ask-ai",
+      "settings-access",
+      "settings-website",
+      "settings-automated",
+      "settings",
+      "settings-navigation",
+      "settings-domain",
+      "settings-ssl",
+      "settings-email",
+      "settings-social",
+      "settings-roundup",
+      "settings-comments",
+      "settings-seasons",
+    ]);
   });
 
   it("always keeps the overview link for active members", () => {

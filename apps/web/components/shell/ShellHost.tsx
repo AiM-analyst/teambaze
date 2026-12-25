@@ -52,6 +52,7 @@ export function ShellHost({
   const parent = groups.flatMap((group) => group.links).find((link) => pathname.startsWith(`${link.href}/`));
   const focus = searchParams.get("focus");
   const view = searchParams.get("view");
+  const section = searchParams.get("section");
   const focusedRoute = pathname === "/website" && focus === "design"
     ? { title: "Design", activeId: "design" }
     : pathname === "/website" && focus === "content"
@@ -62,6 +63,10 @@ export function ShellHost({
           ? { title: view === "products" ? "Shop products" : view === "assignments" ? "Shop assignments" : view === "transactions" ? "Shop transactions" : view === "problems" ? "Problem payments" : "Shop and payments", activeId: view === "products" ? "shop-products" : view === "assignments" ? "shop-assignments" : view === "transactions" ? "shop-transactions" : view === "problems" ? "shop-problems" : "shop-payment-tools" }
           : pathname === "/payments" && focus === "payment-tools"
             ? { title: view === "payouts" ? "Payouts" : view === "providers" ? "Payment providers" : "VAT invoices", activeId: view === "providers" ? "payment-providers" : view === "vat-invoices" ? "vat-invoices" : "payment-tools" }
+          : pathname === "/communications"
+            ? { title: view === "sent" ? "Sent" : view === "compose" ? "Compose" : "Conversations", activeId: view === "sent" ? "communications-sent" : view === "compose" ? "communications-compose" : "communications" }
+          : pathname === "/settings"
+            ? { title: section === "access" ? "Access control" : section === "website" ? "Website settings" : section === "automated" ? "Automated messages" : section === "club" ? "Club information" : section === "navigation" ? "Navigation" : section === "domain" ? "Domain name" : section === "ssl" ? "SSL certificate" : section === "email" ? "Email addresses" : section === "social" ? "Social accounts" : section === "roundup" ? "Weekly roundup emails" : section === "comments" ? "Comments" : section === "seasons" ? "Seasons" : "Settings", activeId: section === "access" ? "settings-access" : section === "website" ? "settings-website" : section === "automated" ? "settings-automated" : section === "club" ? "settings" : section === "navigation" ? "settings-navigation" : section === "domain" ? "settings-domain" : section === "ssl" ? "settings-ssl" : section === "email" ? "settings-email" : section === "social" ? "settings-social" : section === "roundup" ? "settings-roundup" : section === "comments" ? "settings-comments" : section === "seasons" ? "settings-seasons" : "settings" }
           : null;
   const route = focusedRoute ?? ROUTES[pathname] ?? { title: parent?.label ?? fallbackTitle, activeId: parent?.id };
   return (
