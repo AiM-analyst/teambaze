@@ -9,6 +9,7 @@ import { ClubProfileEditor } from "../operations/ClubProfileEditor";
 import { IntegrationsPanel } from "./IntegrationsPanel";
 import { UserProfileEditor } from "./UserProfileEditor";
 import { WebsiteDomains } from "../website/WebsiteDomains";
+import "../website/website.css";
 import type { IntegrationStatus } from "../../lib/integrations";
 
 export type SettingsFlowSection = "access" | "website" | "automated" | "club" | "navigation" | "domain" | "ssl" | "email" | "social" | "roundup" | "comments" | "seasons";
