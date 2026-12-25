@@ -30,7 +30,7 @@ export const CLUB_ADMIN_NAV: Array<NavGroup> = [
     links: [
       { id: "design", label: "Design", href: "/website?focus=design", icon: "Palette" },
       { id: "site-content", label: "Site content", href: "/website?focus=content", icon: "FileText" },
-      { id: "membership", label: "Membership", href: "/members", icon: "Users" },
+      { id: "membership", label: "Membership", href: "/members?view=dashboard", icon: "Users" },
       { id: "teams", label: "Teams", href: "/teams", icon: "UsersRound" },
     ],
   },
