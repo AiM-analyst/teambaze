@@ -374,6 +374,22 @@ const HOMEPAGE_MODULES = [
   { key: "videos", label: "Videos", description: "Video embed sections from your homepage content." },
 ] as const;
 
+type SiteContentSection = "homepage" | "news" | "events" | "photos" | "videos" | "sponsors" | "documents" | "links" | "customSections" | "staffOfficials" | "policies";
+
+const SITE_CONTENT_SECTIONS: Array<{ id: SiteContentSection; label: string; description: string }> = [
+  { id: "homepage", label: "Homepage Content", description: "Promoted stories and homepage blocks." },
+  { id: "news", label: "News", description: "Publish club articles and updates." },
+  { id: "events", label: "Events", description: "Training dates and club events." },
+  { id: "photos", label: "Photos", description: "Manage your club media library." },
+  { id: "videos", label: "Videos", description: "Embed video content on a page." },
+  { id: "sponsors", label: "Sponsors", description: "Show sponsors in your website." },
+  { id: "documents", label: "Documents", description: "Share useful files and resources." },
+  { id: "links", label: "Links", description: "Add useful external links." },
+  { id: "customSections", label: "Custom Sections", description: "Build pages from TeamBaze blocks." },
+  { id: "staffOfficials", label: "Staff & Officials", description: "Manage public club contacts." },
+  { id: "policies", label: "Policies", description: "Publish club policies and terms." },
+];
+
 function homepageModulesForTheme(theme: WebsiteTheme) {
   return {
     featuredContent: theme.homepageModules?.featuredContent !== false,
@@ -395,6 +411,54 @@ function homepageBlockEnabled(block: ContentBlock, theme: WebsiteTheme) {
   if (block.kind === "gallery" || block.kind === "image") return modules.photos;
   if (block.kind === "video") return modules.videos;
   return modules.mainContent;
+}
+
+function SiteContentNav({ active, onChange }: { active: SiteContentSection; onChange: (section: SiteContentSection) => void }) {
+  return (
+    <nav className="tb-site-content-flow" aria-label="Site content sections">
+      <div className="tb-site-content-flow__head">
+        <div><strong>Site content</strong><span>Everything visitors can read, watch and use on your club website.</span></div>
+      </div>
+      <div className="tb-site-content-flow__nav">
+        {SITE_CONTENT_SECTIONS.map((section) => (
+          <button key={section.id} type="button" className={active === section.id ? "is-active" : ""} onClick={() => onChange(section.id)}>
+            <strong>{section.label}</strong><small>{section.description}</small>
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+function SiteContentSectionPanel({
+  section,
+  clubId,
+  onOpenNews,
+  onChangeSection,
+}: {
+  section: SiteContentSection;
+  clubId: string;
+  onOpenNews: () => void;
+  onChangeSection: (section: SiteContentSection) => void;
+}) {
+  const details: Record<Exclude<SiteContentSection, "homepage" | "customSections" | "photos" | "news">, { title: string; body: string; action?: { label: string; href: string } }> = {
+    events: { title: "Events", body: "Keep training dates, socials and club activities in one place. TeamBaze events are managed in the shared club calendar.", action: { label: "Open club calendar", href: "/calendar" } },
+    videos: { title: "Videos", body: "Add a Video embed block to any website page and paste a safe YouTube or Vimeo URL. The page editor keeps video placement alongside your written content.", action: { label: "Open custom sections", href: "/website?focus=content&section=customSections" } },
+    sponsors: { title: "Sponsors", body: "Feature sponsor names or logos in a page block, and choose up to four featured sponsors for the website header from Design.", action: { label: "Open design settings", href: "/website?focus=design" } },
+    documents: { title: "Documents", body: "Use a page or custom section to publish document links with context and access instructions. A dedicated document library is not enabled for this club yet." },
+    links: { title: "Links", body: "Add useful external destinations to the header utility bar or a Social links block on a page.", action: { label: "Open design settings", href: "/website?focus=design" } },
+    staffOfficials: { title: "Staff & officials", body: "Manage the people and roles that power the club from the members workspace. Public contact presentation can then be added to a website page.", action: { label: "Open members workspace", href: "/members" } },
+    policies: { title: "Policies", body: "Publish terms, privacy and club policies as a normal website page so each document has its own address and can be linked from navigation or the footer.", action: { label: "Create a policy page", href: "/website?focus=content&section=customSections" } },
+  };
+  if (section === "news") {
+    return <section className="tb-site-content-flow__panel"><span className="tb-design-studio__eyebrow">Site content</span><h2>News</h2><p>Write and publish club articles. Published articles can be surfaced through a News block on your homepage or another page.</p><Button onClick={onOpenNews}><Newspaper size={17} aria-hidden /> Open news manager</Button></section>;
+  }
+  if (section === "photos") {
+    return <section className="tb-site-content-flow__panel"><span className="tb-design-studio__eyebrow">Site content</span><h2>Photos</h2><p>Upload and reuse club images from the website media library. Add them to a page image or gallery block.</p><WebsiteImagePicker clubId={clubId} label="Photo URL" /></section>;
+  }
+  const item = details[section as Exclude<SiteContentSection, "homepage" | "customSections" | "photos" | "news">];
+  if (!item) return null;
+  return <section className="tb-site-content-flow__panel"><span className="tb-design-studio__eyebrow">Site content</span><h2>{item.title}</h2><p>{item.body}</p>{item.action && <a className="tb-site-content-flow__action" href={item.action.href}>{item.action.label} <ChevronRight size={17} aria-hidden /></a>}<p className="tb-dash-caption">This keeps the content in the TeamBaze workspace that owns it, so permissions and publishing stay consistent.</p>{section === "videos" && <Button variant="secondary" onClick={() => onChangeSection("customSections")}>Add a page block</Button>}</section>;
 }
 
 function message(error: string, fallback: string): string {
@@ -431,6 +495,7 @@ export function WebsiteWorkspace({
   clubSlug,
   clubName,
   focus,
+  contentSection,
   templates,
 }: {
   clubId: string;
@@ -438,6 +503,7 @@ export function WebsiteWorkspace({
   clubSlug: string;
   clubName: string;
   focus?: "design" | "content";
+  contentSection: SiteContentSection;
   templates: Array<{ key: string; name: string; description: string; pages: string[] }>;
 }) {
   const canManage = permissions.includes("website.manage");
@@ -481,8 +547,18 @@ export function WebsiteWorkspace({
   const [previewWidth, setPreviewWidth] = React.useState("desktop");
   const [showPreview, setShowPreview] = React.useState(true);
   const [designSection, setDesignSection] = React.useState<"homepage" | "colours" | "header" | "footer">("homepage");
+  const [activeContentSection, setActiveContentSection] = React.useState<SiteContentSection>(contentSection);
 
   const refresh = React.useCallback(() => setReloadToken((n) => n + 1), []);
+
+  React.useEffect(() => setActiveContentSection(contentSection), [contentSection]);
+
+  function changeContentSection(section: SiteContentSection) {
+    setActiveContentSection(section);
+    if (typeof window !== "undefined") {
+      window.history.replaceState({}, "", `/website?focus=content&section=${encodeURIComponent(section)}`);
+    }
+  }
 
   React.useEffect(() => {
     const controller = new AbortController();
@@ -812,6 +888,10 @@ export function WebsiteWorkspace({
       {error && <Alert tone="warning" title="Website">{error}</Alert>}
       {notice && <Alert tone="success" title="Saved">{notice}</Alert>}
 
+      {focus === "content" && (
+        <SiteContentNav active={activeContentSection} onChange={changeContentSection} />
+      )}
+
       {focus === "design" ? (
         <DesignStudio
           clubName={clubName}
@@ -830,6 +910,13 @@ export function WebsiteWorkspace({
           previewWidth={previewWidth}
           onPreviewWidth={setPreviewWidth}
           onTogglePreview={() => setShowPreview((current) => !current)}
+        />
+      ) : focus === "content" && activeContentSection !== "homepage" && activeContentSection !== "customSections" ? (
+        <SiteContentSectionPanel
+          section={activeContentSection}
+          clubId={clubId}
+          onOpenNews={() => setNewsOpen(true)}
+          onChangeSection={changeContentSection}
         />
       ) : (
       <div className="tb-builder">
