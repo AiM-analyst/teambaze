@@ -124,10 +124,9 @@ export function Sidebar({
 
   function toggleGroup(groupId: string) {
     setOpenGroups((current) => {
-      const next = new Set(current);
-      if (next.has(groupId)) next.delete(groupId);
-      else next.add(groupId);
-      return next;
+      // Keep the navigation as an accordion: opening one section closes the
+      // previously open section. Clicking the active section closes it.
+      return current.has(groupId) ? new Set() : new Set([groupId]);
     });
   }
 

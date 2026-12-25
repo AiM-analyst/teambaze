@@ -263,6 +263,12 @@
   flex-direction: column;
   gap: 2px;
 }
+/* React's `hidden` attribute is the source of truth for collapsed groups.
+ * Keep this explicit because the flex declaration above can otherwise be
+ * reintroduced by future stylesheet changes or component wrappers. */
+.tb-sidebar__list[hidden] {
+  display: none !important;
+}
 .tb-sidebar__link {
   display: flex;
   align-items: center;
