@@ -78,10 +78,12 @@ export function FinanceWorkspace({
   clubId,
   permissions,
   currency,
+  focus,
 }: {
   clubId: string;
   permissions: string[];
   currency: string;
+  focus?: "match-fees" | "shop";
 }) {
   const canManage = permissions.includes("finance.manage");
   const [invoices, setInvoices] = React.useState<Invoice[]>([]);
@@ -202,11 +204,14 @@ export function FinanceWorkspace({
       <div className="tb-page__head">
         <div>
           <div className="tb-row" style={{ gap: "var(--d-space-sm)" }}>
-            <h1>Payments &amp; Club Finance</h1>
+            <h1>{focus === "match-fees" ? "Match fees" : focus === "shop" ? "Shop / payment tools" : "Payments & Club Finance"}</h1>
           </div>
           <p>
-            Manage club income, track athlete contributions, and audit treasury operations for{" "}
-            {clubId ? "this club" : "the club"}.
+            {focus === "match-fees"
+              ? "Raise and track match-fee requests using the club finance ledger."
+              : focus === "shop"
+                ? "Use Stripe and manual payment tools for club transactions. Shop inventory is not connected yet."
+                : <>Manage club income, track athlete contributions, and audit treasury operations for {clubId ? "this club" : "the club"}.</>}
           </p>
         </div>
         <div className="tb-dash-toolbar">

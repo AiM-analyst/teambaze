@@ -10,8 +10,11 @@ import { getWorkspace } from "../../../lib/club-workspace";
  */
 export const dynamic = "force-dynamic";
 
-export default async function WebsitePage() {
+export default async function WebsitePage({ searchParams }: { searchParams?: { focus?: string } }) {
   const workspace = await getWorkspace();
+  const focus = searchParams?.focus === "design" || searchParams?.focus === "content"
+    ? searchParams.focus
+    : undefined;
 
   if (!workspace?.club) {
     return (
@@ -37,6 +40,7 @@ export default async function WebsitePage() {
       clubId={workspace.club.id}
       clubSlug={workspace.club.slug}
       clubName={workspace.club.name}
+      focus={focus}
       templates={WEBSITE_TEMPLATES.map(({ key, name, description, pages }) => ({
         key, name, description, pages: pages.map((page) => page.title),
       }))}

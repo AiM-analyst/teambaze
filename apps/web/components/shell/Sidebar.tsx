@@ -9,10 +9,14 @@ import {
   CalendarDays,
   ChartColumn,
   ChevronRight,
+  CircleDollarSign,
+  CreditCard,
+  FileText,
   Globe,
   Goal,
   LayoutDashboard,
   Megaphone,
+  Palette,
   Receipt,
   Repeat,
   Settings,
@@ -33,9 +37,14 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   Goal,
   Repeat,
   Receipt,
+  CircleDollarSign,
+  CreditCard,
+  FileText,
+  Palette,
   ChartColumn,
   Globe,
   Settings,
+  Sparkles,
 };
 
 export interface SidebarProps {
@@ -97,23 +106,15 @@ export function Sidebar({
           </span>
         </div>
 
-        <div className="tb-sidebar__aiwrap">
-          <Link className="tb-sidebar__ai" href="/ask-ai">
-            <span className="tb-sidebar__ai-label">
-              <Sparkles size={20} aria-hidden="true" />
-              Ask TeamBaze AI
-            </span>
-            <span className="tb-sidebar__ai-dot" aria-hidden="true" />
-          </Link>
-        </div>
-
         <nav className="tb-sidebar__nav">
           {groups.map((g) => (
             <div className="tb-sidebar__group" key={g.id}>
-              <h2 className="tb-sidebar__heading" id={`${navigationId}-${g.id}`}>
-                {g.heading}
-              </h2>
-              <ul className="tb-sidebar__list" aria-labelledby={`${navigationId}-${g.id}`}>
+              {g.heading && (
+                <h2 className="tb-sidebar__heading" id={`${navigationId}-${g.id}`}>
+                  {g.heading}
+                </h2>
+              )}
+              <ul className="tb-sidebar__list" aria-labelledby={g.heading ? `${navigationId}-${g.id}` : undefined}>
                 {g.links.map((l) => {
                   const active = activeId ? l.id === activeId : pathname === l.href;
                   return (

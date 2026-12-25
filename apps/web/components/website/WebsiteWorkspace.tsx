@@ -309,12 +309,14 @@ export function WebsiteWorkspace({
   permissions,
   clubSlug,
   clubName,
+  focus,
   templates,
 }: {
   clubId: string;
   permissions: string[];
   clubSlug: string;
   clubName: string;
+  focus?: "design" | "content";
   templates: Array<{ key: string; name: string; description: string; pages: string[] }>;
 }) {
   const canManage = permissions.includes("website.manage");
@@ -616,11 +618,15 @@ export function WebsiteWorkspace({
         <div>
           <span className="tb-webmaster__context">{clubName} / Website management</span>
           <div className="tb-row tb-webmaster__title">
-            <h1>Website Builder</h1>
+            <h1>{focus === "design" ? "Design" : focus === "content" ? "Site content" : "Website Builder"}</h1>
             <Badge tone={isLive ? "mint" : "slate"}>{isLive ? "LIVE" : state?.publicationStatus === "unpublished" ? "OFFLINE" : "DRAFT"}</Badge>
           </div>
           <p>
-            Edit club pages, organise media and publish updates to your public website.
+            {focus === "design"
+              ? "Set your club colours, typography and public website appearance."
+              : focus === "content"
+                ? "Create pages, news and media, then publish updates to your public website."
+                : "Edit club pages, organise media and publish updates to your public website."}
           </p>
         </div>
         <div className="tb-dash-toolbar">

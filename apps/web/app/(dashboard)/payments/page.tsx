@@ -10,8 +10,11 @@ import { getWorkspace } from "../../../lib/club-workspace";
  */
 export const dynamic = "force-dynamic";
 
-export default async function PaymentsPage() {
+export default async function PaymentsPage({ searchParams }: { searchParams?: { focus?: string } }) {
   const workspace = await getWorkspace();
+  const focus = searchParams?.focus === "match-fees" || searchParams?.focus === "shop"
+    ? searchParams.focus
+    : undefined;
 
   if (!workspace?.club) {
     return (
@@ -43,6 +46,7 @@ export default async function PaymentsPage() {
       clubId={workspace.club.id}
       permissions={workspace.permissions}
       currency={club?.currency || "GBP"}
+      focus={focus}
     />
   );
 }

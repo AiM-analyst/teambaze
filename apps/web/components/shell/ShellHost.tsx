@@ -1,23 +1,23 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { AppShell } from "./AppShell";
 import type { NavGroup } from "./nav-config";
 import type { TopbarClub } from "./Topbar";
 
 const ROUTES: Record<string, { title: string; activeId?: string }> = {
-  "/overview": { title: "Overview", activeId: "overview" },
-  "/members": { title: "Members", activeId: "members" },
-  "/teams": { title: "Teams & Squads", activeId: "teams" },
+  "/overview": { title: "Dashboard", activeId: "overview" },
+  "/members": { title: "Membership", activeId: "membership" },
+  "/teams": { title: "Teams", activeId: "teams" },
   "/communications": { title: "Communications", activeId: "communications" },
-  "/fixtures": { title: "Fixtures & Results", activeId: "fixtures" },
-  "/calendar": { title: "Calendar & Training", activeId: "calendar" },
+  "/fixtures": { title: "Fixtures & results", activeId: "fixtures-results" },
+  "/calendar": { title: "Calendar & training", activeId: "calendar-training" },
   "/seasons": { title: "Seasons", activeId: "seasons" },
-  "/payments": { title: "Payments & Finance", activeId: "payments" },
-  "/reports": { title: "Reports & Analytics", activeId: "reports" },
-  "/website": { title: "Website", activeId: "website" },
+  "/payments": { title: "Payments & finance", activeId: "payments-finance" },
+  "/reports": { title: "Reports & analytics", activeId: "reports" },
+  "/website": { title: "Site content", activeId: "site-content" },
   "/settings": { title: "Settings", activeId: "settings" },
-  "/ask-ai": { title: "Ask TeamBaze AI" },
+  "/ask-ai": { title: "Ask TeamBaze AI", activeId: "ask-ai" },
   "/coach/manager": { title: "Team Manager", activeId: "coach-overview" },
   "/coach": { title: "Coach Overview", activeId: "coach-overview" },
   "/coach/squads": { title: "My Squads", activeId: "coach-squads" },
@@ -48,8 +48,19 @@ export function ShellHost({
   children,
 }: ShellHostProps) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const parent = groups.flatMap((group) => group.links).find((link) => pathname.startsWith(`${link.href}/`));
-  const route = ROUTES[pathname] ?? { title: parent?.label ?? fallbackTitle, activeId: parent?.id };
+  const focus = searchParams.get("focus");
+  const focusedRoute = pathname === "/website" && focus === "design"
+    ? { title: "Design", activeId: "design" }
+    : pathname === "/website" && focus === "content"
+      ? { title: "Site content", activeId: "site-content" }
+      : pathname === "/payments" && focus === "match-fees"
+        ? { title: "Match fees", activeId: "match-fees" }
+        : pathname === "/payments" && focus === "shop"
+          ? { title: "Shop / payment tools", activeId: "shop-payment-tools" }
+          : null;
+  const route = focusedRoute ?? ROUTES[pathname] ?? { title: parent?.label ?? fallbackTitle, activeId: parent?.id };
   return (
     <AppShell
       groups={groups}

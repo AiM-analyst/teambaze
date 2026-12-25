@@ -22,12 +22,12 @@ describe("filterNavByPermissions", () => {
       "members.view",
       "club.view",
     ]);
-    expect(ids(visible)).toEqual(["overview", "members", "communications", "settings"]);
+    expect(ids(visible)).toEqual(["overview", "membership", "communications", "ask-ai", "settings"]);
   });
 
   it("always keeps the overview link for active members", () => {
     const visible = filterNavByPermissions(CLUB_ADMIN_NAV, []);
-    expect(ids(visible)).toEqual(["overview"]);
+    expect(ids(visible)).toEqual(["overview", "ask-ai"]);
   });
 
   it("drops empty groups instead of rendering blank headings", () => {
