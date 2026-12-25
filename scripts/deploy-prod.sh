@@ -9,6 +9,7 @@ APP_DIR="${TEAMBAZE_APP_DIR:-/home/aim/teambaze}"
 COMPOSE_FILE="${TEAMBAZE_COMPOSE_FILE:-$APP_DIR/docker-compose.prod.yml}"
 LOG_FILE="${TEAMBAZE_DEPLOY_LOG:-/home/aim/.teambaze/deploy.log}"
 LOCK_FILE="${TEAMBAZE_DEPLOY_LOCK:-/tmp/teambaze-deploy.lock}"
+DEPLOYED_SHA_FILE="${TEAMBAZE_DEPLOYED_SHA_FILE:-/home/aim/.teambaze/deployed-sha}"
 
 mkdir -p "$(dirname "$LOG_FILE")"
 exec >>"$LOG_FILE" 2>&1
@@ -47,7 +48,15 @@ git fetch --prune origin main
 
 current_sha="$(git rev-parse HEAD)"
 target_sha="$(git rev-parse origin/main)"
-if [[ "${TEAMBAZE_FORCE_DEPLOY:-0}" != "1" && "$current_sha" == "$target_sha" ]]; then
+deployed_sha=""
+if [[ -f "$DEPLOYED_SHA_FILE" ]]; then
+  read -r deployed_sha < "$DEPLOYED_SHA_FILE" || true
+fi
+
+# The marker is written only after the new container is healthy. This makes a
+# failed build or migration retry on the next cron tick instead of getting
+# skipped because the checkout itself already advanced.
+if [[ "${TEAMBAZE_FORCE_DEPLOY:-0}" != "1" && "$current_sha" == "$target_sha" && "$deployed_sha" == "$target_sha" ]]; then
   exit 0
 fi
 
@@ -68,6 +77,7 @@ for _ in $(seq 1 40); do
   health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' teambaze-web 2>/dev/null || true)"
   case "$health" in
     healthy)
+      printf '%s\n' "$target_sha" > "$DEPLOYED_SHA_FILE"
       log "Deployment complete at $(git rev-parse --short HEAD)"
       exit 0
       ;;
