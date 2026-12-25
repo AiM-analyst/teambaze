@@ -166,6 +166,18 @@ const BLOCK_SPECS: BlockSpec[] = [
     fields: [],
   },
   {
+    kind: "leagueTable",
+    label: "League table",
+    description: "Standings placeholder for a connected competition.",
+    fields: [],
+  },
+  {
+    kind: "events",
+    label: "Club events",
+    description: "Events and training dates placeholder for a connected club calendar.",
+    fields: [],
+  },
+  {
     kind: "contact",
     label: "Contact details",
     description: "The club's contact email, phone and address.",
@@ -352,6 +364,39 @@ function ThemeColourControl({
 
 const SPEC_BY_KIND = new Map(BLOCK_SPECS.map((spec) => [spec.kind, spec]));
 
+const HOMEPAGE_MODULES = [
+  { key: "featuredContent", label: "Featured content", description: "Hero banners and image-led stories at the top of the homepage." },
+  { key: "mainContent", label: "Main content", description: "Headings, paragraphs, images, calls to action and club information." },
+  { key: "matches", label: "Matches", description: "Upcoming fixtures and recent results from the club operations data." },
+  { key: "leagueTable", label: "League table", description: "A standings section when a competition data source is connected." },
+  { key: "events", label: "Events", description: "Club events and training dates when a club calendar is connected." },
+  { key: "photos", label: "Photos", description: "Image and gallery sections from your homepage content." },
+  { key: "videos", label: "Videos", description: "Video embed sections from your homepage content." },
+] as const;
+
+function homepageModulesForTheme(theme: WebsiteTheme) {
+  return {
+    featuredContent: theme.homepageModules?.featuredContent !== false,
+    mainContent: theme.homepageModules?.mainContent !== false,
+    matches: theme.homepageModules?.matches !== false,
+    leagueTable: theme.homepageModules?.leagueTable === true,
+    events: theme.homepageModules?.events !== false,
+    photos: theme.homepageModules?.photos !== false,
+    videos: theme.homepageModules?.videos !== false,
+  };
+}
+
+function homepageBlockEnabled(block: ContentBlock, theme: WebsiteTheme) {
+  const modules = homepageModulesForTheme(theme);
+  if (block.kind === "hero" || block.kind === "feature") return modules.featuredContent;
+  if (block.kind === "fixtures" || block.kind === "results") return modules.matches;
+  if (block.kind === "leagueTable") return modules.leagueTable;
+  if (block.kind === "events") return modules.events;
+  if (block.kind === "gallery" || block.kind === "image") return modules.photos;
+  if (block.kind === "video") return modules.videos;
+  return modules.mainContent;
+}
+
 function message(error: string, fallback: string): string {
   const known: Record<string, string> = {
     forbidden: "Your role does not allow that change.",
@@ -435,7 +480,7 @@ export function WebsiteWorkspace({
   const [draggedBlock, setDraggedBlock] = React.useState<number | null>(null);
   const [previewWidth, setPreviewWidth] = React.useState("desktop");
   const [showPreview, setShowPreview] = React.useState(true);
-  const [designSection, setDesignSection] = React.useState<"colours" | "header" | "footer">("colours");
+  const [designSection, setDesignSection] = React.useState<"homepage" | "colours" | "header" | "footer">("homepage");
 
   const refresh = React.useCallback(() => setReloadToken((n) => n + 1), []);
 
@@ -1393,10 +1438,11 @@ function SitePreview({
   const headerLinks = theme.headerLinks ?? [];
   const headerSponsors = (theme.headerSponsors ?? []).filter((sponsor) => sponsor.active !== false);
   const affiliations = theme.footerAffiliations ?? [];
+  const visibleBlocks = activePage?.isHome ? blocks.filter((block) => homepageBlockEnabled(block, theme)) : blocks;
 
   return (
     <div
-      className="tb-builder__preview"
+      className={`tb-builder__preview tb-builder__preview--${theme.homepageTemplate ?? "editorial"}`}
       style={{
         ["--tb-preview-accent" as string]: theme.primaryColour ?? "#0b3d2e",
         ["--tb-preview-secondary" as string]: theme.secondaryColour ?? "#f2c14e",
@@ -1448,13 +1494,13 @@ function SitePreview({
       <div className="tb-builder__preview-body">
         {!activePage ? (
           <p className="tb-auth__help">Select a page to preview it.</p>
-        ) : blocks.length === 0 ? (
+        ) : visibleBlocks.length === 0 ? (
           <p className="tb-auth__help">This page has no content yet.</p>
         ) : (
-          blocks.map((block, index) => <div key={index} role="button" tabIndex={0} aria-label={`Edit section ${index + 1}: ${SPEC_BY_KIND.get(block.kind)?.label ?? block.kind}`} aria-pressed={selectedBlock === index} className={`tb-builder__canvas-section${selectedBlock === index ? " is-selected" : ""}`} onClick={() => onSelectBlock(index)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectBlock(index); } }}><PreviewBlock block={block}/></div>)
+          visibleBlocks.map((block, index) => <div key={index} role="button" tabIndex={0} aria-label={`Edit section ${index + 1}: ${SPEC_BY_KIND.get(block.kind)?.label ?? block.kind}`} aria-pressed={selectedBlock === index} className={`tb-builder__canvas-section${selectedBlock === index ? " is-selected" : ""}`} onClick={() => onSelectBlock(index)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectBlock(index); } }}><PreviewBlock block={block}/></div>)
         )}
       </div>
-      {theme.leagueBanner && (
+      {theme.leagueBanner && activePage?.isHome && (
         <div className="tb-builder__preview-league">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={theme.leagueBanner.imageUrl} alt="" />
@@ -1586,6 +1632,78 @@ function FooterDesignPanel({
   );
 }
 
+function HomepageDesignPanel({
+  theme,
+  disabled,
+  onThemeChange,
+}: {
+  theme: WebsiteTheme;
+  disabled: boolean;
+  onThemeChange: React.Dispatch<React.SetStateAction<WebsiteTheme>>;
+}) {
+  const modules = homepageModulesForTheme(theme);
+  return (
+    <div className="tb-design-studio__section-body">
+      <section className="tb-design-studio__subpanel" aria-labelledby="homepage-template-title">
+        <div className="tb-design-studio__subpanel-head">
+          <div>
+            <strong id="homepage-template-title">Homepage</strong>
+            <small>Choose the way your club homepage is organised in TeamBaze.</small>
+          </div>
+        </div>
+        <Select
+          id="design-homepage-template"
+          label="Homepage style"
+          value={theme.homepageTemplate ?? "editorial"}
+          disabled={disabled}
+          options={[
+            { value: "editorial", label: "Editorial — feature-led" },
+            { value: "classic", label: "Classic — information-led" },
+          ]}
+          onChange={(event) => onThemeChange((current) => ({ ...current, homepageTemplate: event.target.value as WebsiteTheme["homepageTemplate"] }))}
+        />
+        <p className="tb-dash-caption">This controls the homepage’s emphasis. The page editor remains the source of truth for the order and content of each section.</p>
+      </section>
+      <section className="tb-design-studio__subpanel" aria-labelledby="homepage-modules-title">
+        <div className="tb-design-studio__subpanel-head">
+          <div>
+            <strong id="homepage-modules-title">Homepage modules</strong>
+            <small>Show or hide whole content groups without deleting the blocks you have written.</small>
+          </div>
+        </div>
+        <div className="tb-design-studio__module-grid">
+          {HOMEPAGE_MODULES.map((module) => (
+            <label key={module.key} className="tb-design-studio__module-card">
+              <input
+                type="checkbox"
+                checked={modules[module.key]}
+                disabled={disabled}
+                onChange={(event) => onThemeChange((current) => ({
+                  ...current,
+                  homepageModules: { ...homepageModulesForTheme(current), [module.key]: event.target.checked },
+                }))}
+              />
+              <span><strong>{module.label}</strong><small>{module.description}</small></span>
+            </label>
+          ))}
+        </div>
+        <div className="tb-design-studio__guidance">
+          <strong>How this maps to your site</strong>
+          <p>Featured and main content use the blocks in your homepage editor. Matches, photos and videos use live or media blocks already on the page.</p>
+          <p>League tables and events are ready as homepage sections, but they only show real information once the relevant competition or club calendar is connected.</p>
+        </div>
+      </section>
+      <div className="tb-design-studio__related" aria-label="Homepage content shortcuts">
+        <strong>Homepage content</strong>
+        <a href="/website?focus=content">
+          <span><b>Edit homepage sections</b><small>Add, reorder or edit the blocks that feed these modules.</small></span>
+          <ChevronRight size={16} aria-hidden="true" />
+        </a>
+      </div>
+    </div>
+  );
+}
+
 function DesignStudio({
   clubName,
   logoUrl,
@@ -1612,8 +1730,8 @@ function DesignStudio({
   theme: WebsiteTheme;
   canManage: boolean;
   themeBusy: boolean;
-  designSection: "colours" | "header" | "footer";
-  onSectionChange: (section: "colours" | "header" | "footer") => void;
+  designSection: "homepage" | "colours" | "header" | "footer";
+  onSectionChange: (section: "homepage" | "colours" | "header" | "footer") => void;
   onThemeChange: React.Dispatch<React.SetStateAction<WebsiteTheme>>;
   onSave: () => void;
   showPreview: boolean;
@@ -1623,12 +1741,15 @@ function DesignStudio({
 }) {
   const disabled = !canManage || themeBusy;
   const sections = [
+    { id: "homepage" as const, label: "Homepage", description: "Modules and homepage structure.", icon: Home },
     { id: "colours" as const, label: "Colours", description: "Primary, secondary and accent colours.", icon: Palette },
     { id: "header" as const, label: "Header", description: "Logo, title, links and sponsors.", icon: PanelTop },
     { id: "footer" as const, label: "Footer", description: "Affiliations and league banner.", icon: LayoutTemplate },
   ];
-  const heading = designSection === "colours" ? "Colours" : designSection === "header" ? "Header" : "Footer";
-  const description = designSection === "colours"
+  const heading = designSection === "homepage" ? "Homepage" : designSection === "colours" ? "Colours" : designSection === "header" ? "Header" : "Footer";
+  const description = designSection === "homepage"
+    ? "Choose which homepage groups your visitors see, while keeping your content blocks intact."
+    : designSection === "colours"
     ? "Choose the colours that shape your public club website."
     : designSection === "header"
       ? "Customise the masthead, links and featured sponsors visitors see on every page."
@@ -1681,7 +1802,9 @@ function DesignStudio({
           </Button>
         </div>
 
-        {designSection === "colours" ? (
+        {designSection === "homepage" ? (
+          <HomepageDesignPanel theme={theme} disabled={disabled} onThemeChange={onThemeChange} />
+        ) : designSection === "colours" ? (
           <div className="tb-design-studio__section-body">
             <div className="tb-design-studio__colour-grid">
               <ThemeColourControl
@@ -1926,6 +2049,10 @@ function PreviewBlock({ block }: { block: ContentBlock }) {
       return <p className="tb-preview__placeholder">Published club news</p>;
     case "results":
       return <p className="tb-preview__placeholder">Recent club results</p>;
+    case "leagueTable":
+      return <p className="tb-preview__placeholder">League table appears when a competition is connected.</p>;
+    case "events":
+      return <p className="tb-preview__placeholder">Club events appear when a calendar is connected.</p>;
     case "fixtures":
       return <p className="tb-auth__help">Live fixtures list renders here.</p>;
     case "contact":

@@ -21,6 +21,7 @@ const FONTS = ["system", "serif", "sans", "mono"] as const;
 const HEADER_STYLES = ["classic", "compact", "minimal"] as const;
 const HEADER_ALIGNMENTS = ["left", "center", "right"] as const;
 const HEADER_LOGO_SHAPES = ["square", "rounded", "circle"] as const;
+const HOMEPAGE_TEMPLATES = ["editorial", "classic"] as const;
 
 export async function PUT(req: Request, { params }: RouteParams): Promise<Response> {
   return withClubAccess(params.clubId, ["website.manage"], async ({ clubId, user }) => {
@@ -55,6 +56,9 @@ export async function PUT(req: Request, { params }: RouteParams): Promise<Respon
     if (raw.headerLogoShape !== undefined && !(HEADER_LOGO_SHAPES as readonly string[]).includes(String(raw.headerLogoShape))) {
       errors.push({ field: "headerLogoShape", message: "Choose square, rounded or circle." });
     }
+    if (raw.homepageTemplate !== undefined && !(HOMEPAGE_TEMPLATES as readonly string[]).includes(String(raw.homepageTemplate))) {
+      errors.push({ field: "homepageTemplate", message: "Choose editorial or classic." });
+    }
     for (const field of ["headerTitle", "headerTagline"] as const) {
       if (raw[field] !== undefined && raw[field] !== null && typeof raw[field] !== "string") {
         errors.push({ field, message: "Header text must be a string." });
@@ -68,6 +72,17 @@ export async function PUT(req: Request, { params }: RouteParams): Promise<Respon
     for (const [field, max] of [["headerLinks", 4], ["headerSponsors", 4], ["footerAffiliations", 100]] as const) {
       if (raw[field] !== undefined && (!Array.isArray(raw[field]) || raw[field].length > max)) {
         errors.push({ field, message: `${field} must contain no more than ${max} entries.` });
+      }
+    }
+    if (raw.homepageModules !== undefined &&
+      (typeof raw.homepageModules !== "object" || raw.homepageModules === null || Array.isArray(raw.homepageModules))) {
+      errors.push({ field: "homepageModules", message: "Homepage modules must be a settings object." });
+    } else if (raw.homepageModules && typeof raw.homepageModules === "object") {
+      for (const field of ["featuredContent", "mainContent", "matches", "leagueTable", "events", "photos", "videos"] as const) {
+        const value = (raw.homepageModules as Record<string, unknown>)[field];
+        if (value !== undefined && typeof value !== "boolean") {
+          errors.push({ field: `homepageModules.${field}`, message: "Choose whether this homepage module is shown." });
+        }
       }
     }
     if (raw.leagueBanner !== undefined && raw.leagueBanner !== null &&

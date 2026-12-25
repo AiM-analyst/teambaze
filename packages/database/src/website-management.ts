@@ -55,9 +55,21 @@ export interface WebsiteTheme {
   headerSponsors?: WebsiteSponsor[];
   footerAffiliations?: WebsiteAffiliation[];
   leagueBanner?: WebsiteLeagueBanner | null;
+  homepageTemplate?: "editorial" | "classic";
+  homepageModules?: WebsiteHomepageModules;
   fontFamily?: string;
   layoutWidth?: "narrow" | "standard" | "wide";
   showPoweredBy?: boolean;
+}
+
+export interface WebsiteHomepageModules {
+  featuredContent: boolean;
+  mainContent: boolean;
+  matches: boolean;
+  leagueTable: boolean;
+  events: boolean;
+  photos: boolean;
+  videos: boolean;
 }
 
 export interface WebsiteHeaderLink {
@@ -222,6 +234,18 @@ export function normaliseTheme(input: unknown): WebsiteTheme {
     })()
     : banner === null ? null : undefined;
   const width = raw.layoutWidth;
+  const homepageModuleInput = raw.homepageModules && typeof raw.homepageModules === "object"
+    ? raw.homepageModules as Record<string, unknown>
+    : {};
+  const homepageModules: WebsiteHomepageModules = {
+    featuredContent: homepageModuleInput.featuredContent !== false,
+    mainContent: homepageModuleInput.mainContent !== false,
+    matches: homepageModuleInput.matches !== false,
+    leagueTable: homepageModuleInput.leagueTable === true,
+    events: homepageModuleInput.events !== false,
+    photos: homepageModuleInput.photos !== false,
+    videos: homepageModuleInput.videos !== false,
+  };
   return {
     primaryColour: colour(raw.primaryColour),
     secondaryColour: colour(raw.secondaryColour),
@@ -249,6 +273,8 @@ export function normaliseTheme(input: unknown): WebsiteTheme {
     headerSponsors,
     footerAffiliations,
     leagueBanner,
+    homepageTemplate: raw.homepageTemplate === "classic" ? "classic" : "editorial",
+    homepageModules,
     fontFamily: font || undefined,
     layoutWidth:
       width === "narrow" || width === "standard" || width === "wide" ? width : undefined,

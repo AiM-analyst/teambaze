@@ -224,9 +224,21 @@ export interface WebsiteTheme {
   headerSponsors?: WebsiteSponsor[];
   footerAffiliations?: WebsiteAffiliation[];
   leagueBanner?: WebsiteLeagueBanner | null;
+  homepageTemplate?: "editorial" | "classic";
+  homepageModules?: WebsiteHomepageModules;
   fontFamily?: string;
   layoutWidth?: "narrow" | "standard" | "wide";
   showPoweredBy?: boolean;
+}
+
+export interface WebsiteHomepageModules {
+  featuredContent: boolean;
+  mainContent: boolean;
+  matches: boolean;
+  leagueTable: boolean;
+  events: boolean;
+  photos: boolean;
+  videos: boolean;
 }
 
 export interface WebsiteHeaderLink {

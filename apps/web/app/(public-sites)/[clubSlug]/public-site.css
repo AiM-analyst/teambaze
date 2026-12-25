@@ -542,4 +542,8 @@
 .tb-public__affiliations a,
 .tb-public__affiliations > span { display: inline-flex; align-items: center; min-height: 34px; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--club-on-dark) 28%, transparent); color: inherit; text-decoration: none; font-size: 11px; }
 .tb-public__affiliations img { width: auto; max-width: 100px; height: 34px; object-fit: contain; }
+.tb-public__module-empty { padding: 18px 20px; border: 1px dashed var(--club-rule); background: var(--club-white); color: var(--club-muted); }
+.tb-public--homepage-classic .tb-public__section .tb-public__hero { min-height: 390px; }
+.tb-public--homepage-classic .tb-public__feature { padding: 30px; border: 1px solid var(--club-rule); background: var(--club-white); }
+.tb-public--homepage-editorial .tb-public__feature { border-top: 3px solid var(--tb-public-accent); }
 @media(max-width:600px) { .tb-public__utility-links { gap: 10px; } .tb-public__sponsors { gap: 6px; } .tb-public__league-banner { margin-bottom: 32px; } }

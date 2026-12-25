@@ -66,6 +66,27 @@ export async function ClubSite({ clubSlug, pageSlug, articleSlug, teamSlug, fixt
   if (!page && !article && !teamSlug && !fixtureId) notFound();
   if (pageSlug === site.homeSlug) redirect(homeHref);
 
+  const isHomepage = !pageSlug && !articleSlug && !teamSlug && !fixtureId;
+  const homepageModules = {
+    featuredContent: site.theme.homepageModules?.featuredContent !== false,
+    mainContent: site.theme.homepageModules?.mainContent !== false,
+    matches: site.theme.homepageModules?.matches !== false,
+    leagueTable: site.theme.homepageModules?.leagueTable === true,
+    events: site.theme.homepageModules?.events !== false,
+    photos: site.theme.homepageModules?.photos !== false,
+    videos: site.theme.homepageModules?.videos !== false,
+  };
+  const homepageBlockEnabled = (block: ContentBlock) => {
+    if (!isHomepage) return true;
+    if (block.kind === "hero" || block.kind === "feature") return homepageModules.featuredContent;
+    if (block.kind === "fixtures" || block.kind === "results") return homepageModules.matches;
+    if (block.kind === "leagueTable") return homepageModules.leagueTable;
+    if (block.kind === "events") return homepageModules.events;
+    if (block.kind === "gallery" || block.kind === "image") return homepageModules.photos;
+    if (block.kind === "video") return homepageModules.videos;
+    return homepageModules.mainContent;
+  };
+
   const pageHref = (slug: string) => slug === site.homeSlug ? homeHref : `${homeHref}/${slug}`;
   const needs = (kind: ContentBlock["kind"]) => page?.blocks.some((block) => block.kind === kind);
   const teamHref = (slug: string) => `${homeHref}/teams/${slug}`;
@@ -318,6 +339,10 @@ export async function ClubSite({ clubSlug, pageSlug, articleSlug, teamSlug, fixt
         return <div key={index}>{fixtureList(fixtureRows, false)}</div>;
       case "results":
         return <div key={index}>{fixtureList(results, true)}</div>;
+      case "leagueTable":
+        return <p key={index} className="tb-public__module-empty">League table data will appear here once a competition is connected.</p>;
+      case "events":
+        return <p key={index} className="tb-public__module-empty">Club events will appear here once the club calendar is connected.</p>;
       case "news":
         return headlines.length === 0 ? <p key={index}>No club news yet.</p> : (
           <ul key={index} className="tb-public__news">
@@ -364,7 +389,7 @@ export async function ClubSite({ clubSlug, pageSlug, articleSlug, teamSlug, fixt
 
   return (
     <main
-      className={match ? "tb-public tb-public--match" : "tb-public"}
+      className={`${match ? "tb-public tb-public--match" : "tb-public"}${isHomepage ? ` tb-public--homepage-${theme.homepageTemplate ?? "editorial"}` : ""}`}
       style={{
         ["--tb-public-accent" as string]: accent,
         ["--tb-public-secondary" as string]: secondary,
@@ -438,9 +463,9 @@ export async function ClubSite({ clubSlug, pageSlug, articleSlug, teamSlug, fixt
       {page && (
         <section id={page.slug} className="tb-public__section">
           {page.slug !== site.homeSlug && <h2 className="tb-public__page-title">{page.title}</h2>}
-          {page.blocks.length === 0
+          {page.blocks.filter(homepageBlockEnabled).length === 0
             ? <p>This page has no content yet.</p>
-            : page.blocks.map((block, index) => renderBlock(block, index))}
+            : page.blocks.filter(homepageBlockEnabled).map((block, index) => renderBlock(block, index))}
         </section>
       )}
       {selectedTeam && (
@@ -469,7 +494,7 @@ export async function ClubSite({ clubSlug, pageSlug, articleSlug, teamSlug, fixt
         </article>
       )}
 
-      {theme.leagueBanner && !pageSlug && !articleSlug && !teamSlug && !fixtureId && (
+      {theme.leagueBanner && isHomepage && (
         <section className="tb-public__league-banner" aria-label="League affiliation">
           {theme.leagueBanner.url ? (
             <a href={theme.leagueBanner.url} target="_blank" rel="noreferrer">
