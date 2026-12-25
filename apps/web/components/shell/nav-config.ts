@@ -37,6 +37,24 @@ export const CLUB_ADMIN_NAV: Array<NavGroup> = [
     ],
   },
   {
+    id: "matchday",
+    heading: "Match Day",
+    links: [
+      { id: "fixtures-results", label: "Fixtures And Results", href: "/fixtures", icon: "Goal" },
+      { id: "calendar-training", label: "Calendar And Training", href: "/calendar", icon: "CalendarDays" },
+      { id: "seasons", label: "Seasons", href: "/seasons", icon: "Repeat" },
+    ],
+  },
+  {
+    id: "communication",
+    heading: "Communications",
+    links: [
+      { id: "communications", label: "Conversations", href: "/communications", icon: "MessageCircle" },
+      { id: "communications-sent", label: "Sent", href: "/communications?view=sent", icon: "Send" },
+      { id: "communications-compose", label: "Compose", href: "/communications?view=compose", icon: "PenLine" },
+    ],
+  },
+  {
     id: "website",
     heading: "Website",
     links: [
@@ -47,15 +65,6 @@ export const CLUB_ADMIN_NAV: Array<NavGroup> = [
       { id: "settings-domain", label: "Domain Name", href: "/settings?section=domain", icon: "Link2" },
       { id: "settings-ssl", label: "SSL Certificate", href: "/settings?section=ssl", icon: "LockKeyhole" },
       { id: "settings-social", label: "Social Accounts", href: "/settings?section=social", icon: "Share2" },
-    ],
-  },
-  {
-    id: "matchday",
-    heading: "Matchday",
-    links: [
-      { id: "fixtures-results", label: "Fixtures And Results", href: "/fixtures", icon: "Goal" },
-      { id: "calendar-training", label: "Calendar And Training", href: "/calendar", icon: "CalendarDays" },
-      { id: "seasons", label: "Seasons", href: "/seasons", icon: "Repeat" },
     ],
   },
   {
@@ -86,15 +95,6 @@ export const CLUB_ADMIN_NAV: Array<NavGroup> = [
       { id: "payment-tools", label: "Payouts", href: "/payments?focus=payment-tools&view=payouts", icon: "CircleDollarSign" },
       { id: "payment-providers", label: "Payments Providers", href: "/payments?focus=payment-tools&view=providers", icon: "CreditCard" },
       { id: "vat-invoices", label: "VAT Invoices", href: "/payments?focus=payment-tools&view=vat-invoices", icon: "FileText" },
-    ],
-  },
-  {
-    id: "communication",
-    heading: "Communication",
-    links: [
-      { id: "communications", label: "Conversations", href: "/communications", icon: "MessageCircle" },
-      { id: "communications-sent", label: "Sent", href: "/communications?view=sent", icon: "Send" },
-      { id: "communications-compose", label: "Compose", href: "/communications?view=compose", icon: "PenLine" },
     ],
   },
   {

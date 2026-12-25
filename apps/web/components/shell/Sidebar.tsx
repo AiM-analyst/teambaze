@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type CSSProperties } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavGroup } from "./nav-config";
@@ -113,9 +113,7 @@ export function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const navigationId = useId();
-  const [openGroups, setOpenGroups] = useState<Set<string>>(
-    () => new Set(groups.filter((group) => group.heading).map((group) => group.id)),
-  );
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set());
   const accent = /^#[0-9a-f]{6}$/i.test(clubColour ?? "") ? clubColour : undefined;
   const secondary = /^#[0-9a-f]{6}$/i.test(clubSecondaryColour ?? "") ? clubSecondaryColour : undefined;
   const clubInitial = clubName.trim().charAt(0).toUpperCase() || "C";
@@ -123,13 +121,6 @@ export function Sidebar({
     "--tb-club-primary": accent ?? "#5cfcd3",
     "--tb-club-secondary": secondary ?? "#243047",
   } as CSSProperties;
-
-  useEffect(() => {
-    if (!activeId) return;
-    const activeGroup = groups.find((group) => group.links.some((link) => link.id === activeId));
-    if (!activeGroup?.heading) return;
-    setOpenGroups((current) => current.has(activeGroup.id) ? current : new Set(current).add(activeGroup.id));
-  }, [activeId, groups]);
 
   function toggleGroup(groupId: string) {
     setOpenGroups((current) => {
