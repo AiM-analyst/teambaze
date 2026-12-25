@@ -500,13 +500,21 @@
 .tb-domain-card code { overflow-wrap: anywhere; white-space: normal; font-size: 12px; }
 .tb-domain-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 14px; }
 .tb-domain-actions a { display: inline-flex; gap: 6px; align-items: center; }
-.tb-domain-card form { display: grid; gap: 12px; }
+.tb-domain-card form { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 14px; }
+.tb-domain-card form .tb-field,
+.tb-domain-card form .tb-input { min-width: 0; width: 100%; }
+.tb-domain-card form .tb-btn { width: 100%; justify-self: stretch; }
 .tb-domain-record { padding: 10px 0; border-bottom: 1px solid #e5eaf0; }
 .tb-domain-record dt { font-weight: 600; font-size: 12px; margin-bottom: 5px; }
 .tb-domain-record dd { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tb-domain-record button { border: 1px solid #dce3eb; border-radius: 6px; background: white; padding: 8px; cursor: pointer; }
 .tb-domain-next { padding: 14px; background: #f3f6fa; border-radius: 10px; margin-top: 16px; }
 .tb-domain-next p { margin-bottom: 0; }
+html[data-theme="dark"] .tb-domain-card { border-color: var(--tb-border-default); background: var(--tb-surface-card); }
+html[data-theme="dark"] .tb-domain-title { color: var(--tb-text-strong); }
+html[data-theme="dark"] .tb-domain-record { border-color: var(--tb-border-default); }
+html[data-theme="dark"] .tb-domain-record button { border-color: var(--tb-border-default); background: var(--tb-surface-container); color: var(--tb-text-strong); }
+html[data-theme="dark"] .tb-domain-next { background: var(--tb-surface-page); }
 
 /* Section editor: navigation, selected-section inspector and interactive canvas. */
 .tb-builder { grid-template-columns: minmax(180px,.65fr) minmax(250px,.9fr) minmax(0,1.65fr); align-items: start; }

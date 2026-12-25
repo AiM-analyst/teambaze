@@ -24,9 +24,9 @@ describe("filterNavByPermissions", () => {
     ]);
     expect(ids(visible)).toEqual([
       "overview",
+      "ask-ai",
       "membership",
       "communications",
-      "ask-ai",
       "settings-access",
       "settings",
       "settings-email",
@@ -34,7 +34,7 @@ describe("filterNavByPermissions", () => {
     ]);
   });
 
-  it("always keeps the overview link for active members", () => {
+  it("always keeps the dashboard links for active members", () => {
     const visible = filterNavByPermissions(CLUB_ADMIN_NAV, []);
     expect(ids(visible)).toEqual(["overview", "ask-ai"]);
   });

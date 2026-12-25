@@ -220,11 +220,40 @@
   font-family: var(--d-font-body, "Inter", sans-serif);
   font-size: 0.6875rem;
   font-weight: 700;
-  text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--d-on-primary-container, #7d8496);
   padding: var(--d-space-sm, 0.5rem) var(--d-space-md, 1rem) var(--d-space-xs, 0.25rem);
   margin: 0;
+}
+.tb-sidebar__group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  border-radius: var(--d-radius-lg, 0.5rem);
+  padding: var(--d-space-sm, 0.5rem) var(--d-space-md, 1rem) var(--d-space-xs, 0.25rem);
+  margin: 0;
+  background: transparent;
+  color: var(--d-on-primary-container, #7d8496);
+  font-family: var(--d-font-body, "Inter", sans-serif);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: left;
+  cursor: pointer;
+}
+.tb-sidebar__group-toggle:hover,
+.tb-sidebar__group-toggle:focus-visible {
+  color: var(--d-on-primary, #fff);
+  background-color: rgb(211 228 254 / 0.08);
+}
+.tb-sidebar__group-toggle svg {
+  flex-shrink: 0;
+  transition: transform 140ms ease;
+}
+.tb-sidebar__group-toggle[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
 }
 .tb-sidebar__list {
   list-style: none;
