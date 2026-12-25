@@ -1,7 +1,7 @@
 import { Alert } from "@teambaze/ui";
 import { eq } from "drizzle-orm";
 import { clubs, getDb } from "@teambaze/database";
-import { FinanceWorkspace } from "../../../components/finance/FinanceWorkspace";
+import { FinanceFlowWorkspace, type FinanceView } from "../../../components/finance/FinanceFlowWorkspace";
 import { getWorkspace } from "../../../lib/club-workspace";
 
 /**
@@ -10,11 +10,17 @@ import { getWorkspace } from "../../../lib/club-workspace";
  */
 export const dynamic = "force-dynamic";
 
-export default async function PaymentsPage({ searchParams }: { searchParams?: { focus?: string } }) {
+export default async function PaymentsPage({ searchParams }: { searchParams?: { focus?: string; view?: string } }) {
   const workspace = await getWorkspace();
   const focus = searchParams?.focus === "match-fees" || searchParams?.focus === "shop"
     ? searchParams.focus
-    : undefined;
+    : searchParams?.focus === "payment-tools"
+      ? "payment-tools"
+      : undefined;
+  const requestedView = searchParams?.view;
+  const view: FinanceView = requestedView === "products" || requestedView === "assignments" || requestedView === "transactions" || requestedView === "problems" || requestedView === "payouts" || requestedView === "providers" || requestedView === "vat-invoices"
+    ? requestedView
+    : "dashboard";
 
   if (!workspace?.club) {
     return (
@@ -42,11 +48,12 @@ export default async function PaymentsPage({ searchParams }: { searchParams?: { 
     .limit(1);
 
   return (
-    <FinanceWorkspace
+    <FinanceFlowWorkspace
       clubId={workspace.club.id}
       permissions={workspace.permissions}
       currency={club?.currency || "GBP"}
       focus={focus}
+      view={view}
     />
   );
 }
