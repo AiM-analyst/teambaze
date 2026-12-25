@@ -11,7 +11,7 @@ function ids(groups: ReturnType<typeof filterNavByPermissions>): string[] {
 
 describe("filterNavByPermissions", () => {
   it("keeps the full Figma navigation for a user with every permission", () => {
-    const all = Object.values(NAV_REQUIRED_PERMISSION);
+    const all = Object.values(NAV_REQUIRED_PERMISSION).flatMap((permission) => Array.isArray(permission) ? permission : [permission]);
     expect(ids(filterNavByPermissions(CLUB_ADMIN_NAV, all))).toEqual(
       ids(CLUB_ADMIN_NAV),
     );
@@ -26,20 +26,11 @@ describe("filterNavByPermissions", () => {
       "overview",
       "membership",
       "communications",
-      "communications-sent",
       "ask-ai",
       "settings-access",
-      "settings-website",
-      "settings-automated",
       "settings",
-      "settings-navigation",
-      "settings-domain",
-      "settings-ssl",
       "settings-email",
-      "settings-social",
-      "settings-roundup",
       "settings-comments",
-      "settings-seasons",
     ]);
   });
 

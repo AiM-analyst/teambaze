@@ -100,6 +100,22 @@
   margin-left: auto;
   flex-shrink: 0;
 }
+
+.tb-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2.25rem;
+  padding: .35rem .65rem;
+  border: 1px solid var(--d-outline-variant, #c6c6cc);
+  border-radius: 999px;
+  background: var(--d-surface-container, #e5eeff);
+  color: var(--d-on-surface, #0b1c30);
+  font-size: .75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tb-theme-toggle:hover { background: var(--d-surface-high, #dce9ff); }
 .tb-topbar__search + .tb-topbar__actions {
   margin-left: 0;
 }

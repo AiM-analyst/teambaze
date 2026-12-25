@@ -17,6 +17,7 @@ export interface NavGroup {
 }
 
 export type ShellRole = "club-admin" | "league-admin" | "coach" | "member";
+export type NavPermission = string | readonly string[];
 
 export const CLUB_ADMIN_NAV: Array<NavGroup> = [
   {
@@ -215,7 +216,7 @@ export const NAV_BY_ROLE: Record<ShellRole, Array<NavGroup>> = {
  * shell as an already-filtered list. Links with no key (Overview, Ask AI) are
  * available to any active member.
  */
-export const NAV_REQUIRED_PERMISSION: Record<string, string> = {
+export const NAV_REQUIRED_PERMISSION: Record<string, NavPermission> = {
   "coach-overview": "club.view",
   "coach-squads": "teams.view",
   "coach-fixtures": "fixtures.view",
@@ -224,8 +225,8 @@ export const NAV_REQUIRED_PERMISSION: Record<string, string> = {
   membership: "members.view",
   teams: "teams.view",
   communications: "club.view",
-  "communications-sent": "club.view",
-  "communications-compose": "club.manage",
+  "communications-sent": ["club.view", "club.manage"],
+  "communications-compose": ["club.view", "club.manage"],
   "fixtures-results": "fixtures.view",
   "calendar-training": "fixtures.view",
   seasons: "fixtures.view",
@@ -247,16 +248,16 @@ export const NAV_REQUIRED_PERMISSION: Record<string, string> = {
   "site-content": "website.view",
   settings: "club.view",
   "settings-access": "club.view",
-  "settings-website": "club.view",
-  "settings-automated": "club.view",
-  "settings-navigation": "club.view",
-  "settings-domain": "club.view",
-  "settings-ssl": "club.view",
+  "settings-website": ["club.view", "website.view"],
+  "settings-automated": ["club.view", "club.manage"],
+  "settings-navigation": ["club.view", "website.manage"],
+  "settings-domain": ["club.view", "website.manage"],
+  "settings-ssl": ["club.view", "website.view"],
   "settings-email": "club.view",
-  "settings-social": "club.view",
-  "settings-roundup": "club.view",
+  "settings-social": ["club.view", "website.view"],
+  "settings-roundup": ["club.view", "club.manage"],
   "settings-comments": "club.view",
-  "settings-seasons": "club.view",
+  "settings-seasons": ["club.view", "fixtures.view"],
 };
 
 /** Pure filter: returns the same design groups with forbidden links removed. */
@@ -270,7 +271,7 @@ export function filterNavByPermissions(
       ...group,
       links: group.links.filter((link) => {
         const needed = NAV_REQUIRED_PERMISSION[link.id];
-        return !needed || held.has(needed);
+        return !needed || (Array.isArray(needed) ? needed.every((permission) => held.has(permission)) : held.has(needed));
       }),
     }))
     .filter((group) => group.links.length > 0);

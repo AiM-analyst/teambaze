@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { DropdownMenu, SearchInput } from "@teambaze/ui";
 import { ChevronRight, Menu } from "lucide-react";
+import { ThemeToggle } from "./ThemeToggle";
 
 export interface TopbarClub {
   id: string;
@@ -114,6 +115,7 @@ export function Topbar({
             {error}
           </span>
         )}
+        <ThemeToggle />
         <DropdownMenu
           triggerLabel={clubName}
           items={

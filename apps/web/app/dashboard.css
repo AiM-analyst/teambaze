@@ -72,6 +72,49 @@
   --d-label-sm: 0.6875rem; /* 11px */
 }
 
+/* User-selectable dark mode. Tenant branding remains intact while operational
+ * surfaces, cards, tables, forms, and type move to a high-contrast dark scale. */
+html[data-theme="dark"] body { background-color: #080e1a; color: #dbe6f6; }
+html[data-theme="dark"] .tb-shell {
+  --d-surface: #0b1220 !important;
+  --d-surface-lowest: #111b2e !important;
+  --d-surface-low: #142039 !important;
+  --d-surface-container: #1b2a43 !important;
+  --d-surface-high: #243754 !important;
+  --d-surface-highest: #2d4263 !important;
+  --d-on-surface: #e7eef9 !important;
+  --d-on-surface-variant: #aab9cf !important;
+  --d-outline: #8495ad !important;
+  --d-outline-variant: #3a4b65 !important;
+  --d-secondary: #79f7d0 !important;
+  --d-secondary-fixed: #5cfcd3 !important;
+  --d-secondary-container: #1f6e5c !important;
+  --tb-surface-page: #0b1220 !important;
+  --tb-surface-card: #111b2e !important;
+  --tb-text-strong: #e7eef9 !important;
+  --tb-text-body: #c5d1e2 !important;
+  --tb-text-muted: #aab9cf !important;
+  --tb-border-default: #3a4b65 !important;
+  --tb-border-strong: #536987 !important;
+  --tb-ivory: #1b2a43 !important;
+  --tb-ivory-soft: #142039 !important;
+  --tb-periwinkle-100: #253b78 !important;
+  --tb-info-bg: #1b315e !important;
+  --tb-success-bg: #123c35 !important;
+  --tb-warning-bg: #4b3514 !important;
+  --tb-danger-bg: #4b1f2a !important;
+}
+html[data-theme="dark"] .tb-topbar {
+  background-color: rgb(11 18 32 / .92);
+  box-shadow: 0 1px 8px rgb(0 0 0 / .35);
+}
+html[data-theme="dark"] .tb-shell--club-admin .tb-page__head {
+  border-color: #3a4b65;
+  background: linear-gradient(110deg, #111b2e 55%, #17323b);
+}
+html[data-theme="dark"] .tb-shell--club-admin .tb-kpis .tb-stat { border-color: #3a4b65; }
+html[data-theme="dark"] .tb-shell--club-admin .tb-operations-tabs [aria-current="page"] { background: #243754; color: #e7eef9; }
+
 .tb-shell {
   background-color: var(--d-surface);
   color: var(--d-on-surface);

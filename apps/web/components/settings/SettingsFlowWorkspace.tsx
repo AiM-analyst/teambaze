@@ -56,6 +56,8 @@ function StatusCard({ title, body, status = "Ready" }: { title: string; body: st
 export function SettingsFlowWorkspace(props: Props) {
   const [domainsOpen, setDomainsOpen] = React.useState(false);
   const canManage = props.permissions.includes("club.manage");
+  const canWebsiteView = props.permissions.includes("website.view");
+  const canWebsiteManage = props.permissions.includes("website.manage");
   const section = props.initialSection;
   const heading = section === "access" ? "Access control" : section === "website" ? "Website settings" : section === "automated" ? "Automated messages" : section === "club" ? "Club information" : section === "navigation" ? "Navigation" : section === "domain" ? "Domain name" : section === "ssl" ? "SSL certificate" : section === "email" ? "Email addresses" : section === "social" ? "Social accounts" : section === "roundup" ? "Weekly roundup emails" : section === "comments" ? "Comments" : "Seasons";
 
@@ -66,29 +68,30 @@ export function SettingsFlowWorkspace(props: Props) {
     <ActionCard title="Manage members and administrators" body="Invite people, review membership roles, and decide who can manage each club area." href="/members?view=database" label="Open membership" />
   </>;
   else if (section === "website") content = <>
-    {canManage && <Card><div className="tb-cardhead"><div><h2>Brand and identity</h2><p className="tb-dash-caption">The same club colours and crest are used across the website and admin workspace.</p></div></div><BrandingForm clubId={props.clubId} initialLogo={props.logoUrl} initialPrimary={props.primaryColour} initialSecondary={props.secondaryColour} assets={[]} inSettings /></Card>}
+    {!canWebsiteView && <Alert tone="warning" title="Website settings restricted">Your role does not include website access.</Alert>}
+    {canWebsiteView && <>{canManage && <Card><div className="tb-cardhead"><div><h2>Brand and identity</h2><p className="tb-dash-caption">The same club colours and crest are used across the website and admin workspace.</p></div></div><BrandingForm clubId={props.clubId} initialLogo={props.logoUrl} initialPrimary={props.primaryColour} initialSecondary={props.secondaryColour} assets={[]} inSettings /></Card>}
     <ActionCard title="Design the website" body="Change the theme, homepage sections, and responsive presentation." href="/website?focus=design" label="Open design" />
-    <ActionCard title="Manage site content" body="Move through homepage content, news, events, photos, videos, sponsors, documents, links, custom sections, staff and policies." href="/website?focus=content" label="Open site content" />
+    <ActionCard title="Manage site content" body="Move through homepage content, news, events, photos, videos, sponsors, documents, links, custom sections, staff and policies." href="/website?focus=content" label="Open site content" /></>}
   </>;
   else if (section === "automated") content = <>
-    <StatusCard title="Operational messages" body="Announcements are reviewed and sent from Communication → Compose. No automated message is sent without an administrator action." status="Manual review" />
+    {canManage ? <><StatusCard title="Operational messages" body="Announcements are reviewed and sent from Communication → Compose. No automated message is sent without an administrator action." status="Manual review" />
     <ActionCard title="Create a member update" body="Select an audience, preview recipients, ask TeamBaze for a draft, then send in-app and by email." href="/communications?view=compose" label="Compose update" />
-    <ActionCard title="Review delivery history" body="See one delivery status per recipient and investigate failures." href="/communications?view=sent" label="Open sent" />
+    <ActionCard title="Review delivery history" body="See one delivery status per recipient and investigate failures." href="/communications?view=sent" label="Open sent" /></> : <Alert tone="warning" title="Automated messages restricted">Club management permission is required to create or review outbound messages.</Alert>}
   </>;
   else if (section === "club") content = <>
-    <Card><div className="tb-cardhead"><div><h2>Club information</h2><p className="tb-dash-caption">Registered details for {props.clubName}.</p></div><Badge tone="slate">{props.clubStatus}</Badge></div><ClubProfileEditor clubId={props.clubId} profile={props.profile} /><dl className="tb-kv"><dt>Headquarters</dt><dd>{props.address || "Not provided"}</dd><dt>Contact</dt><dd>{props.contact || "Not provided"}</dd><dt>Currency</dt><dd>{props.currency}</dd><dt>Time zone</dt><dd>{props.timezone}</dd></dl></Card>
+    <Card><div className="tb-cardhead"><div><h2>Club information</h2><p className="tb-dash-caption">Registered details for {props.clubName}.</p></div><Badge tone="slate">{props.clubStatus}</Badge></div>{canManage ? <ClubProfileEditor clubId={props.clubId} profile={props.profile} /> : <Alert tone="info" title="Read-only club information">Only a club administrator can edit these details.</Alert>}<dl className="tb-kv"><dt>Headquarters</dt><dd>{props.address || "Not provided"}</dd><dt>Contact</dt><dd>{props.contact || "Not provided"}</dd><dt>Currency</dt><dd>{props.currency}</dd><dt>Time zone</dt><dd>{props.timezone}</dd></dl></Card>
   </>;
   else if (section === "navigation") content = <>
-    <ActionCard title="Website navigation" body="Open the site builder to reorder the public navigation and review page visibility." href="/website?focus=design" label="Open navigation" />
-    <ActionCard title="Site content flow" body="Homepage, news, events, photos, videos, sponsors, documents, links, custom sections, staff and policies all share the same content workspace." href="/website?focus=content" label="Open content" />
+    {canWebsiteManage ? <><ActionCard title="Website navigation" body="Open the site builder to reorder the public navigation and review page visibility." href="/website?focus=design" label="Open navigation" />
+    <ActionCard title="Site content flow" body="Homepage, news, events, photos, videos, sponsors, documents, links, custom sections, staff and policies all share the same content workspace." href="/website?focus=content" label="Open content" /></> : <Alert tone="warning" title="Navigation restricted">Website management permission is required to change navigation.</Alert>}
   </>;
   else if (section === "domain") content = <>
-    <Card><div className="tb-cardhead"><div><h2>Website addresses</h2><p className="tb-dash-caption">Connect a club domain, verify its DNS ownership, and keep the included TeamBaze address available while setup is in progress.</p></div><Globe2 size={24} aria-hidden="true" /></div><Button onClick={() => setDomainsOpen(true)}>Manage website addresses</Button></Card>
+    <Card><div className="tb-cardhead"><div><h2>Website addresses</h2><p className="tb-dash-caption">Connect a club domain, verify its DNS ownership, and keep the included TeamBaze address available while setup is in progress.</p></div><Globe2 size={24} aria-hidden="true" /></div>{canWebsiteManage ? <Button onClick={() => setDomainsOpen(true)}>Manage website addresses</Button> : <Alert tone="info" title="Domain changes restricted">Website management permission is required to add or verify a domain.</Alert>}</Card>
     {domainsOpen && <WebsiteDomains clubId={props.clubId} onClose={() => setDomainsOpen(false)} />}
   </>;
   else if (section === "ssl") content = <>
     <StatusCard title="HTTPS certificate" body="HTTPS is handled as part of the website domain connection. A custom domain remains on its current DNS until the connection is enabled." status="Platform managed" />
-    <ActionCard title="Check domain verification" body="Confirm ownership records and review the next connection step." href="/settings?section=domain" label="Open domain name" />
+    {canWebsiteManage ? <ActionCard title="Check domain verification" body="Confirm ownership records and review the next connection step." href="/settings?section=domain" label="Open domain name" /> : <Alert tone="info" title="Read-only certificate status">A website administrator can review domain verification and certificate connection steps.</Alert>}
   </>;
   else if (section === "email") content = <>
     <Card><div className="tb-cardhead"><div><h2>Club email addresses</h2><p className="tb-dash-caption">Use this address for club contact and as the audience-facing reply point.</p></div><Mail size={24} aria-hidden="true" /></div><dl className="tb-kv"><dt>Primary contact</dt><dd>{props.profile.contactEmail || "Not configured"}</dd><dt>Phone</dt><dd>{props.profile.contactPhone || "Not configured"}</dd></dl><Link className="tb-btn tb-btn--secondary tb-btn--md" href="/settings?section=club">Edit club information</Link></Card>
@@ -96,11 +99,11 @@ export function SettingsFlowWorkspace(props: Props) {
   </>;
   else if (section === "social") content = <>
     <StatusCard title="Social accounts" body="Social links are maintained as website content so visitors see the same destinations across the club site." status="Website managed" />
-    <ActionCard title="Add social links to the website" body="Open the website builder and add or edit a social block in the page layout." href="/website?focus=design" label="Open website design" />
+    {canWebsiteView && <ActionCard title="Add social links to the website" body="Open the website builder and add or edit a social block in the page layout." href="/website?focus=design" label="Open website design" />}
   </>;
   else if (section === "roundup") content = <>
     <StatusCard title="Weekly roundup emails" body="A scheduled roundup is not enabled for this club yet. Use Conversations for immediate, audience-targeted updates." status="Not scheduled" />
-    <ActionCard title="Send a club roundup now" body="Review the conversation feed, then compose a single announcement to the right audience." href="/communications?view=compose" label="Compose roundup" />
+    {canManage && <ActionCard title="Send a club roundup now" body="Review the conversation feed, then compose a single announcement to the right audience." href="/communications?view=compose" label="Compose roundup" />}
   </>;
   else if (section === "comments") content = <>
     <StatusCard title="Comment moderation" body="Club-wide announcements currently use the moderated communication feed. Member comments are not published as a separate public channel." status="Moderated" />

@@ -28,6 +28,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: { s
       </div>
     );
   }
+  if (!workspace.permissions.includes("club.view")) {
+    return <div className="tb-page"><Alert tone="warning" title="Settings access unavailable">Your role does not include permission to view club settings.</Alert></div>;
+  }
 
   const [club] = await getDb()
     .select()
