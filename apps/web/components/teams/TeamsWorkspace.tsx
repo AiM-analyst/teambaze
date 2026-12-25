@@ -12,7 +12,9 @@ import {
   TextInput,
 } from "@teambaze/ui";
 import {
+  teamAvailabilityApi,
   teamApi,
+  trainingApi,
   type AssignableMember,
   type RosterEntry,
   type TeamSummary,
@@ -25,6 +27,14 @@ import {
   Users,
   Volleyball,
 } from "lucide-react";
+
+type TeamsView = "dashboard" | "manage" | "availability" | "training";
+const TEAMS_VIEWS: Array<{ id: TeamsView; label: string; description: string }> = [
+  { id: "dashboard", label: "Dashboard", description: "Club teams overview" },
+  { id: "manage", label: "Manage sections", description: "Organise teams and visibility" },
+  { id: "availability", label: "Availability", description: "See player responses" },
+  { id: "training", label: "Training", description: "Plan team sessions" },
+];
 
 const PLAYER_SQUAD_ROLES = [{ value: "player", label: "Player" }];
 const COACH_SQUAD_ROLES = [
@@ -56,12 +66,15 @@ export function TeamsWorkspace({
   clubId,
   permissions,
   clubLogoUrl,
+  initialView = "dashboard",
 }: {
   clubId: string;
   permissions: string[];
   clubLogoUrl?: string | null;
+  initialView?: string;
 }) {
   const canManage = permissions.includes("teams.manage");
+  const [activeView, setActiveView] = React.useState<TeamsView>(TEAMS_VIEWS.some((view) => view.id === initialView) ? initialView as TeamsView : "dashboard");
   const [teams, setTeams] = React.useState<TeamSummary[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -130,6 +143,11 @@ export function TeamsWorkspace({
     (!search || `${team.name} ${team.ageGroup ?? "senior"}`.toLowerCase().includes(search)),
   );
 
+  function changeView(next: TeamsView) {
+    setActiveView(next);
+    window.history.replaceState(null, "", `/teams?view=${next}`);
+  }
+
   return (
     <div className="tb-page">
       <div className="tb-page__head">
@@ -154,6 +172,15 @@ export function TeamsWorkspace({
         </div>
       </div>
 
+      <nav className="tb-teams-view-tabs" aria-label="Teams workspace sections">
+        {TEAMS_VIEWS.map((view) => (
+          <button key={view.id} type="button" className={activeView === view.id ? "tb-teams-view-tab tb-teams-view-tab--active" : "tb-teams-view-tab"} onClick={() => changeView(view.id)}>
+            <strong>{view.label}</strong><small>{view.description}</small>
+          </button>
+        ))}
+      </nav>
+
+      {activeView === "dashboard" ? <>
       <section className="tb-kpis" aria-label="Team totals">
         <div className="tb-stat">
           <div className="tb-row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -243,9 +270,10 @@ export function TeamsWorkspace({
                     <dd>{team.coachCount}</dd>
                   </div>
                 </dl>
-                <Button variant="secondary" onClick={() => setSelected(team)}>
-                  View squad <ArrowUpRight size={15} aria-hidden />
-                </Button>
+                <div className="tb-team-card__actions">
+                  <a className="tb-btn tb-btn--secondary tb-btn--md" href={`/teams/${encodeURIComponent(team.id)}`}>Team dashboard <ArrowUpRight size={15} aria-hidden /></a>
+                  <Button variant="secondary" onClick={() => setSelected(team)}>Manage roster</Button>
+                </div>
               </article>
             ))}
           </div>
@@ -290,8 +318,58 @@ export function TeamsWorkspace({
           onChanged={refresh}
         />
       )}
+      </> : <TeamsSectionPanel
+        view={activeView}
+        clubId={clubId}
+        teams={teams}
+        canManage={canManage}
+        onCreate={() => setCreateOpen(true)}
+        onRefresh={refresh}
+      />}
     </div>
   );
+}
+
+function TeamsSectionPanel({ view, clubId, teams, canManage, onCreate, onRefresh }: { view: Exclude<TeamsView, "dashboard">; clubId: string; teams: TeamSummary[]; canManage: boolean; onCreate: () => void; onRefresh: () => void }) {
+  if (view === "manage") return <ManageSectionsPanel clubId={clubId} teams={teams} canManage={canManage} onCreate={onCreate} onRefresh={onRefresh} />;
+  if (view === "training") return <TrainingPanel clubId={clubId} teams={teams} canManage={canManage} />;
+  return <AvailabilityPanel clubId={clubId} teams={teams} />;
+}
+
+function ManageSectionsPanel({ clubId, teams, canManage, onCreate, onRefresh }: { clubId: string; teams: TeamSummary[]; canManage: boolean; onCreate: () => void; onRefresh: () => void }) {
+  const sections = Array.from(new Set(teams.map((team) => team.ageGroup?.trim() || "Senior")));
+  const [busyId, setBusyId] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  async function toggle(team: TeamSummary) {
+    if (!canManage) return;
+    setBusyId(team.id); setError(null);
+    const result = await teamApi.update(clubId, team.id, { status: team.status === "active" ? "inactive" : "active" });
+    setBusyId(null);
+    if (!result.ok) setError(message(result.error, "The team visibility could not be changed.")); else onRefresh();
+  }
+  return <>
+    <Card><div className="tb-cardhead"><div><h2>Manage sections</h2><p className="tb-dash-caption">Organise teams into age-group sections and decide which squads are shown to members and visitors.</p></div>{canManage && <Button onClick={onCreate}><Plus size={17} aria-hidden /> Add team</Button>}</div>{error && <Alert tone="warning" title="Section update">{error}</Alert>}{teams.length === 0 ? <EmptyState title="No sections yet" description="Create a team to start organising your club sections." /> : sections.map((section) => <div className="tb-team-section" key={section}><div className="tb-team-section__head"><div><h3>{section}</h3><p>{teams.filter((team) => (team.ageGroup?.trim() || "Senior") === section).length} team(s)</p></div><span className="tb-team-section__handle" aria-hidden>⋮⋮</span></div>{teams.filter((team) => (team.ageGroup?.trim() || "Senior") === section).map((team) => <div className="tb-team-organise-row" key={team.id}><span className="tb-team-section__handle" aria-hidden>⠿</span><div className="tb-team-organise-row__main"><strong>{team.name}</strong><small>{team.playerCount} players · {team.coachCount} coaches</small></div><span className={team.status === "active" ? "tb-team-showing" : "tb-team-hidden"}>{team.status === "active" ? "Showing" : "Hidden"}</span>{canManage && <button type="button" className="tb-switch" aria-label={`${team.status === "active" ? "Hide" : "Show"} ${team.name}`} aria-pressed={team.status === "active"} disabled={busyId === team.id} onClick={() => void toggle(team)}><span /></button>}<a className="tb-link" href={`/teams/${encodeURIComponent(team.id)}`}>Open team →</a></div>)}</div>)}</Card>
+    <Card><div className="tb-cardhead"><div><h2>Team configuration</h2><p className="tb-dash-caption">Each team dashboard includes roster, fixtures, training, PlayCricket, website and export tools.</p></div><Badge tone="mint">End-to-end</Badge></div><div className="tb-team-config-grid"><a href="/members"><strong>Members</strong><span>Invite and approve people before assigning them to teams.</span></a><a href="/settings?section=integrations"><strong>PlayCricket</strong><span>Connect the club account once; import from any team dashboard.</span></a><a href="/fixtures"><strong>Fixtures</strong><span>Schedule, score and review all team matches.</span></a><a href="/calendar"><strong>Training</strong><span>Plan sessions and keep attendance-ready records.</span></a></div></Card>
+  </>;
+}
+
+function AvailabilityPanel({ clubId, teams }: { clubId: string; teams: TeamSummary[] }) {
+  const [teamId, setTeamId] = React.useState(teams[0]?.id ?? "");
+  const [data, setData] = React.useState<{ players: Array<{ userId: string; name: string }>; fixtures: Array<{ id: string; title: string; scheduledAt: string | null; responses: Array<{ userId: string; response: string }> }> } | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  React.useEffect(() => { if (!teamId && teams[0]) setTeamId(teams[0].id); }, [teamId, teams]);
+  React.useEffect(() => { if (!teamId) return; teamAvailabilityApi.list(clubId, teamId).then((result) => result.ok ? setData(result.data) : setError("Availability could not be loaded.")); }, [clubId, teamId]);
+  const summary = data ? data.fixtures.reduce((acc, fixture) => { fixture.responses.forEach((response) => { acc[response.response] = (acc[response.response] ?? 0) + 1; }); return acc; }, {} as Record<string, number>) : {};
+  return <Card><div className="tb-cardhead"><div><h2>Availability</h2><p className="tb-dash-caption">Review upcoming fixture responses for a selected team.</p></div><Select id="teams-availability-team" label="Team" value={teamId} onChange={(event) => setTeamId(event.target.value)} options={teams.map((team) => ({ value: team.id, label: team.name }))} /></div>{error && <Alert tone="warning" title="Availability">{error}</Alert>}{!teams.length ? <EmptyState title="No teams yet" description="Create a team before collecting availability." /> : !data ? <p className="tb-auth__help">Loading availability…</p> : <><div className="tb-team-response-summary"><span><strong>{summary.available ?? 0}</strong> Available</span><span><strong>{summary.tentative ?? 0}</strong> Maybe</span><span><strong>{summary.unavailable ?? 0}</strong> Unavailable</span><span><strong>{summary.pending ?? 0}</strong> Pending</span></div>{data.fixtures.length === 0 ? <EmptyState title="No fixtures yet" description="Schedule a fixture to start collecting responses." /> : data.fixtures.map((fixture) => <div className="tb-team-availability-fixture" key={fixture.id}><div><strong>{fixture.title}</strong><small>{fixture.scheduledAt ? new Date(fixture.scheduledAt).toLocaleString("en-GB") : "Date to be confirmed"}</small></div><div className="tb-team-availability-dots">{data.players.map((player) => { const response = fixture.responses.find((item) => item.userId === player.userId)?.response ?? "pending"; return <span key={player.userId} title={`${player.name}: ${response}`} className={`tb-availability-dot tb-availability-dot--${response}`} />; })}</div></div>)}</>}</Card>;
+}
+
+function TrainingPanel({ clubId, teams, canManage }: { clubId: string; teams: TeamSummary[]; canManage: boolean }) {
+  const [teamId, setTeamId] = React.useState(teams[0]?.id ?? "");
+  const [sessions, setSessions] = React.useState<Array<{ id: string; title: string; startsAt: string; endsAt: string | null; sessionStatus: string }>>([]);
+  const [error, setError] = React.useState<string | null>(null);
+  React.useEffect(() => { if (!teamId && teams[0]) setTeamId(teams[0].id); }, [teamId, teams]);
+  React.useEffect(() => { trainingApi.list(clubId, teamId || undefined).then((result) => result.ok ? setSessions(result.data.sessions) : setError("Training sessions could not be loaded.")); }, [clubId, teamId]);
+  return <><Card><div className="tb-cardhead"><div><h2>Training</h2><p className="tb-dash-caption">Keep each team&apos;s training schedule aligned with the club calendar.</p></div><div className="tb-team-panel-actions"><Select id="teams-training-team" label="Team" value={teamId} onChange={(event) => setTeamId(event.target.value)} options={[{ value: "", label: "All teams" }, ...teams.map((team) => ({ value: team.id, label: team.name }))]} /><a className="tb-btn tb-btn--secondary tb-btn--md" href="/calendar">Open calendar <ArrowUpRight size={16} aria-hidden /></a></div></div>{error && <Alert tone="warning" title="Training">{error}</Alert>}{sessions.length === 0 ? <EmptyState title="No training sessions yet" description="Use Calendar & training to add a session for a team." /> : <ul className="tb-list">{sessions.map((session) => <li className="tb-list__item" key={session.id}><div className="tb-list__main"><p className="tb-list__title">{session.title}</p><p className="tb-list__sub">{new Date(session.startsAt).toLocaleString("en-GB")}{session.endsAt ? ` – ${new Date(session.endsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}</p></div><Badge tone={session.sessionStatus === "scheduled" ? "mint" : "slate"}>{session.sessionStatus}</Badge></li>)}</ul>}{canManage && <p className="tb-auth__help">Create sessions from <a className="tb-link" href="/calendar">Calendar &amp; training</a>; the team selection is already wired to this view.</p>}</Card></>;
 }
 
 function SquadDialog({

@@ -28,6 +28,7 @@ export interface TeamSummary {
   name: string;
   slug: string;
   ageGroup: string | null;
+  description: string | null;
   status: TeamStatusValue;
   playerCount: number;
   coachCount: number;
@@ -41,6 +42,7 @@ export async function listClubTeams(db: Db, clubId: string): Promise<TeamSummary
       name: teams.name,
       slug: teams.slug,
       ageGroup: teams.ageGroup,
+      description: teams.description,
       status: teams.status,
     })
     .from(teams)

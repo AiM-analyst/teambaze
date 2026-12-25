@@ -20,6 +20,7 @@ export interface TeamSummary {
   name: string;
   slug: string;
   ageGroup: string | null;
+  description: string | null;
   status: string;
   playerCount: number;
   coachCount: number;
@@ -60,7 +61,7 @@ export const teamApi = {
   update: (
     clubId: string,
     teamId: string,
-    input: { name?: string; ageGroup?: string | null; status?: string },
+    input: { name?: string; ageGroup?: string | null; status?: string; description?: string | null },
   ) =>
     apiFetch<{ ok: true }>(base(clubId, `/teams/${encodeURIComponent(teamId)}`), {
       method: "PATCH",
@@ -82,6 +83,43 @@ export const teamApi = {
       base(clubId, `/teams/${encodeURIComponent(teamId)}/members?userId=${encodeURIComponent(userId)}`),
       { method: "DELETE" },
     ),
+};
+
+export interface TrainingSessionSummary {
+  id: string;
+  teamId: string | null;
+  title: string;
+  description: string | null;
+  startsAt: string;
+  endsAt: string | null;
+  sessionStatus: string;
+}
+
+export const trainingApi = {
+  list: (clubId: string, teamId?: string) =>
+    apiFetch<{ ok: true; sessions: TrainingSessionSummary[] }>(
+      base(clubId, `/training${teamId ? `?teamId=${encodeURIComponent(teamId)}` : ""}`),
+    ),
+};
+
+export interface TeamAvailabilityFixture {
+  id: string;
+  title: string;
+  scheduledAt: string | null;
+  status: string;
+  responses: Array<{ userId: string; response: string }>;
+}
+
+export const teamAvailabilityApi = {
+  list: (clubId: string, teamId: string) =>
+    apiFetch<{ ok: true; players: Array<{ userId: string; name: string; email: string }>; fixtures: TeamAvailabilityFixture[] }>(
+      base(clubId, `/teams/${encodeURIComponent(teamId)}/availability`),
+    ),
+};
+
+export const teamExportApi = {
+  downloadUrl: (clubId: string, teamId: string, format: "csv" | "json" = "csv") =>
+    base(clubId, `/teams/${encodeURIComponent(teamId)}/export?format=${format}`),
 };
 
 /* ------------------------------ fixtures ------------------------------ */

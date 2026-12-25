@@ -10,7 +10,7 @@ import { getWorkspace } from "../../../lib/club-workspace";
  */
 export const dynamic = "force-dynamic";
 
-export default async function TeamsPage() {
+export default async function TeamsPage({ searchParams }: { searchParams: { view?: string } }) {
   const workspace = await getWorkspace();
 
   if (!workspace?.club) {
@@ -32,5 +32,5 @@ export default async function TeamsPage() {
     );
   }
 
-  return <TeamsWorkspace clubId={workspace.club.id} permissions={workspace.permissions} clubLogoUrl={workspace.club.logoUrl} />;
+  return <TeamsWorkspace clubId={workspace.club.id} permissions={workspace.permissions} clubLogoUrl={workspace.club.logoUrl} initialView={searchParams.view} />;
 }

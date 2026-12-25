@@ -1,6 +1,16 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { getDb, teams, trainingSessions } from "@teambaze/database";
 import { withClubAccess } from "../../../../../lib/club-route";
+
+export async function GET(request: Request, { params }: { params: { clubId: string } }) {
+  return withClubAccess(params.clubId, ["fixtures.view"], async ({ clubId }) => {
+    const teamId = new URL(request.url).searchParams.get("teamId")?.trim() || null;
+    const rows = await getDb().select().from(trainingSessions)
+      .where(and(eq(trainingSessions.clubId, clubId), teamId ? eq(trainingSessions.teamId, teamId) : undefined))
+      .orderBy(asc(trainingSessions.startsAt));
+    return Response.json({ ok: true, clubId, sessions: rows });
+  });
+}
 
 export async function POST(request: Request, { params }: { params: { clubId: string } }) {
   return withClubAccess(params.clubId, ["training.manage"], async ({ clubId }) => {
