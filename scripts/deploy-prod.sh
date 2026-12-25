@@ -47,7 +47,7 @@ git fetch --prune origin main
 
 current_sha="$(git rev-parse HEAD)"
 target_sha="$(git rev-parse origin/main)"
-if [[ "$current_sha" == "$target_sha" ]]; then
+if [[ "${TEAMBAZE_FORCE_DEPLOY:-0}" != "1" && "$current_sha" == "$target_sha" ]]; then
   exit 0
 fi
 
