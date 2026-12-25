@@ -469,7 +469,7 @@ export async function ClubSite({ clubSlug, pageSlug, articleSlug, teamSlug, fixt
         </article>
       )}
 
-      {theme.leagueBanner && !articleSlug && !teamSlug && !fixtureId && (
+      {theme.leagueBanner && !pageSlug && !articleSlug && !teamSlug && !fixtureId && (
         <section className="tb-public__league-banner" aria-label="League affiliation">
           {theme.leagueBanner.url ? (
             <a href={theme.leagueBanner.url} target="_blank" rel="noreferrer">
