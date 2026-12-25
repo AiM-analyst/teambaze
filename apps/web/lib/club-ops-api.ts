@@ -210,6 +210,16 @@ export interface WebsiteTheme {
   primaryColour?: string;
   secondaryColour?: string;
   accentColour?: string;
+  headerStyle?: "classic" | "compact" | "minimal";
+  headerAlignment?: "left" | "center" | "right";
+  headerBackgroundColour?: string;
+  headerTextColour?: string;
+  headerTitle?: string;
+  headerTagline?: string;
+  headerShowUtility?: boolean;
+  headerShowNavigation?: boolean;
+  headerShowJoin?: boolean;
+  headerLogoShape?: "square" | "rounded" | "circle";
   fontFamily?: string;
   layoutWidth?: "narrow" | "standard" | "wide";
   showPoweredBy?: boolean;
@@ -230,6 +240,7 @@ export interface WebsiteState {
   websiteId: string;
   subdomain: string | null;
   publicationStatus: string;
+  logoUrl: string | null;
   theme: WebsiteTheme;
   pages: WebsitePage[];
 }

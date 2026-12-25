@@ -349,6 +349,12 @@ export async function ClubSite({ clubSlug, pageSlug, articleSlug, teamSlug, fixt
   const theme = site.theme;
   const accent = theme.primaryColour ?? site.primaryColour ?? "var(--tb-public-green)";
   const secondary = theme.secondaryColour ?? site.secondaryColour ?? "var(--tb-teal)";
+  const headerTitle = theme.headerTitle?.trim() || site.clubName;
+  const headerStyle = theme.headerStyle ?? "classic";
+  const headerAlignment = theme.headerAlignment ?? "left";
+  const headerLogoShape = theme.headerLogoShape ?? "rounded";
+  const headerBackground = theme.headerBackgroundColour ?? accent;
+  const headerText = theme.headerTextColour ?? "#ffffff";
   const width =
     theme.layoutWidth === "narrow" ? "640px" : theme.layoutWidth === "wide" ? "1100px" : "1080px";
   const navPages = site.pages.filter((page) => page.showInNav);
@@ -361,26 +367,42 @@ export async function ClubSite({ clubSlug, pageSlug, articleSlug, teamSlug, fixt
         ["--tb-public-secondary" as string]: secondary,
         ["--tb-public-width" as string]: width,
         ["--tb-public-font" as string]: FONT_STACKS[theme.fontFamily ?? "system"] ?? FONT_STACKS.system,
+        ["--tb-public-header-bg" as string]: headerBackground,
+        ["--tb-public-header-text" as string]: headerText,
       }}
     >
-      <div className="tb-public__utility"><span>Cricket. Community. Club life.</span><a href={`${homeHref}/-/account`}>Member login <ArrowUpRight size={14}/></a></div>
-      <header className="tb-public__header">
+      {theme.headerShowUtility !== false && (
+        <div className="tb-public__utility">
+          <span>{theme.headerTagline?.trim() || "Cricket. Community. Club life."}</span>
+          <a href={`${homeHref}/-/account`}>Member login <ArrowUpRight size={14}/></a>
+        </div>
+      )}
+      <header
+        className={`tb-public__header tb-public__header--${headerStyle} tb-public__header--${headerAlignment}`}
+        style={{
+          ["--tb-public-header-bg" as string]: headerBackground,
+          ["--tb-public-header-text" as string]: headerText,
+        }}
+      >
         <a className="tb-public__brand" href={homeHref}>
           {site.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={site.logoUrl} alt={`${site.clubName} logo`} className="tb-public__logo" />
-          ) : <span className="tb-public__club-initial" aria-hidden="true">{site.clubName.trim().charAt(0).toUpperCase()}</span>}
-          <h1>{site.clubName}</h1>
+            <img src={site.logoUrl} alt={`${headerTitle} logo`} className={`tb-public__logo tb-public__logo--${headerLogoShape}`} />
+          ) : <span className={`tb-public__club-initial tb-public__logo--${headerLogoShape}`} aria-hidden="true">{headerTitle.trim().charAt(0).toUpperCase()}</span>}
+          <h1>{headerTitle}</h1>
         </a>
-        <a className="tb-public__join" href={site.pages.some(p => p.slug === "join") ? `${homeHref}/join` : `${homeHref}/-/account`}>Join the club <ArrowUpRight size={17}/></a>
-        <nav className="tb-public__nav" aria-label="Site pages">
-          {navPages.map((page) => (
-            <a key={page.slug} href={pageHref(page.slug)} aria-current={page.slug === activeSlug ? "page" : undefined}>
-              {page.title}
-            </a>
-          ))}
-
-        </nav>
+        {theme.headerShowJoin !== false && (
+          <a className="tb-public__join" href={site.pages.some(p => p.slug === "join") ? `${homeHref}/join` : `${homeHref}/-/account`}>Join the club <ArrowUpRight size={17}/></a>
+        )}
+        {theme.headerShowNavigation !== false && (
+          <nav className="tb-public__nav" aria-label="Site pages">
+            {navPages.map((page) => (
+              <a key={page.slug} href={pageHref(page.slug)} aria-current={page.slug === activeSlug ? "page" : undefined}>
+                {page.title}
+              </a>
+            ))}
+          </nav>
+        )}
       </header>
 
       {!pageSlug && !articleSlug && !teamSlug && !fixtureId && (

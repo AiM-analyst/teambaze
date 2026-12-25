@@ -481,3 +481,51 @@
 .tb-public__account-foot a { color: var(--club-ink); font-weight: 650; }
 @media(max-width:650px) { .tb-public--account { padding-inline: 20px; } .tb-public__account-grid { grid-template-columns: minmax(0,1fr); } .tb-public__account-topline { align-items: flex-start; flex-direction: column; } .tb-public__account-foot { flex-direction: column; } }
 .tb-public__feature:not(:has(> img)) { grid-template-columns: minmax(0,1fr); max-width: 760px; }
+
+/* Website design controls: saved header settings are reflected on every
+   published page while preserving the editorial layout above. */
+.tb-public__utility {
+  background: color-mix(in srgb, var(--tb-public-header-bg, var(--tb-public-accent)) 88%, #000 12%);
+  color: var(--tb-public-header-text, var(--club-on-dark));
+}
+.tb-public__header {
+  background: var(--tb-public-header-bg, var(--tb-public-accent));
+  color: var(--tb-public-header-text, var(--club-on-dark));
+  border: 0;
+  padding: 24px clamp(20px, 4vw, 48px);
+}
+.tb-public__header h1,
+.tb-public__header .tb-public__brand,
+.tb-public__header .tb-public__nav a { color: inherit; }
+.tb-public__header--compact { min-height: auto; padding-block: 14px; }
+.tb-public__header--minimal {
+  background: transparent;
+  color: var(--club-ink, #102b3d);
+  border-bottom: 1px solid var(--club-rule, #dcded9);
+}
+.tb-public__header--center { justify-content: center; text-align: center; }
+.tb-public__header--center .tb-public__brand,
+.tb-public__header--center .tb-public__nav { justify-content: center; }
+.tb-public__header--right { text-align: right; }
+.tb-public__header--right .tb-public__brand,
+.tb-public__header--right .tb-public__nav { justify-content: flex-end; }
+.tb-public__logo--square { border-radius: 0; }
+.tb-public__logo--rounded { border-radius: 10px; }
+.tb-public__logo--circle { border-radius: 999px; }
+.tb-public__club-initial {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 68px;
+  height: 68px;
+  background: color-mix(in srgb, var(--tb-public-header-text, #fff) 16%, transparent);
+  color: inherit;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.tb-public__header--compact .tb-public__logo,
+.tb-public__header--compact .tb-public__club-initial { width: 48px; height: 48px; }
+.tb-public__header--minimal .tb-public__join {
+  background: var(--tb-public-header-bg, var(--tb-public-accent));
+  color: var(--tb-public-header-text, #fff);
+}

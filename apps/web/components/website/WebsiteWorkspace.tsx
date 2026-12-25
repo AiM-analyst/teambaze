@@ -28,6 +28,8 @@ import "./website.css";
 import {
   ArrowDown,
   ArrowUp,
+  Check,
+  ChevronRight,
   Copy,
   Eye,
   Globe,
@@ -37,8 +39,10 @@ import {
   Mail,
   Newspaper,
   Palette,
+  PanelTop,
   Plus,
   Rocket,
+  SlidersHorizontal,
   Trash2,
 } from "lucide-react";
 
@@ -205,12 +209,14 @@ function ThemeColourControl({
   label,
   value,
   fallback,
+  disabled = false,
   onChange,
 }: {
   id: string;
   label: string;
   value?: string;
   fallback: string;
+  disabled?: boolean;
   onChange: (value: string) => void;
 }) {
   const [draft, setDraft] = React.useState(normaliseThemeColour(value, fallback));
@@ -237,6 +243,7 @@ function ThemeColourControl({
           type="color"
           value={normaliseThemeColour(draft, fallback)}
           aria-label={`Choose ${label.toLowerCase()}`}
+          disabled={disabled}
           onChange={(event) => commit(event.target.value)}
         />
         <input
@@ -248,6 +255,7 @@ function ThemeColourControl({
           aria-label={`${label} hex value`}
           pattern="^#[0-9a-fA-F]{6}$"
           maxLength={7}
+          disabled={disabled}
           onChange={(event) => {
             const next = event.target.value;
             setDraft(next);
@@ -266,6 +274,7 @@ function ThemeColourControl({
             aria-label={`Use ${preset} for ${label.toLowerCase()}`}
             aria-pressed={normaliseThemeColour(draft, fallback).toLowerCase() === preset.toLowerCase()}
             title={preset}
+            disabled={disabled}
             onClick={() => commit(preset)}
           />
         ))}
@@ -359,6 +368,7 @@ export function WebsiteWorkspace({
   const [draggedBlock, setDraggedBlock] = React.useState<number | null>(null);
   const [previewWidth, setPreviewWidth] = React.useState("desktop");
   const [showPreview, setShowPreview] = React.useState(true);
+  const [designSection, setDesignSection] = React.useState<"colours" | "header">("colours");
 
   const refresh = React.useCallback(() => setReloadToken((n) => n + 1), []);
 
@@ -655,7 +665,7 @@ export function WebsiteWorkspace({
         </div>
       </div>
 
-      {canManage && (
+      {canManage && focus !== "design" && (
         <div className="tb-webmaster__tools" role="group" aria-label="Website tools">
           <WebsiteImagePicker clubId={clubId} />
           <Button variant="secondary" onClick={() => setDomainsOpen(true)}><Globe size={17} aria-hidden /> Website addresses</Button>
@@ -690,6 +700,26 @@ export function WebsiteWorkspace({
       {error && <Alert tone="warning" title="Website">{error}</Alert>}
       {notice && <Alert tone="success" title="Saved">{notice}</Alert>}
 
+      {focus === "design" ? (
+        <DesignStudio
+          clubName={clubName}
+          logoUrl={state?.logoUrl ?? null}
+          pages={pages}
+          activePage={activePage}
+          blocks={draftBlocks}
+          theme={theme}
+          canManage={canManage}
+          themeBusy={themeBusy}
+          designSection={designSection}
+          onSectionChange={setDesignSection}
+          onThemeChange={setTheme}
+          onSave={saveTheme}
+          showPreview={showPreview}
+          previewWidth={previewWidth}
+          onPreviewWidth={setPreviewWidth}
+          onTogglePreview={() => setShowPreview((current) => !current)}
+        />
+      ) : (
       <div className="tb-builder">
         {/* ------------------------- pages ------------------------- */}
         <Card>
@@ -971,6 +1001,7 @@ export function WebsiteWorkspace({
           </Card>
         )}
       </div>
+      )}
 
       {/* ------------------------- modals ------------------------- */}
       <Modal
@@ -1271,6 +1302,7 @@ function BlockField({
 
 function SitePreview({
   clubName,
+  logoUrl,
   pages,
   activePage,
   blocks,
@@ -1278,6 +1310,7 @@ function SitePreview({
 }: {
   selectedBlock: number; onSelectBlock: (index: number) => void; previewWidth: string;
   clubName: string;
+  logoUrl?: string | null;
   pages: WebsitePage[];
   activePage: WebsitePage | null;
   blocks: ContentBlock[];
@@ -1286,6 +1319,10 @@ function SitePreview({
   const navPages = pages.filter((page) => page.showInNav && page.published);
   const width =
     theme.layoutWidth === "narrow" ? "640px" : theme.layoutWidth === "wide" ? "1100px" : "860px";
+  const headerTitle = theme.headerTitle?.trim() || clubName || "Your club";
+  const headerStyle = theme.headerStyle ?? "classic";
+  const headerAlignment = theme.headerAlignment ?? "left";
+  const logoShape = theme.headerLogoShape ?? "rounded";
 
   return (
     <div
@@ -1293,18 +1330,37 @@ function SitePreview({
       style={{
         ["--tb-preview-accent" as string]: theme.primaryColour ?? "#0b3d2e",
         ["--tb-preview-secondary" as string]: theme.secondaryColour ?? "#f2c14e",
+        ["--tb-preview-header-bg" as string]: theme.headerBackgroundColour ?? theme.primaryColour ?? "#0b3d2e",
+        ["--tb-preview-header-text" as string]: theme.headerTextColour ?? "#ffffff",
         maxWidth: previewWidth === "mobile" ? "375px" : previewWidth === "tablet" ? "768px" : width,
       }}
     >
-      <header className="tb-builder__preview-head">
-        <strong>{clubName || "Your club"}</strong>
-        <nav>
-          {navPages.map((page) => (
-            <span key={page.id} className={page.id === activePage?.id ? "is-active" : ""}>
-              {page.title}
+      {theme.headerShowUtility !== false && <div className="tb-builder__preview-utility">Club website <span>Member login</span></div>}
+      <header className={`tb-builder__preview-head tb-builder__preview-head--${headerStyle} tb-builder__preview-head--${headerAlignment}`}>
+        <div className="tb-builder__preview-brand">
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoUrl} alt="" className={`tb-builder__preview-logo tb-builder__preview-logo--${logoShape}`} />
+          ) : (
+            <span className={`tb-builder__preview-logo tb-builder__preview-logo--${logoShape}`} aria-hidden="true">
+              {headerTitle.trim().charAt(0).toUpperCase()}
             </span>
-          ))}
-        </nav>
+          )}
+          <div>
+            <strong>{headerTitle}</strong>
+            {theme.headerTagline && <small>{theme.headerTagline}</small>}
+          </div>
+        </div>
+        {theme.headerShowJoin !== false && <span className="tb-builder__preview-join">Join the club</span>}
+        {theme.headerShowNavigation !== false && (
+          <nav>
+            {navPages.map((page) => (
+              <span key={page.id} className={page.id === activePage?.id ? "is-active" : ""}>
+                {page.title}
+              </span>
+            ))}
+          </nav>
+        )}
       </header>
       <div className="tb-builder__preview-body">
         {!activePage ? (
@@ -1315,6 +1371,261 @@ function SitePreview({
           blocks.map((block, index) => <div key={index} role="button" tabIndex={0} aria-label={`Edit section ${index + 1}: ${SPEC_BY_KIND.get(block.kind)?.label ?? block.kind}`} aria-pressed={selectedBlock === index} className={`tb-builder__canvas-section${selectedBlock === index ? " is-selected" : ""}`} onClick={() => onSelectBlock(index)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectBlock(index); } }}><PreviewBlock block={block}/></div>)
         )}
       </div>
+    </div>
+  );
+}
+
+function DesignStudio({
+  clubName,
+  logoUrl,
+  pages,
+  activePage,
+  blocks,
+  theme,
+  canManage,
+  themeBusy,
+  designSection,
+  onSectionChange,
+  onThemeChange,
+  onSave,
+  showPreview,
+  previewWidth,
+  onPreviewWidth,
+  onTogglePreview,
+}: {
+  clubName: string;
+  logoUrl: string | null;
+  pages: WebsitePage[];
+  activePage: WebsitePage | null;
+  blocks: ContentBlock[];
+  theme: WebsiteTheme;
+  canManage: boolean;
+  themeBusy: boolean;
+  designSection: "colours" | "header";
+  onSectionChange: (section: "colours" | "header") => void;
+  onThemeChange: React.Dispatch<React.SetStateAction<WebsiteTheme>>;
+  onSave: () => void;
+  showPreview: boolean;
+  previewWidth: string;
+  onPreviewWidth: (width: string) => void;
+  onTogglePreview: () => void;
+}) {
+  const disabled = !canManage || themeBusy;
+  const sections = [
+    { id: "colours" as const, label: "Colours", description: "Primary, secondary and accent colours.", icon: Palette },
+    { id: "header" as const, label: "Header", description: "Logo, title, navigation and calls to action.", icon: PanelTop },
+  ];
+  const heading = designSection === "colours" ? "Colours" : "Header";
+  const description = designSection === "colours"
+    ? "Choose the colours that shape your public club website."
+    : "Customise the masthead visitors see on every page."
+  ;
+
+  return (
+    <div className="tb-design-studio">
+      <aside className="tb-design-studio__rail" aria-label="Design sections">
+        <div className="tb-design-studio__rail-head">
+          <Palette size={21} aria-hidden="true" />
+          <div>
+            <strong>Design</strong>
+            <span>Public site appearance</span>
+          </div>
+        </div>
+        <nav>
+          {sections.map((section) => {
+            const Icon = section.icon;
+            return (
+              <button
+                key={section.id}
+                type="button"
+                className={designSection === section.id ? "is-active" : ""}
+                aria-current={designSection === section.id ? "page" : undefined}
+                onClick={() => onSectionChange(section.id)}
+              >
+                <Icon size={18} aria-hidden="true" />
+                <span><strong>{section.label}</strong><small>{section.description}</small></span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            );
+          })}
+        </nav>
+        <div className="tb-design-studio__rail-note">
+          <SlidersHorizontal size={16} aria-hidden="true" />
+          <span>Changes stay in draft until you launch or publish the site.</span>
+        </div>
+      </aside>
+
+      <section className="tb-design-studio__panel" aria-labelledby="design-panel-title">
+        <div className="tb-design-studio__panel-head">
+          <div>
+            <span className="tb-design-studio__eyebrow">{clubName} / Website design</span>
+            <h2 id="design-panel-title">{heading}</h2>
+            <p>{description}</p>
+          </div>
+          <Button onClick={onSave} loading={themeBusy} disabled={disabled}>
+            <Check size={17} aria-hidden="true" /> Save design
+          </Button>
+        </div>
+
+        {designSection === "colours" ? (
+          <div className="tb-design-studio__section-body">
+            <div className="tb-design-studio__colour-grid">
+              <ThemeColourControl
+                id="design-primary"
+                label="Primary colour"
+                fallback="#0b3d2e"
+                value={theme.primaryColour}
+                disabled={disabled}
+                onChange={(colour) => onThemeChange((current) => ({ ...current, primaryColour: colour }))}
+              />
+              <ThemeColourControl
+                id="design-secondary"
+                label="Secondary colour"
+                fallback="#f2c14e"
+                value={theme.secondaryColour}
+                disabled={disabled}
+                onChange={(colour) => onThemeChange((current) => ({ ...current, secondaryColour: colour }))}
+              />
+              <ThemeColourControl
+                id="design-accent"
+                label="Accent colour"
+                fallback="#29d9b2"
+                value={theme.accentColour}
+                disabled={disabled}
+                onChange={(colour) => onThemeChange((current) => ({ ...current, accentColour: colour }))}
+              />
+            </div>
+            <div className="tb-design-studio__guidance">
+              <strong>How colours are used</strong>
+              <p>Primary drives the header and key brand surfaces. Secondary is used for calls to action. Accent highlights active links, borders and matchday details.</p>
+              <p className="tb-dash-caption">Choose a swatch, use the colour picker, or enter a six-digit hex value. Every colour updates the preview immediately.</p>
+            </div>
+          </div>
+        ) : (
+          <div className="tb-design-studio__section-body">
+            <div className="tb-design-studio__field-grid">
+              <Select
+                id="design-header-style"
+                label="Header style"
+                value={theme.headerStyle ?? "classic"}
+                disabled={disabled}
+                options={[{ value: "classic", label: "Classic masthead" }, { value: "compact", label: "Compact bar" }, { value: "minimal", label: "Minimal" }]}
+                onChange={(event) => onThemeChange((current) => ({ ...current, headerStyle: event.target.value as WebsiteTheme["headerStyle"] }))}
+              />
+              <Select
+                id="design-header-alignment"
+                label="Header alignment"
+                value={theme.headerAlignment ?? "left"}
+                disabled={disabled}
+                options={[{ value: "left", label: "Left aligned" }, { value: "center", label: "Centre aligned" }, { value: "right", label: "Right aligned" }]}
+                onChange={(event) => onThemeChange((current) => ({ ...current, headerAlignment: event.target.value as WebsiteTheme["headerAlignment"] }))}
+              />
+              <Select
+                id="design-header-logo-shape"
+                label="Logo shape"
+                value={theme.headerLogoShape ?? "rounded"}
+                disabled={disabled}
+                options={[{ value: "square", label: "Square" }, { value: "rounded", label: "Rounded" }, { value: "circle", label: "Circle" }]}
+                onChange={(event) => onThemeChange((current) => ({ ...current, headerLogoShape: event.target.value as WebsiteTheme["headerLogoShape"] }))}
+              />
+            </div>
+            <div className="tb-design-studio__field-grid">
+              <TextInput
+                id="design-header-title"
+                label="Header title"
+                value={theme.headerTitle ?? ""}
+                disabled={disabled}
+                placeholder={clubName}
+                maxLength={120}
+                onChange={(event) => onThemeChange((current) => ({ ...current, headerTitle: event.target.value }))}
+              />
+              <TextInput
+                id="design-header-tagline"
+                label="Tagline"
+                value={theme.headerTagline ?? ""}
+                disabled={disabled}
+                placeholder="Cricket. Community. Club life."
+                maxLength={180}
+                onChange={(event) => onThemeChange((current) => ({ ...current, headerTagline: event.target.value }))}
+              />
+            </div>
+            <div className="tb-design-studio__colour-grid">
+              <ThemeColourControl
+                id="design-header-background"
+                label="Header background"
+                fallback={theme.primaryColour ?? "#0b3d2e"}
+                value={theme.headerBackgroundColour}
+                disabled={disabled}
+                onChange={(colour) => onThemeChange((current) => ({ ...current, headerBackgroundColour: colour }))}
+              />
+              <ThemeColourControl
+                id="design-header-text"
+                label="Header text"
+                fallback="#ffffff"
+                value={theme.headerTextColour}
+                disabled={disabled}
+                onChange={(colour) => onThemeChange((current) => ({ ...current, headerTextColour: colour }))}
+              />
+            </div>
+            <div className="tb-design-studio__checks" aria-label="Header elements">
+              {[
+                ["headerShowUtility", "Show utility bar", "Member login and club context"],
+                ["headerShowNavigation", "Show page navigation", "Links to published pages"],
+                ["headerShowJoin", "Show Join the club", "A clear call to action in the header"],
+              ].map(([key, label, hint]) => (
+                <label key={key} className="tb-design-studio__check">
+                  <input
+                    type="checkbox"
+                    checked={theme[key as keyof WebsiteTheme] !== false}
+                    disabled={disabled}
+                    onChange={(event) => onThemeChange((current) => ({ ...current, [key]: event.target.checked }))}
+                  />
+                  <span><strong>{label}</strong><small>{hint}</small></span>
+                </label>
+              ))}
+            </div>
+            <div className="tb-design-studio__related" aria-label="Header content shortcuts">
+              <strong>Header content</strong>
+              <a href="/settings?section=branding">
+                <span><b>Club logo</b><small>Change the logo used in the masthead.</small></span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </a>
+              <a href="/website?focus=content">
+                <span><b>Links and sponsors</b><small>Manage navigation pages and add a Sponsors block.</small></span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {showPreview && (
+        <section className="tb-design-studio__preview" aria-label="Live design preview">
+          <div className="tb-design-studio__preview-head">
+            <div>
+              <span className="tb-design-studio__eyebrow">Live preview</span>
+              <strong>Public website</strong>
+            </div>
+            <div className="tb-builder__devices" role="group" aria-label="Preview size">
+              {["desktop", "tablet", "mobile"].map((size) => (
+                <button type="button" key={size} aria-pressed={previewWidth === size} onClick={() => onPreviewWidth(size)}>{size}</button>
+              ))}
+              <button type="button" className="tb-design-studio__hide-preview" onClick={onTogglePreview}>Hide</button>
+            </div>
+          </div>
+          <SitePreview
+            clubName={clubName}
+            logoUrl={logoUrl}
+            pages={pages}
+            activePage={activePage}
+            blocks={blocks}
+            theme={theme}
+            selectedBlock={-1}
+            onSelectBlock={() => undefined}
+            previewWidth={previewWidth}
+          />
+        </section>
+      )}
     </div>
   );
 }

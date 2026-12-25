@@ -9,6 +9,7 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import {
   clubWebsites,
+  clubs,
   websiteEnquiries,
   websitePageVersions,
   websitePages,
@@ -40,6 +41,16 @@ export interface WebsiteTheme {
   primaryColour?: string;
   secondaryColour?: string;
   accentColour?: string;
+  headerStyle?: "classic" | "compact" | "minimal";
+  headerAlignment?: "left" | "center" | "right";
+  headerBackgroundColour?: string;
+  headerTextColour?: string;
+  headerTitle?: string;
+  headerTagline?: string;
+  headerShowUtility?: boolean;
+  headerShowNavigation?: boolean;
+  headerShowJoin?: boolean;
+  headerLogoShape?: "square" | "rounded" | "circle";
   fontFamily?: string;
   layoutWidth?: "narrow" | "standard" | "wide";
   showPoweredBy?: boolean;
@@ -49,6 +60,7 @@ export interface WebsiteState {
   websiteId: string;
   subdomain: string | null;
   publicationStatus: WebsitePublicationValue;
+  logoUrl: string | null;
   theme: WebsiteTheme;
   pages: WebsitePageSummary[];
 }
@@ -131,11 +143,32 @@ export function normaliseTheme(input: unknown): WebsiteTheme {
     return /^#[0-9a-fA-F]{3,8}$/.test(trimmed) ? trimmed : undefined;
   };
   const font = typeof raw.fontFamily === "string" ? raw.fontFamily.trim().slice(0, 80) : undefined;
+  const text = (value: unknown, max: number): string | undefined =>
+    typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined;
   const width = raw.layoutWidth;
   return {
     primaryColour: colour(raw.primaryColour),
     secondaryColour: colour(raw.secondaryColour),
     accentColour: colour(raw.accentColour),
+    headerStyle:
+      raw.headerStyle === "classic" || raw.headerStyle === "compact" || raw.headerStyle === "minimal"
+        ? raw.headerStyle
+        : undefined,
+    headerAlignment:
+      raw.headerAlignment === "left" || raw.headerAlignment === "center" || raw.headerAlignment === "right"
+        ? raw.headerAlignment
+        : undefined,
+    headerBackgroundColour: colour(raw.headerBackgroundColour),
+    headerTextColour: colour(raw.headerTextColour),
+    headerTitle: text(raw.headerTitle, 120),
+    headerTagline: text(raw.headerTagline, 180),
+    headerShowUtility: typeof raw.headerShowUtility === "boolean" ? raw.headerShowUtility : true,
+    headerShowNavigation: typeof raw.headerShowNavigation === "boolean" ? raw.headerShowNavigation : true,
+    headerShowJoin: typeof raw.headerShowJoin === "boolean" ? raw.headerShowJoin : true,
+    headerLogoShape:
+      raw.headerLogoShape === "square" || raw.headerLogoShape === "rounded" || raw.headerLogoShape === "circle"
+        ? raw.headerLogoShape
+        : undefined,
     fontFamily: font || undefined,
     layoutWidth:
       width === "narrow" || width === "standard" || width === "wide" ? width : undefined,
@@ -145,6 +178,11 @@ export function normaliseTheme(input: unknown): WebsiteTheme {
 
 export async function getWebsiteState(db: Db, clubId: string): Promise<WebsiteState> {
   const site = await getOrCreateClubWebsite(db, clubId);
+  const [club] = await db
+    .select({ logoUrl: clubs.logoUrl })
+    .from(clubs)
+    .where(eq(clubs.id, clubId))
+    .limit(1);
   const [siteRow] = await db
     .select({ themeConfig: clubWebsites.themeConfig })
     .from(clubWebsites)
@@ -169,6 +207,7 @@ export async function getWebsiteState(db: Db, clubId: string): Promise<WebsiteSt
     websiteId: site.id,
     subdomain: site.subdomain,
     publicationStatus: site.publicationStatus,
+    logoUrl: club?.logoUrl ?? null,
     theme: normaliseTheme(siteRow?.themeConfig),
     pages: pages.map((page) => ({ ...page, blocks: blocks.get(page.id) ?? [] })),
   };

@@ -1,8 +1,7 @@
 /**
  * PUT /api/clubs/:clubId/website/theme
  *
- * Body: { primaryColour?, secondaryColour?, accentColour?, fontFamily?,
- *         layoutWidth?, showPoweredBy? }
+ * Body: colours, typography and header presentation options.
  *
  * Colours are validated as hex and the font is capped to a known list, so a
  * stored theme can never inject CSS into the public site.
@@ -19,6 +18,9 @@ interface RouteParams {
 
 const HEX_RE = /^#[0-9a-fA-F]{3,8}$/;
 const FONTS = ["system", "serif", "sans", "mono"] as const;
+const HEADER_STYLES = ["classic", "compact", "minimal"] as const;
+const HEADER_ALIGNMENTS = ["left", "center", "right"] as const;
+const HEADER_LOGO_SHAPES = ["square", "rounded", "circle"] as const;
 
 export async function PUT(req: Request, { params }: RouteParams): Promise<Response> {
   return withClubAccess(params.clubId, ["website.manage"], async ({ clubId, user }) => {
@@ -27,7 +29,7 @@ export async function PUT(req: Request, { params }: RouteParams): Promise<Respon
     const raw = (body.value ?? {}) as Record<string, unknown>;
 
     const errors: Array<{ field: string; message: string }> = [];
-    for (const field of ["primaryColour", "secondaryColour", "accentColour"] as const) {
+    for (const field of ["primaryColour", "secondaryColour", "accentColour", "headerBackgroundColour", "headerTextColour"] as const) {
       const value = raw[field];
       if (value === undefined || value === null || value === "") continue;
       if (typeof value !== "string" || !HEX_RE.test(value.trim())) {
@@ -42,6 +44,25 @@ export async function PUT(req: Request, { params }: RouteParams): Promise<Respon
     if (raw.layoutWidth !== undefined) {
       if (!["narrow", "standard", "wide"].includes(String(raw.layoutWidth))) {
         errors.push({ field: "layoutWidth", message: "Choose narrow, standard or wide." });
+      }
+    }
+    if (raw.headerStyle !== undefined && !(HEADER_STYLES as readonly string[]).includes(String(raw.headerStyle))) {
+      errors.push({ field: "headerStyle", message: "Choose classic, compact or minimal." });
+    }
+    if (raw.headerAlignment !== undefined && !(HEADER_ALIGNMENTS as readonly string[]).includes(String(raw.headerAlignment))) {
+      errors.push({ field: "headerAlignment", message: "Choose left, centre or right." });
+    }
+    if (raw.headerLogoShape !== undefined && !(HEADER_LOGO_SHAPES as readonly string[]).includes(String(raw.headerLogoShape))) {
+      errors.push({ field: "headerLogoShape", message: "Choose square, rounded or circle." });
+    }
+    for (const field of ["headerTitle", "headerTagline"] as const) {
+      if (raw[field] !== undefined && raw[field] !== null && typeof raw[field] !== "string") {
+        errors.push({ field, message: "Header text must be a string." });
+      }
+    }
+    for (const field of ["headerShowUtility", "headerShowNavigation", "headerShowJoin"] as const) {
+      if (raw[field] !== undefined && typeof raw[field] !== "boolean") {
+        errors.push({ field, message: "Choose whether this header element is shown." });
       }
     }
     if (errors.length) {
