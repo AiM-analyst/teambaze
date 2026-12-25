@@ -40,6 +40,7 @@ export interface Workspace {
   };
   clubs: WorkspaceClub[];
   club: WorkspaceClub | null;
+  membershipType: string | null;
   roles: string[];
   permissions: string[];
 }
@@ -60,6 +61,7 @@ export const getWorkspace = cache(async (): Promise<Workspace | null> => {
     },
     clubs,
     club: null,
+    membershipType: null,
     roles: [],
     permissions: [],
   };
@@ -79,6 +81,7 @@ export const getWorkspace = cache(async (): Promise<Workspace | null> => {
   return {
     ...base,
     club,
+    membershipType: membership.membershipType,
     roles,
     permissions: [...permissionSet],
   };

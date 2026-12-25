@@ -9,6 +9,7 @@ import {
   initials,
   roleLabel,
 } from "../../lib/club-workspace";
+import { isFanOnlyMembership } from "../../lib/fan-access";
 
 /**
  * Authenticated club-admin shell.
@@ -27,6 +28,7 @@ export default async function DashboardLayout({
   // to /overview. Route through the handler that clears it first.
   if (!workspace) redirect("/api/auth/session/reset?next=/overview");
   if (!workspace.club) redirect("/welcome?reason=no_active_club");
+  if (isFanOnlyMembership(workspace.membershipType, workspace.roles)) redirect(`/${workspace.club.slug}`);
 
   const groups = filterNavByPermissions(CLUB_ADMIN_NAV, workspace.permissions);
 

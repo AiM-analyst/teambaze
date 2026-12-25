@@ -29,6 +29,8 @@ export function SignInForm({
   const [useRecovery, setUseRecovery] = React.useState(false);
   const [attempts, setAttempts] = React.useState<number | null>(null);
   const [unverified, setUnverified] = React.useState(false);
+  const [publicSiteUrl, setPublicSiteUrl] = React.useState<string | null>(null);
+  const [publicSiteName, setPublicSiteName] = React.useState<string | null>(null);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -37,6 +39,8 @@ export function SignInForm({
     setError(null);
     setAttempts(null);
     setUnverified(false);
+    setPublicSiteUrl(null);
+    setPublicSiteName(null);
     try {
       const res = await fetch("/api/auth/signin", {
         method: "POST",
@@ -50,6 +54,8 @@ export function SignInForm({
         attemptsRemaining?: number;
         error?: string;
         mfaRequired?: boolean;
+        publicSiteUrl?: string;
+        publicSiteName?: string;
       };
       if (res.ok && data.ok && data.mfaRequired) {
         // Password accepted; the session only exists after the second factor.
@@ -64,6 +70,10 @@ export function SignInForm({
       setError(data.message || "Something went wrong. Please try again.");
       if (typeof data.attemptsRemaining === "number") setAttempts(data.attemptsRemaining);
       if (data.error === "unverified") setUnverified(true);
+      if (data.error === "fan_public_only") {
+        setPublicSiteUrl(typeof data.publicSiteUrl === "string" ? data.publicSiteUrl : "/");
+        setPublicSiteName(typeof data.publicSiteName === "string" ? data.publicSiteName : "club website");
+      }
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
@@ -88,12 +98,14 @@ export function SignInForm({
         ok?: boolean;
         next?: string;
         message?: string;
+        publicSiteUrl?: string;
       };
       if (res.ok && data.ok) {
         window.location.assign(data.next || "/overview");
         return;
       }
       setError(data.message || "That code didn't work. Try again.");
+      if (data.publicSiteUrl) setPublicSiteUrl(data.publicSiteUrl);
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
@@ -156,6 +168,9 @@ export function SignInForm({
           {error}{" "}
           {unverified && (
             <a href={`/verify-email?email=${encodeURIComponent(email)}`}>Verify now</a>
+          )}
+          {publicSiteUrl && (
+            <a href={publicSiteUrl}>Open {publicSiteName ?? "club website"}</a>
           )}
         </Alert>
       )}

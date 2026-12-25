@@ -15,8 +15,10 @@ import { and, eq, isNull } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
+  clubs,
   clubMemberships,
   externalIdentities,
+  getMembershipRoles,
   getDb,
   users,
 } from "@teambaze/database";
@@ -49,6 +51,7 @@ import {
 import { dispatchEmail } from "../../../../../lib/email";
 import { deactivateAccount } from "../../../../../lib/account-deletion";
 import { reactivateDeletedAccount } from "../../../../../lib/account-recovery";
+import { isFanOnlyAccess } from "../../../../../lib/fan-access";
 
 export const dynamic = "force-dynamic";
 
@@ -380,6 +383,46 @@ export async function GET(req: Request): Promise<Response> {
     return back(req, OAUTH_ERRORS.account, safeNext);
   }
 
+  // Google sign-in follows the same public-site-only policy as password sign-in:
+  // a Fan audience record must never receive a TeamBaze workspace session.
+  const memberships = await db
+    .select({
+      id: clubMemberships.id,
+      membershipType: clubMemberships.membershipType,
+      clubId: clubMemberships.clubId,
+      clubSlug: clubs.slug,
+      clubName: clubs.name,
+    })
+    .from(clubMemberships)
+    .innerJoin(clubs, eq(clubs.id, clubMemberships.clubId))
+    .where(
+      and(
+        eq(clubMemberships.userId, user.id),
+        eq(clubMemberships.membershipStatus, "active"),
+      ),
+    )
+    .orderBy(clubMemberships.createdAt)
+    .limit(20);
+  const membershipRoles = await Promise.all(
+    memberships.map(async (membership) => ({
+      ...membership,
+      roles: await getMembershipRoles(db, membership.id),
+    })),
+  );
+  if (isFanOnlyAccess(membershipRoles)) {
+    await recordSecurityEvent({
+      userId: user.id,
+      eventType: "fan_public_only",
+      ipAddress: ip,
+      userAgent,
+      metadata: JSON.stringify({ clubId: membershipRoles[0]?.clubId ?? null, provider: "google" }),
+    });
+    const res = NextResponse.redirect(new URL(`/${membershipRoles[0]?.clubSlug ?? ""}`, req.url));
+    finishDeleteCookies(res);
+    res.headers.set("Cache-Control", "no-store");
+    return res;
+  }
+
   const { token } = await createSession(user.id, false, { ipAddress: ip, userAgent });
   await recordSecurityEvent({
     userId: user.id,
@@ -393,16 +436,6 @@ export async function GET(req: Request): Promise<Response> {
     .set({ lastLoginAt: new Date(), emailVerifiedAt: user.emailVerifiedAt ?? new Date() })
     .where(and(eq(users.id, user.id), isNull(users.deletedAt)));
 
-  const memberships = await db
-    .select({ id: clubMemberships.id })
-    .from(clubMemberships)
-    .where(
-      and(
-        eq(clubMemberships.userId, user.id),
-        eq(clubMemberships.membershipStatus, "active"),
-      ),
-    )
-    .limit(2);
   const destination = safeNext || (memberships.length > 0 ? "/overview" : "/welcome");
 
   const res = NextResponse.redirect(new URL(destination, req.url));

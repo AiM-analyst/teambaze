@@ -13,7 +13,6 @@ const TYPES = [
   { value: "coach", label: "Coach (may need a club code)" },
   { value: "player", label: "Player (may need a club code)" },
   { value: "parent", label: "Parent / Guardian (may need a club code)" },
-  { value: "fan", label: "Fan / Supporter" },
   { value: "general", label: "General member" },
 ];
 
@@ -25,7 +24,6 @@ const TYPE_HINTS: Record<string, string> = {
     "Coaching access is granted by a club admin. If your club gave you a code, enter it below.",
   player: "Your club approves your membership before you appear in a squad.",
   parent: "Link to your child once a club admin approves both memberships.",
-  fan: "Follow club news and fixtures. No club administration access.",
   general: "Standard membership. A club admin can add roles later.",
 };
 

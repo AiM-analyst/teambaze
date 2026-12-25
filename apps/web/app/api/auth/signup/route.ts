@@ -43,7 +43,7 @@ export const dynamic = "force-dynamic";
  * invitation. No role is ever attached by public signup — roles come from
  * club membership, which an existing admin approves.
  */
-const PUBLIC_TYPES = ["player", "parent", "fan", "general", "club_admin", "coach"] as const;
+const PUBLIC_TYPES = ["player", "parent", "general", "club_admin", "coach"] as const;
 type PublicType = (typeof PUBLIC_TYPES)[number];
 
 interface SignupBody {

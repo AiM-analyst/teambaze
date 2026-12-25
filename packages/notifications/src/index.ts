@@ -84,14 +84,14 @@ export function welcomeEmailTemplate(name: string | null): EmailMessage {
     "Welcome to TeamBaze",
     "Your account is verified — here's what to do next.",
     `<h1 style="margin:0 0 8px;font-size:22px;">Welcome to TeamBaze</h1>
-<p>${greeting} your email is verified. One account covers every club you join — players, parents, fans and staff all sign in the same way, and club roles come from invitations or approvals, never from signup.</p>
+<p>${greeting} your email is verified. One account covers every club workspace you join — players, parents and staff sign in here, while fans follow fixtures, teams and club updates from the club's public website.</p>
 <p style="font-size:13px;color:${BRAND.slate};">Next: choose your club to request membership, or create a club workspace if you run one.</p>`,
   );
   return {
     to: "",
     subject: "Welcome to TeamBaze — email verified",
     html,
-    text: `${greeting}\n\nWelcome to TeamBaze — your email is verified.\nOne account covers every club you join; club roles come from invitations or approvals.\n\nNext: choose your club to request membership, or create a club workspace if you run one.`,
+    text: `${greeting}\n\nWelcome to TeamBaze — your email is verified.\nOne account covers every club workspace you join. Fans follow fixtures, teams and club updates from their club's public website; club roles come from invitations or approvals.\n\nNext: choose your club to request membership, or create a club workspace if you run one.`,
   };
 }
 

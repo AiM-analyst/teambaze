@@ -281,6 +281,7 @@ export function requestContext(): {
 
 export interface ClubAccess {
   membershipId: string;
+  membershipType: string;
   roles: string[];
   permissions: Set<string>;
 }
@@ -311,7 +312,7 @@ export async function requireClubAccess(
       throw new Error(`Access denied: missing permission "${p}".`);
     }
   }
-  return { user: session.user, access: { membershipId: membership.id, roles, permissions } };
+  return { user: session.user, access: { membershipId: membership.id, membershipType: membership.membershipType, roles, permissions } };
 }
 
 /** Non-throwing membership check for UI gating (re-check on mutation). */
@@ -330,7 +331,7 @@ export async function getClubAccess(
     getMembershipRoles(db, membership.id),
     resolvePermissions(db, membership.id),
   ]);
-  return { user: session.user, access: { membershipId: membership.id, roles, permissions } };
+  return { user: session.user, access: { membershipId: membership.id, membershipType: membership.membershipType, roles, permissions } };
 }
 
 /** Platform-wide admin check — orthogonal to all club roles. */

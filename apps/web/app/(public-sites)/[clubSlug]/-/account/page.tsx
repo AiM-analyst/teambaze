@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, CircleUserRound, LayoutDashboard, ShieldCheck, UsersRound, WalletCards, Globe2 } from "lucide-react";
 import { getClubAccess, getCurrentUser } from "../../../../../lib/auth";
 import { ClubWorkspaceLink } from "./ClubWorkspaceLink";
+import { isFanOnlyMembership } from "../../../../../lib/fan-access";
 import "../../public-site.css";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export default async function ClubAccount({ params }: { params: { clubSlug: stri
   const session = await getCurrentUser();
   if (!session) redirect(`/sign-in?next=${encodeURIComponent(`${home}/-/account`)}`);
   const access = await getClubAccess(site.clubId);
+  const fanOnly = access ? isFanOnlyMembership(access.access.membershipType, access.access.roles) : false;
 
   return (
     <main className="tb-public tb-public--account">
@@ -37,7 +39,8 @@ export default async function ClubAccount({ params }: { params: { clubSlug: stri
             {access.access.roles.some((role) => role === "coach" || role === "team_manager") && (
               <ClubWorkspaceLink icon={<UsersRound />} clubId={site.clubId} destination="/coach">Team operations<small>Squads, fixtures and attendance</small></ClubWorkspaceLink>
             )}
-            <ClubWorkspaceLink icon={<CircleUserRound />} clubId={site.clubId} destination="/player">Player portal<small>Your schedule, payments and updates</small></ClubWorkspaceLink>
+            {!fanOnly && <ClubWorkspaceLink icon={<CircleUserRound />} clubId={site.clubId} destination="/player">Player portal<small>Your schedule, payments and updates</small></ClubWorkspaceLink>}
+            {fanOnly && <div className="tb-public__account-empty"><p>Fans follow fixtures, teams and club updates from this public club site. No TeamBaze workspace is needed.</p><a className="tb-public__button" href={home}>View public club site <ArrowUpRight size={17} /></a></div>}
             {access.access.roles.includes("finance_officer") && <ClubWorkspaceLink icon={<WalletCards />} clubId={site.clubId} destination="/overview">Finance<small>Payments and club finance</small></ClubWorkspaceLink>}
           </div>
         ) : (

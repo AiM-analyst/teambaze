@@ -4,6 +4,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import {
+  clubs,
   clubMemberships,
   getDb,
   getMembershipRoles,
@@ -30,6 +31,7 @@ import {
   MFA_CHALLENGE_TTL_MS,
   createChallenge,
 } from "../../../../lib/mfa";
+import { isFanOnlyAccess } from "../../../../lib/fan-access";
 
 export const dynamic = "force-dynamic";
 
@@ -141,6 +143,55 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
+  // Fans consume fixtures, teams and updates from the club's public website.
+  // They are deliberately not issued a TeamBaze workspace session. Resolve
+  // this before MFA/session creation so a fan cannot get a stale dashboard
+  // session by completing a second factor.
+  const memberships = await db
+    .select({
+      id: clubMemberships.id,
+      membershipType: clubMemberships.membershipType,
+      clubId: clubMemberships.clubId,
+      clubSlug: clubs.slug,
+      clubName: clubs.name,
+    })
+    .from(clubMemberships)
+    .innerJoin(clubs, eq(clubs.id, clubMemberships.clubId))
+    .where(
+      and(
+        eq(clubMemberships.userId, user.id),
+        eq(clubMemberships.membershipStatus, "active"),
+      ),
+    )
+    .orderBy(clubMemberships.createdAt)
+    .limit(20);
+  const membershipRoles = await Promise.all(
+    memberships.map(async (membership) => ({
+      ...membership,
+      roles: await getMembershipRoles(db, membership.id),
+    })),
+  );
+  if (isFanOnlyAccess(membershipRoles)) {
+    await recordSecurityEvent({
+      userId: user.id,
+      eventType: "fan_public_only",
+      ipAddress: ip,
+      userAgent,
+      metadata: JSON.stringify({ clubId: membershipRoles[0]?.clubId ?? null }),
+    });
+    const club = membershipRoles[0];
+    return Response.json(
+      {
+        error: "fan_public_only",
+        message:
+          "Fans follow fixtures, teams and club updates on the public club website. This account does not have a TeamBaze workspace.",
+        publicSiteUrl: club?.clubSlug ? `/${club.clubSlug}` : "/",
+        publicSiteName: club?.clubName ?? "club website",
+      },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   // Second factor: when MFA is on, the password step mints a short-lived
   // challenge instead of a session. The session only exists after
   // POST /api/auth/mfa/verify succeeds, so a stolen password alone is useless.
@@ -194,17 +245,6 @@ export async function POST(req: Request): Promise<Response> {
     .set({ lastLoginAt: new Date() })
     .where(eq(users.id, user.id));
 
-  const memberships = await db
-    .select({ id: clubMemberships.id })
-    .from(clubMemberships)
-    .where(
-      and(
-        eq(clubMemberships.userId, user.id),
-        eq(clubMemberships.membershipStatus, "active"),
-      ),
-    )
-    .limit(2);
-
   // Role-aware landing: coach-type roles land in the Coach Workspace, plain
   // players in the Player Portal, everyone else in the Club Admin overview.
   // Previously every role landed on /overview, so a player's first screen was
@@ -212,7 +252,7 @@ export async function POST(req: Request): Promise<Response> {
   let fallback = "/welcome";
   if (memberships.length > 0) {
     fallback = "/overview";
-    const roles = await getMembershipRoles(db, memberships[0].id);
+    const roles = membershipRoles[0]?.roles ?? [];
     if (
       roles.includes("coach") ||
       roles.includes("team_manager")

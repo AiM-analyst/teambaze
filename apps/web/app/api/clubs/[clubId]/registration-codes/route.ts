@@ -4,7 +4,10 @@ import { sha256Hex } from "@teambaze/auth";
 import { getDb, registrationCodes, writeAuditLog } from "@teambaze/database";
 import { withClubAccess } from "../../../../../lib/club-route";
 
-const types = ["general", "player", "parent", "fan"] as const;
+// Fans use the club's public website and do not need a TeamBaze workspace.
+// Fan remains a valid admin-managed audience/contact type, but no new
+// fan-only workspace registration codes are issued.
+const types = ["general", "player", "parent"] as const;
 type Params = { params: { clubId: string } };
 
 export async function POST(request: Request, { params }: Params) {

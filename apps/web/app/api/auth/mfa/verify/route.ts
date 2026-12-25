@@ -7,10 +7,12 @@
  * identity comes from the database row it points at, never from the request
  * body. Five failures destroy the challenge and force a fresh password login.
  */
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import {
+  clubs,
   clubMemberships,
+  getMembershipRoles,
   getDb,
   users,
 } from "@teambaze/database";
@@ -31,6 +33,7 @@ import {
   userForChallenge,
   verifyChallenge,
 } from "../../../../../lib/mfa";
+import { isFanOnlyAccess } from "../../../../../lib/fan-access";
 
 export const dynamic = "force-dynamic";
 
@@ -179,6 +182,48 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   const { ip, userAgent } = requestContext();
+  const memberships = await db
+    .select({
+      id: clubMemberships.id,
+      membershipType: clubMemberships.membershipType,
+      clubId: clubMemberships.clubId,
+      clubSlug: clubs.slug,
+      clubName: clubs.name,
+    })
+    .from(clubMemberships)
+    .innerJoin(clubs, eq(clubs.id, clubMemberships.clubId))
+    .where(
+      and(
+        eq(clubMemberships.userId, user.id),
+        eq(clubMemberships.membershipStatus, "active"),
+      ),
+    )
+    .limit(20);
+  const membershipRoles = await Promise.all(
+    memberships.map(async (membership) => ({
+      ...membership,
+      roles: await getMembershipRoles(db, membership.id),
+    })),
+  );
+  if (isFanOnlyAccess(membershipRoles)) {
+    await recordSecurityEvent({
+      userId: user.id,
+      eventType: "fan_public_only",
+      ipAddress: ip,
+      userAgent,
+      metadata: JSON.stringify({ clubId: membershipRoles[0]?.clubId ?? null, via: "mfa" }),
+    });
+    const response = Response.json(
+      {
+        error: "fan_public_only",
+        message: "Fans use the club's public website for fixtures, teams and updates.",
+        publicSiteUrl: membershipRoles[0]?.clubSlug ? `/${membershipRoles[0].clubSlug}` : "/",
+      },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+    clearMfaCookies(response);
+    return response;
+  }
   const { token: sessionToken } = await createSession(user.id, remember, {
     ipAddress: ip,
     userAgent,
@@ -192,13 +237,6 @@ export async function POST(req: Request): Promise<Response> {
   });
   await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
 
-  const memberships = await db
-    .select({ id: clubMemberships.id })
-    .from(clubMemberships)
-    .where(
-      eq(clubMemberships.userId, user.id),
-    )
-    .limit(2);
   const destination =
     next ?? (memberships.length > 0 ? "/overview" : "/welcome");
 
