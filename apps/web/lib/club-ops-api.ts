@@ -220,9 +220,40 @@ export interface WebsiteTheme {
   headerShowNavigation?: boolean;
   headerShowJoin?: boolean;
   headerLogoShape?: "square" | "rounded" | "circle";
+  headerLinks?: WebsiteHeaderLink[];
+  headerSponsors?: WebsiteSponsor[];
+  footerAffiliations?: WebsiteAffiliation[];
+  leagueBanner?: WebsiteLeagueBanner | null;
   fontFamily?: string;
   layoutWidth?: "narrow" | "standard" | "wide";
   showPoweredBy?: boolean;
+}
+
+export interface WebsiteHeaderLink {
+  label: string;
+  url: string;
+  newWindow?: boolean;
+}
+
+export interface WebsiteSponsor {
+  name: string;
+  type?: string;
+  description?: string;
+  url?: string;
+  imageUrl?: string;
+  active?: boolean;
+}
+
+export interface WebsiteAffiliation {
+  name: string;
+  imageUrl?: string;
+  url?: string;
+}
+
+export interface WebsiteLeagueBanner {
+  name: string;
+  imageUrl: string;
+  url?: string;
 }
 
 export interface WebsitePage {

@@ -529,3 +529,17 @@
   background: var(--tb-public-header-bg, var(--tb-public-accent));
   color: var(--tb-public-header-text, #fff);
 }
+.tb-public__utility-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 16px; }
+.tb-public__sponsors { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 4px; }
+.tb-public__sponsors a,
+.tb-public__sponsors > span { display: inline-flex; align-items: center; min-height: 30px; padding: 5px 9px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); color: inherit; text-decoration: none; font-size: 11px; font-weight: 700; }
+.tb-public__sponsors img { width: auto; max-width: 120px; height: 28px; object-fit: contain; }
+.tb-public__league-banner { width: calc(100% - 10vw); max-width: var(--tb-public-width,1240px); margin: 0 auto 48px; padding: 16px; border: 1px solid var(--club-rule); background: var(--club-white); }
+.tb-public__league-banner a { display: block; }
+.tb-public__league-banner img { display: block; width: 100%; max-height: 160px; object-fit: contain; }
+.tb-public__league-banner span { display: block; padding-top: 10px; color: var(--club-muted); font-size: 12px; font-weight: 700; }
+.tb-public__affiliations { display: flex; flex-wrap: wrap; gap: 10px; padding: 26px 0; border-block: 1px solid var(--club-muted); }
+.tb-public__affiliations a,
+.tb-public__affiliations > span { display: inline-flex; align-items: center; min-height: 34px; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--club-on-dark) 28%, transparent); color: inherit; text-decoration: none; font-size: 11px; }
+.tb-public__affiliations img { width: auto; max-width: 100px; height: 34px; object-fit: contain; }
+@media(max-width:600px) { .tb-public__utility-links { gap: 10px; } .tb-public__sponsors { gap: 6px; } .tb-public__league-banner { margin-bottom: 32px; } }

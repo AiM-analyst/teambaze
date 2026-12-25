@@ -17,6 +17,9 @@ import {
   type BlockItem,
   type ContentBlock,
   type WebsitePage,
+  type WebsiteHeaderLink,
+  type WebsiteLeagueBanner,
+  type WebsiteSponsor,
   type WebsiteState,
   type WebsiteTheme,
 } from "../../lib/club-ops-api";
@@ -186,6 +189,70 @@ const BLOCK_SPECS: BlockSpec[] = [
     description: "A horizontal rule between sections.",
     fields: [],
   },
+];
+
+const AFFILIATION_PRESETS = [
+  "Home Counties Premier League", "Hertfordshire League", "Club Mark Gold", "Gloucestershire County Cricket League",
+  "Cricket Foundation", "Chance to Shine", "Manchester Airport Community Trust", "ECB Focus Club", "FIT Fields in Trust",
+  "Lottery Funded", "Surrey County Cricket Club", "Nottingham Youth Cricket League", "Huddersfield Drakes Cricket League",
+  "West Surrey Youth Cricket League", "ECB Clubmark", "LTA British Tennis", "Lancashire Cricket Board", "Cumbria Cricket Limited",
+  "ECB", "Nottinghamshire Cricket Board", "Leicestershire & Rutland Cricket", "North Essex Cricket League", "Oxfordshire Cricket Board",
+  "Bristol Youth Cricket League", "West of England Premier League", "Bristol & District Cricket Association", "North Somerset Youth Cricket League",
+  "New Forest Junior Cricket Association", "Hampshire Cricket Board", "Wetherby Cricket League", "Sussex Cricket", "Southern Premier League",
+  "Middlesex Colt’s Association", "Home Counties Women’s Cricket League", "Bayern Cricket", "Deutscher Cricket Bund", "SV Lohhof e.V.",
+  "Durham CCC", "Surrey Junior Cricket Championship", "ECB Safe Hands", "Cheshire Cricket Board", "North Staffs and South Cheshire Cricket League",
+  "Cork Sports Partnership", "Galway Sports Partnership", "Limerick Sports Partnership", "Softball Ireland", "Sport Ireland", "Cricket Scotland",
+  "Birmingham & District Premier Cricket League", "Shropshire County Cricket League", "Central Essex District Board", "The East Midlands Women’s Cricket League",
+  "Winchester Warriors Junior Cricket Association", "Shepherd Neame Surrey County League", "All Stars Cricket", "T.Rippon Mid-Essex League",
+  "Essex Women’s Premier League", "Lomond Lynx", "SCIO", "Jack Petchey Foundation", "Herts & Essex Border League", "Essex Cricket",
+  "Berkshire Cricket", "England and Wales Cricket Board (ECB)", "Tameside Sport & Physical Activity Network", "Derbyshire & Cheshire Cricket League",
+  "Her Game Too - Cricket", "Cricket Switzerland", "Surrey Cricket Championship", "Hertfordshire Premier Cricket League",
+  "Airedale & Wharfedale Senior Cricket League",
+] as const;
+
+const LEAGUE_BANNER_PRESETS: WebsiteLeagueBanner[] = [
+  { name: "East Sussex Cricket League", imageUrl: "https://images.pitchero.com/league_banners/eastsussexcricket.jpg" },
+  { name: "The BFS Liverpool & District Cricket Competition", imageUrl: "https://images.pitchero.com/league_banners/liverpoolanddistrictcricket.jpg" },
+  { name: "Nottingham Evening Cricket League", imageUrl: "https://images.pitchero.com/league_banners/necl.jpg" },
+  { name: "Hampshire Cricket League", imageUrl: "https://images.pitchero.com/league_banners/hantscl.jpg" },
+  { name: "South Nottinghamshire Cricket League", imageUrl: "https://images.pitchero.com/league_banners/southnotts_cricket.jpg" },
+  { name: "Nottingham Youth Cricket League", imageUrl: "https://images.pitchero.com/league_banners/notts-youth-cl.jpg" },
+  { name: "Middlesex Championship", imageUrl: "https://images.pitchero.com/league_banners/Middlesex-Championship.jpg" },
+  { name: "Cherwell Cricket League", imageUrl: "https://images.pitchero.com/league_banners/cherwell-cricket-league-affiliation-banner.jpg" },
+  { name: "Cheshire Cricket Alliance", imageUrl: "https://images.pitchero.com/league_banners/cheshire-cricket-alliance-league-affiliation-banners.jpg" },
+  { name: "North East Premier League", imageUrl: "https://images.pitchero.com/league_banners/north-east-premier-league.jpg" },
+  { name: "Oxfordshire Cricket Association", imageUrl: "https://images.pitchero.com/league_banners/oxfordshire-cricket-affiliation-banner.jpg" },
+  { name: "Western District Cricket Union", imageUrl: "https://images.pitchero.com/league_banners/western-district-cricket-union.jpg" },
+  { name: "Thames Valley Cricket League", imageUrl: "https://images.pitchero.com/league_banners/thames-valley-cricket-league.jpg" },
+  { name: "Cheshire County Cricket League", imageUrl: "https://images.pitchero.com/league_banners/Cheshire_County_Cricket_2021.png" },
+  { name: "Middlesex County Cricket League", imageUrl: "https://images.pitchero.com/league_banners/Middlesex-County-Cricket-Leagu-banner.jpg" },
+  { name: "Snaith & District Evening League", imageUrl: "https://images.pitchero.com/league_banners/Snaith-&-District-Evening-League.jpg" },
+  { name: "Kent Cricket League", imageUrl: "https://images.pitchero.com/league_banners/Kent-Cricket-League-affiliation-banner.jpg" },
+  { name: "North East & Central Surrey Colts League", imageUrl: "https://images.pitchero.com/league_banners/North-East-Central-Surrey-Colts-League-affiliation-banners.jpg" },
+  { name: "Saddleworth & District Cricket League", imageUrl: "https://images.pitchero.com/league_banners/saddleworthanddistrictcricketleague1.jpeg" },
+  { name: "Blevins Franks", imageUrl: "https://images.pitchero.com/league_banners/blevinsfranks.jpg" },
+  { name: "Pennine Cricket League", imageUrl: "https://images.pitchero.com/league_banners/pcl-no.jpg" },
+  { name: "West Surrey Youth Cricket League", imageUrl: "https://images.pitchero.com/league_banners/westsurreyyouthcricketleague.jpg" },
+  { name: "Sussex Premier Cricket League", imageUrl: "https://images.pitchero.com/league_banners/sussexpremiercricketleague.jpg" },
+  { name: "The Shepherd Neame Essex League", imageUrl: "https://images.pitchero.com/league_banners/TheShepherdNeameEssexLeague.jpg" },
+  { name: "Surrey Championship", imageUrl: "https://images.pitchero.com/league_banners/Surrey.jpg" },
+  { name: "Westmorland Cricket League", imageUrl: "https://images.pitchero.com/league_banners/westmorland%20cricket%20league.jpg" },
+  { name: "Greater Manchester Cricket League", imageUrl: "https://images.pitchero.com/league_banners/GMCL.jpg" },
+  { name: "The Two Counties Cricket Championship", imageUrl: "https://images.pitchero.com/league_banners/TWO-COUNTIES-CHAMP-AFF-ARTWORK.jpg" },
+  { name: "North Essex Cricket League", imageUrl: "https://images.pitchero.com/league_banners/north-essex-cricket-league-affiliation-artwork2.jpg" },
+  { name: "MI Dental Liverpool & District Cricket Competition", imageUrl: "https://images.pitchero.com/league_banners/MII%20DENTAL.jpg" },
+  { name: "T.Rippon Mid-Essex League", imageUrl: "https://images.pitchero.com/league_banners/T.RipponBanner.png" },
+  { name: "Liverpool Gin Liverpool & District Cricket Competition", imageUrl: "https://images.pitchero.com/league_banners/LiversandGin.png" },
+  { name: "UK Fast Cheshire Cricket League", imageUrl: "https://images.pitchero.com/league_banners/UKFastLeagueBanner.png" },
+  { name: "Warwickshire Cricket League", imageUrl: "https://images.pitchero.com/league_banners/WCRL.png" },
+  { name: "Sussex Cricket League", imageUrl: "https://images.pitchero.com/league_banners/scl.gif" },
+  { name: "Essex County Cricket League", imageUrl: "https://images.pitchero.com/league_banners/essexccl.png" },
+  { name: "The Love Lane Liverpool & District Cricket Competition", imageUrl: "https://images.pitchero.com/league_banners/liverpool-dis-cc.png" },
+  { name: "The AJ Fordham Surrey Championship", imageUrl: "https://images.pitchero.com/league_banners/aj_fordham_banner" },
+  { name: "Hamro Foundation Essex League", imageUrl: "https://images.pitchero.com/league_banners/ca009dcb-548b-4fee-b7c6-baf67c25cf06-hs_file_upload-Essex-League.jpg" },
+  { name: "Worcestershire County Cricket League", imageUrl: "https://images.pitchero.com/league_banners/1f7b384a-9c72-4ce4-8b00-7ce3ef5970e5-hs_file_upload-Worcestershire-County-League-banner.jpg" },
+  { name: "East of Scotland Cricket Association", imageUrl: "https://images.pitchero.com/league_banners/download.png" },
+  { name: "Shropshire County Cricket League", imageUrl: "https://images.pitchero.com/league_banners/Shropshire%20County%20Cricket%20League.png" },
 ];
 
 const THEME_COLOUR_PRESETS = [
@@ -368,7 +435,7 @@ export function WebsiteWorkspace({
   const [draggedBlock, setDraggedBlock] = React.useState<number | null>(null);
   const [previewWidth, setPreviewWidth] = React.useState("desktop");
   const [showPreview, setShowPreview] = React.useState(true);
-  const [designSection, setDesignSection] = React.useState<"colours" | "header">("colours");
+  const [designSection, setDesignSection] = React.useState<"colours" | "header" | "footer">("colours");
 
   const refresh = React.useCallback(() => setReloadToken((n) => n + 1), []);
 
@@ -1323,6 +1390,9 @@ function SitePreview({
   const headerStyle = theme.headerStyle ?? "classic";
   const headerAlignment = theme.headerAlignment ?? "left";
   const logoShape = theme.headerLogoShape ?? "rounded";
+  const headerLinks = theme.headerLinks ?? [];
+  const headerSponsors = (theme.headerSponsors ?? []).filter((sponsor) => sponsor.active !== false);
+  const affiliations = theme.footerAffiliations ?? [];
 
   return (
     <div
@@ -1335,7 +1405,12 @@ function SitePreview({
         maxWidth: previewWidth === "mobile" ? "375px" : previewWidth === "tablet" ? "768px" : width,
       }}
     >
-      {theme.headerShowUtility !== false && <div className="tb-builder__preview-utility">Club website <span>Member login</span></div>}
+      {theme.headerShowUtility !== false && (
+        <div className="tb-builder__preview-utility">
+          <span>Club website</span>
+          <div>{headerLinks.map((link) => <span key={`${link.label}-${link.url}`}>{link.label}</span>)}<span>Member login</span></div>
+        </div>
+      )}
       <header className={`tb-builder__preview-head tb-builder__preview-head--${headerStyle} tb-builder__preview-head--${headerAlignment}`}>
         <div className="tb-builder__preview-brand">
           {logoUrl ? (
@@ -1361,6 +1436,14 @@ function SitePreview({
             ))}
           </nav>
         )}
+        {headerSponsors.length > 0 && (
+          <div className="tb-builder__preview-sponsors" aria-label="Featured sponsors">
+            {headerSponsors.map((sponsor) => sponsor.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={sponsor.name} src={sponsor.imageUrl} alt={sponsor.name} />
+            ) : <span key={sponsor.name}>{sponsor.name}</span>)}
+          </div>
+        )}
       </header>
       <div className="tb-builder__preview-body">
         {!activePage ? (
@@ -1371,6 +1454,134 @@ function SitePreview({
           blocks.map((block, index) => <div key={index} role="button" tabIndex={0} aria-label={`Edit section ${index + 1}: ${SPEC_BY_KIND.get(block.kind)?.label ?? block.kind}`} aria-pressed={selectedBlock === index} className={`tb-builder__canvas-section${selectedBlock === index ? " is-selected" : ""}`} onClick={() => onSelectBlock(index)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectBlock(index); } }}><PreviewBlock block={block}/></div>)
         )}
       </div>
+      {theme.leagueBanner && (
+        <div className="tb-builder__preview-league">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={theme.leagueBanner.imageUrl} alt="" />
+          <span>{theme.leagueBanner.name}</span>
+        </div>
+      )}
+      <footer className="tb-builder__preview-footer">
+        {affiliations.length > 0 && <div>{affiliations.slice(0, 6).map((affiliation) => <span key={affiliation.name}>{affiliation.name}</span>)}</div>}
+        <small>Powered by TeamBaze</small>
+      </footer>
+    </div>
+  );
+}
+
+function HeaderContentPanel({
+  theme,
+  disabled,
+  onThemeChange,
+}: {
+  theme: WebsiteTheme;
+  disabled: boolean;
+  onThemeChange: React.Dispatch<React.SetStateAction<WebsiteTheme>>;
+}) {
+  const links = theme.headerLinks ?? [];
+  const sponsors = theme.headerSponsors ?? [];
+  const updateLink = (index: number, patch: Partial<WebsiteHeaderLink>) => {
+    onThemeChange((current) => ({
+      ...current,
+      headerLinks: (current.headerLinks ?? []).map((link, linkIndex) => linkIndex === index ? { ...link, ...patch } : link),
+    }));
+  };
+  const updateSponsor = (index: number, patch: Partial<WebsiteSponsor>) => {
+    onThemeChange((current) => ({
+      ...current,
+      headerSponsors: (current.headerSponsors ?? []).map((sponsor, sponsorIndex) => sponsorIndex === index ? { ...sponsor, ...patch } : sponsor),
+    }));
+  };
+  return (
+    <div className="tb-design-studio__content-editor">
+      <section className="tb-design-studio__subpanel" aria-labelledby="header-links-title">
+        <div className="tb-design-studio__subpanel-head">
+          <div><strong id="header-links-title">Header links</strong><small>Add up to four external links to the utility bar.</small></div>
+          <Button variant="secondary" disabled={disabled || links.length >= 4} onClick={() => onThemeChange((current) => ({ ...current, headerLinks: [...(current.headerLinks ?? []), { label: "", url: "", newWindow: false }] }))}><Plus size={15} aria-hidden="true" /> Add link</Button>
+        </div>
+        {links.length === 0 ? <p className="tb-dash-caption">No custom links yet. Member login remains available automatically.</p> : links.map((link, index) => (
+          <div className="tb-design-studio__repeat-row" key={`${index}-${link.label}`}>
+            <TextInput id={`design-header-link-label-${index}`} label={`Link ${index + 1} label`} value={link.label} disabled={disabled} maxLength={80} placeholder="Club shop" onChange={(event) => updateLink(index, { label: event.target.value })} />
+            <TextInput id={`design-header-link-url-${index}`} label="URL" value={link.url} disabled={disabled} maxLength={800} placeholder="https://…" onChange={(event) => updateLink(index, { url: event.target.value })} />
+            <label className="tb-design-studio__inline-check"><input type="checkbox" checked={link.newWindow === true} disabled={disabled} onChange={(event) => updateLink(index, { newWindow: event.target.checked })} /> Open in a new window</label>
+            <button type="button" className="tb-design-studio__icon-button" aria-label={`Remove link ${index + 1}`} disabled={disabled} onClick={() => onThemeChange((current) => ({ ...current, headerLinks: (current.headerLinks ?? []).filter((_, linkIndex) => linkIndex !== index) }))}><Trash2 size={16} aria-hidden="true" /></button>
+          </div>
+        ))}
+      </section>
+      <section className="tb-design-studio__subpanel" aria-labelledby="header-sponsors-title">
+        <div className="tb-design-studio__subpanel-head">
+          <div><strong id="header-sponsors-title">Featured sponsors</strong><small>Select up to four sponsors to show in the website header.</small></div>
+          <Button variant="secondary" disabled={disabled || sponsors.length >= 4} onClick={() => onThemeChange((current) => ({ ...current, headerSponsors: [...(current.headerSponsors ?? []), { name: "", active: true }] }))}><Plus size={15} aria-hidden="true" /> Add sponsor</Button>
+        </div>
+        {sponsors.length === 0 ? <p className="tb-dash-caption">No sponsors selected for the header.</p> : sponsors.map((sponsor, index) => (
+          <div className="tb-design-studio__repeat-row" key={`${index}-${sponsor.name}`}>
+            <TextInput id={`design-sponsor-name-${index}`} label="Name" value={sponsor.name} disabled={disabled} maxLength={100} placeholder="Sponsor name" onChange={(event) => updateSponsor(index, { name: event.target.value })} />
+            <TextInput id={`design-sponsor-type-${index}`} label="Type" value={sponsor.type ?? ""} disabled={disabled} maxLength={80} placeholder="Shirt sponsor" onChange={(event) => updateSponsor(index, { type: event.target.value })} />
+            <Textarea id={`design-sponsor-description-${index}`} label="Description" value={sponsor.description ?? ""} disabled={disabled} rows={2} onChange={(event) => updateSponsor(index, { description: event.target.value })} />
+            <TextInput id={`design-sponsor-url-${index}`} label="URL" value={sponsor.url ?? ""} disabled={disabled} maxLength={800} placeholder="https://…" onChange={(event) => updateSponsor(index, { url: event.target.value })} />
+            <TextInput id={`design-sponsor-image-${index}`} label="Image URL" value={sponsor.imageUrl ?? ""} disabled={disabled} maxLength={800} placeholder="https://…" onChange={(event) => updateSponsor(index, { imageUrl: event.target.value })} />
+            <label className="tb-design-studio__inline-check"><input type="checkbox" checked={sponsor.active !== false} disabled={disabled} onChange={(event) => updateSponsor(index, { active: event.target.checked })} /> Active</label>
+            <button type="button" className="tb-design-studio__icon-button" aria-label={`Remove sponsor ${index + 1}`} disabled={disabled} onClick={() => onThemeChange((current) => ({ ...current, headerSponsors: (current.headerSponsors ?? []).filter((_, sponsorIndex) => sponsorIndex !== index) }))}><Trash2 size={16} aria-hidden="true" /></button>
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}
+
+function FooterDesignPanel({
+  theme,
+  disabled,
+  onThemeChange,
+}: {
+  theme: WebsiteTheme;
+  disabled: boolean;
+  onThemeChange: React.Dispatch<React.SetStateAction<WebsiteTheme>>;
+}) {
+  const [search, setSearch] = React.useState("");
+  const [customAffiliation, setCustomAffiliation] = React.useState("");
+  const affiliations = theme.footerAffiliations ?? [];
+  const selected = new Set(affiliations.map((affiliation) => affiliation.name));
+  const visibleAffiliations = AFFILIATION_PRESETS.filter((name) => name.toLowerCase().includes(search.trim().toLowerCase()));
+  const toggleAffiliation = (name: string) => {
+    const next = selected.has(name)
+      ? affiliations.filter((affiliation) => affiliation.name !== name)
+      : [...affiliations, { name }];
+    onThemeChange((current) => ({ ...current, footerAffiliations: next }));
+  };
+  const bannerValue = theme.leagueBanner
+    ? LEAGUE_BANNER_PRESETS.some((banner) => banner.imageUrl === theme.leagueBanner?.imageUrl) ? theme.leagueBanner.imageUrl : "custom"
+    : "none";
+  return (
+    <div className="tb-design-studio__section-body">
+      <section className="tb-design-studio__subpanel" aria-labelledby="footer-affiliations-title">
+        <div className="tb-design-studio__subpanel-head">
+          <div><strong id="footer-affiliations-title">Affiliations</strong><small>Select the organisations and leagues displayed in the footer.</small></div>
+          <span className="tb-design-studio__count">{affiliations.length} selected</span>
+        </div>
+        <TextInput id="design-affiliation-search" label="Search affiliations" value={search} disabled={disabled} placeholder="Search…" onChange={(event) => setSearch(event.target.value)} />
+        <div className="tb-design-studio__affiliation-list">
+          {visibleAffiliations.map((name) => (
+            <label key={name} className="tb-design-studio__affiliation-option"><input type="checkbox" checked={selected.has(name)} disabled={disabled} onChange={() => toggleAffiliation(name)} /><span>{name}</span></label>
+          ))}
+        </div>
+        <div className="tb-design-studio__custom-row">
+          <TextInput id="design-custom-affiliation" label="Add a custom affiliation" value={customAffiliation} disabled={disabled} placeholder="Organisation name" onChange={(event) => setCustomAffiliation(event.target.value)} />
+          <Button type="button" variant="secondary" disabled={disabled} onClick={() => {
+            const name = customAffiliation.trim();
+            if (name && !selected.has(name)) onThemeChange((current) => ({ ...current, footerAffiliations: [...(current.footerAffiliations ?? []), { name }] }));
+            setCustomAffiliation("");
+          }}><Plus size={15} aria-hidden="true" /> Add</Button>
+        </div>
+      </section>
+      <section className="tb-design-studio__subpanel" aria-labelledby="footer-banner-title">
+        <div className="tb-design-studio__subpanel-head"><div><strong id="footer-banner-title">League banner</strong><small>Display one league banner on the public homepage.</small></div></div>
+        <Select id="design-league-banner" label="Banner" value={bannerValue} disabled={disabled} options={[{ value: "none", label: "No banner" }, ...LEAGUE_BANNER_PRESETS.map((banner) => ({ value: banner.imageUrl, label: banner.name })), ...(bannerValue === "custom" ? [{ value: "custom", label: theme.leagueBanner?.name ?? "Custom banner" }] : [])]} onChange={(event) => {
+          const preset = LEAGUE_BANNER_PRESETS.find((banner) => banner.imageUrl === event.target.value);
+          onThemeChange((current) => ({ ...current, leagueBanner: event.target.value === "none" ? null : preset ?? current.leagueBanner ?? null }));
+        }} />
+        {theme.leagueBanner && <div className="tb-design-studio__banner-preview"><img src={theme.leagueBanner.imageUrl} alt="" /><strong>{theme.leagueBanner.name}</strong></div>}
+      </section>
     </div>
   );
 }
@@ -1401,8 +1612,8 @@ function DesignStudio({
   theme: WebsiteTheme;
   canManage: boolean;
   themeBusy: boolean;
-  designSection: "colours" | "header";
-  onSectionChange: (section: "colours" | "header") => void;
+  designSection: "colours" | "header" | "footer";
+  onSectionChange: (section: "colours" | "header" | "footer") => void;
   onThemeChange: React.Dispatch<React.SetStateAction<WebsiteTheme>>;
   onSave: () => void;
   showPreview: boolean;
@@ -1413,12 +1624,15 @@ function DesignStudio({
   const disabled = !canManage || themeBusy;
   const sections = [
     { id: "colours" as const, label: "Colours", description: "Primary, secondary and accent colours.", icon: Palette },
-    { id: "header" as const, label: "Header", description: "Logo, title, navigation and calls to action.", icon: PanelTop },
+    { id: "header" as const, label: "Header", description: "Logo, title, links and sponsors.", icon: PanelTop },
+    { id: "footer" as const, label: "Footer", description: "Affiliations and league banner.", icon: LayoutTemplate },
   ];
-  const heading = designSection === "colours" ? "Colours" : "Header";
+  const heading = designSection === "colours" ? "Colours" : designSection === "header" ? "Header" : "Footer";
   const description = designSection === "colours"
     ? "Choose the colours that shape your public club website."
-    : "Customise the masthead visitors see on every page."
+    : designSection === "header"
+      ? "Customise the masthead, links and featured sponsors visitors see on every page."
+      : "Choose the affiliations and league artwork shown in your public site footer."
   ;
 
   return (
@@ -1501,7 +1715,7 @@ function DesignStudio({
               <p className="tb-dash-caption">Choose a swatch, use the colour picker, or enter a six-digit hex value. Every colour updates the preview immediately.</p>
             </div>
           </div>
-        ) : (
+        ) : designSection === "header" ? (
           <div className="tb-design-studio__section-body">
             <div className="tb-design-studio__field-grid">
               <Select
@@ -1595,7 +1809,10 @@ function DesignStudio({
                 <ChevronRight size={16} aria-hidden="true" />
               </a>
             </div>
+            <HeaderContentPanel theme={theme} disabled={disabled} onThemeChange={onThemeChange} />
           </div>
+        ) : (
+          <FooterDesignPanel theme={theme} disabled={disabled} onThemeChange={onThemeChange} />
         )}
       </section>
 

@@ -51,9 +51,40 @@ export interface WebsiteTheme {
   headerShowNavigation?: boolean;
   headerShowJoin?: boolean;
   headerLogoShape?: "square" | "rounded" | "circle";
+  headerLinks?: WebsiteHeaderLink[];
+  headerSponsors?: WebsiteSponsor[];
+  footerAffiliations?: WebsiteAffiliation[];
+  leagueBanner?: WebsiteLeagueBanner | null;
   fontFamily?: string;
   layoutWidth?: "narrow" | "standard" | "wide";
   showPoweredBy?: boolean;
+}
+
+export interface WebsiteHeaderLink {
+  label: string;
+  url: string;
+  newWindow?: boolean;
+}
+
+export interface WebsiteSponsor {
+  name: string;
+  type?: string;
+  description?: string;
+  url?: string;
+  imageUrl?: string;
+  active?: boolean;
+}
+
+export interface WebsiteAffiliation {
+  name: string;
+  imageUrl?: string;
+  url?: string;
+}
+
+export interface WebsiteLeagueBanner {
+  name: string;
+  imageUrl: string;
+  url?: string;
 }
 
 export interface WebsiteState {
@@ -145,6 +176,51 @@ export function normaliseTheme(input: unknown): WebsiteTheme {
   const font = typeof raw.fontFamily === "string" ? raw.fontFamily.trim().slice(0, 80) : undefined;
   const text = (value: unknown, max: number): string | undefined =>
     typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined;
+  const url = (value: unknown): string | undefined => {
+    if (typeof value !== "string") return undefined;
+    const trimmed = value.trim();
+    if (!trimmed || trimmed.length > 800) return undefined;
+    return /^(https?:\/\/|\/|#)/i.test(trimmed) ? trimmed : undefined;
+  };
+  const headerLinks = Array.isArray(raw.headerLinks)
+    ? raw.headerLinks.slice(0, 4).map((value): WebsiteHeaderLink | null => {
+      const item = (value ?? {}) as Record<string, unknown>;
+      const label = text(item.label, 80);
+      const href = url(item.url);
+      return label && href ? { label, url: href, newWindow: item.newWindow === true } : null;
+    }).filter((value): value is WebsiteHeaderLink => Boolean(value))
+    : [];
+  const headerSponsors = Array.isArray(raw.headerSponsors)
+    ? raw.headerSponsors.slice(0, 4).map((value): WebsiteSponsor | null => {
+      const item = (value ?? {}) as Record<string, unknown>;
+      const name = text(item.name, 100);
+      if (!name) return null;
+      return {
+        name,
+        type: text(item.type, 80),
+        description: text(item.description, 500),
+        url: url(item.url),
+        imageUrl: url(item.imageUrl),
+        active: item.active !== false,
+      };
+    }).filter((value): value is WebsiteSponsor => Boolean(value))
+    : [];
+  const footerAffiliations = Array.isArray(raw.footerAffiliations)
+    ? raw.footerAffiliations.slice(0, 100).map((value): WebsiteAffiliation | null => {
+      const item = typeof value === "string" ? { name: value } : (value ?? {}) as Record<string, unknown>;
+      const name = text(item.name, 140);
+      return name ? { name, imageUrl: url(item.imageUrl), url: url(item.url) } : null;
+    }).filter((value): value is WebsiteAffiliation => Boolean(value))
+    : [];
+  const banner = raw.leagueBanner;
+  const leagueBanner = banner && typeof banner === "object"
+    ? (() => {
+      const item = banner as Record<string, unknown>;
+      const name = text(item.name, 140);
+      const imageUrl = url(item.imageUrl);
+      return name && imageUrl ? { name, imageUrl, url: url(item.url) } : null;
+    })()
+    : banner === null ? null : undefined;
   const width = raw.layoutWidth;
   return {
     primaryColour: colour(raw.primaryColour),
@@ -169,6 +245,10 @@ export function normaliseTheme(input: unknown): WebsiteTheme {
       raw.headerLogoShape === "square" || raw.headerLogoShape === "rounded" || raw.headerLogoShape === "circle"
         ? raw.headerLogoShape
         : undefined,
+    headerLinks,
+    headerSponsors,
+    footerAffiliations,
+    leagueBanner,
     fontFamily: font || undefined,
     layoutWidth:
       width === "narrow" || width === "standard" || width === "wide" ? width : undefined,

@@ -355,6 +355,9 @@ export async function ClubSite({ clubSlug, pageSlug, articleSlug, teamSlug, fixt
   const headerLogoShape = theme.headerLogoShape ?? "rounded";
   const headerBackground = theme.headerBackgroundColour ?? accent;
   const headerText = theme.headerTextColour ?? "#ffffff";
+  const headerLinks = theme.headerLinks ?? [];
+  const headerSponsors = (theme.headerSponsors ?? []).filter((sponsor) => sponsor.active !== false);
+  const footerAffiliations = theme.footerAffiliations ?? [];
   const width =
     theme.layoutWidth === "narrow" ? "640px" : theme.layoutWidth === "wide" ? "1100px" : "1080px";
   const navPages = site.pages.filter((page) => page.showInNav);
@@ -374,7 +377,10 @@ export async function ClubSite({ clubSlug, pageSlug, articleSlug, teamSlug, fixt
       {theme.headerShowUtility !== false && (
         <div className="tb-public__utility">
           <span>{theme.headerTagline?.trim() || "Cricket. Community. Club life."}</span>
-          <a href={`${homeHref}/-/account`}>Member login <ArrowUpRight size={14}/></a>
+          <div className="tb-public__utility-links">
+            {headerLinks.map((link) => <a key={`${link.label}-${link.url}`} href={link.url} target={link.newWindow ? "_blank" : undefined} rel={link.newWindow ? "noreferrer" : undefined}>{link.label} <ArrowUpRight size={14}/></a>)}
+            <a href={`${homeHref}/-/account`}>Member login <ArrowUpRight size={14}/></a>
+          </div>
         </div>
       )}
       <header
@@ -402,6 +408,18 @@ export async function ClubSite({ clubSlug, pageSlug, articleSlug, teamSlug, fixt
               </a>
             ))}
           </nav>
+        )}
+        {headerSponsors.length > 0 && (
+          <div className="tb-public__sponsors" aria-label="Featured sponsors">
+            {headerSponsors.map((sponsor) => {
+              const content = sponsor.imageUrl
+                ? <img src={sponsor.imageUrl} alt={sponsor.name} />
+                : <span>{sponsor.name}</span>;
+              return sponsor.url
+                ? <a key={sponsor.name} href={sponsor.url} target="_blank" rel="noreferrer">{content}</a>
+                : <span key={sponsor.name}>{content}</span>;
+            })}
+          </div>
         )}
       </header>
 
@@ -451,8 +469,35 @@ export async function ClubSite({ clubSlug, pageSlug, articleSlug, teamSlug, fixt
         </article>
       )}
 
+      {theme.leagueBanner && !articleSlug && !teamSlug && !fixtureId && (
+        <section className="tb-public__league-banner" aria-label="League affiliation">
+          {theme.leagueBanner.url ? (
+            <a href={theme.leagueBanner.url} target="_blank" rel="noreferrer">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={theme.leagueBanner.imageUrl} alt={theme.leagueBanner.name} />
+            </a>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={theme.leagueBanner.imageUrl} alt={theme.leagueBanner.name} />
+          )}
+          <span>{theme.leagueBanner.name}</span>
+        </section>
+      )}
+
       <footer className="tb-public__footer">
         <div className="tb-public__footer-brand">{site.logoUrl && <img src={site.logoUrl} alt="" width={64} height={64}/>}<strong>{site.clubName}</strong></div>
+        {footerAffiliations.length > 0 && (
+          <div className="tb-public__affiliations" aria-label="Club affiliations">
+            {footerAffiliations.map((affiliation) => {
+              const content = affiliation.imageUrl
+                ? <img src={affiliation.imageUrl} alt={affiliation.name} />
+                : <span>{affiliation.name}</span>;
+              return affiliation.url
+                ? <a key={affiliation.name} href={affiliation.url} target="_blank" rel="noreferrer">{content}</a>
+                : <span key={affiliation.name}>{content}</span>;
+            })}
+          </div>
+        )}
         <nav aria-label="Footer pages">{navPages.map(page => <a key={page.slug} href={pageHref(page.slug)}>{page.title}</a>)}<a href={`${homeHref}/-/account`}>Member login</a></nav>
         {theme.showPoweredBy !== false && (
           <a href="/" className="tb-public__powered">

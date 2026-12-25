@@ -65,6 +65,15 @@ export async function PUT(req: Request, { params }: RouteParams): Promise<Respon
         errors.push({ field, message: "Choose whether this header element is shown." });
       }
     }
+    for (const [field, max] of [["headerLinks", 4], ["headerSponsors", 4], ["footerAffiliations", 100]] as const) {
+      if (raw[field] !== undefined && (!Array.isArray(raw[field]) || raw[field].length > max)) {
+        errors.push({ field, message: `${field} must contain no more than ${max} entries.` });
+      }
+    }
+    if (raw.leagueBanner !== undefined && raw.leagueBanner !== null &&
+      (typeof raw.leagueBanner !== "object" || Array.isArray(raw.leagueBanner))) {
+      errors.push({ field: "leagueBanner", message: "Choose a league banner or no banner." });
+    }
     if (errors.length) {
       return Response.json(
         { error: "invalid_request", message: errors[0]!.message, fields: errors },
