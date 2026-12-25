@@ -1,9 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Alert, Button, Card, EmptyState, Select, Textarea, TextInput } from "@teambaze/ui";
+import { Alert, Badge, Button, Card, EmptyState, Select, Textarea, TextInput } from "@teambaze/ui";
 
 type Notice = { id: string; subject: string | null; body: string | null; createdAt: string };
+type Delivery = { id: string; subject: string | null; recipientEmail: string; status: string; lastError: string | null; createdAt: string };
+type Preview = { count: number; sample: string[] };
 type Audience = "all" | "players" | "parents" | "coaches" | "general";
 
 const AUDIENCE_OPTIONS = [
@@ -19,10 +21,39 @@ export function CommunicationsWorkspace({ clubId, canSend }: { clubId: string; c
   const [subject, setSubject] = React.useState("");
   const [body, setBody] = React.useState("");
   const [audience, setAudience] = React.useState<Audience>("all");
+  const [preview, setPreview] = React.useState<Preview>({ count: 0, sample: [] });
+  const [history, setHistory] = React.useState<Delivery[]>([]);
   const [busy, setBusy] = React.useState(false);
+  const [drafting, setDrafting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
-  React.useEffect(() => { fetch(`/api/clubs/${clubId}/communications`).then((response) => response.json()).then((data) => setNotices(Array.isArray(data.notices) ? data.notices : [])).catch(() => setError("Communications could not be loaded.")); }, [clubId]);
+  const refresh = React.useCallback(async () => {
+    try {
+      const feedResponse = await fetch(`/api/clubs/${clubId}/communications`);
+      const feed = await feedResponse.json();
+      if (!feedResponse.ok) throw new Error(feed.message ?? "Communications could not be loaded.");
+      setNotices(Array.isArray(feed.notices) ? feed.notices : []);
+      if (canSend) {
+        const historyResponse = await fetch(`/api/clubs/${clubId}/communications?view=history`);
+        const historyData = await historyResponse.json();
+        if (historyResponse.ok) setHistory(Array.isArray(historyData.history) ? historyData.history : []);
+      }
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Communications could not be loaded.");
+    }
+  }, [clubId, canSend]);
+  React.useEffect(() => { void refresh(); }, [refresh]);
+  React.useEffect(() => {
+    if (!canSend) return;
+    let active = true;
+    fetch(`/api/clubs/${clubId}/communications?view=preview&audience=${audience}`)
+      .then(async (response) => ({ ok: response.ok, data: await response.json() }))
+      .then(({ ok, data }) => {
+        if (active && ok) setPreview({ count: Number(data.count) || 0, sample: Array.isArray(data.sample) ? data.sample : [] });
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [clubId, audience, canSend]);
   async function send(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError(null); setSuccess(null);
     const response = await fetch(`/api/clubs/${clubId}/communications`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subject, body, audience }) });
@@ -32,14 +63,34 @@ export function CommunicationsWorkspace({ clubId, canSend }: { clubId: string; c
     const audienceLabel = AUDIENCE_OPTIONS.find((option) => option.value === audience)?.label ?? "selected members";
     setSuccess(`Notice sent to ${data.recipients} ${audienceLabel.toLowerCase()}. ${data.failed ? `${data.failed} email${data.failed === 1 ? "" : "s"} need attention.` : "Email delivery was queued."}`);
     setSubject(""); setBody(""); setAudience("all");
-    const latest = await fetch(`/api/clubs/${clubId}/communications`).then((res) => res.json()).catch(() => null);
-    if (latest?.notices) setNotices(latest.notices);
+    await refresh();
+  }
+  async function draftWithAi() {
+    if (!subject.trim()) {
+      setError("Add a subject before asking Ask TeamBaze to draft the update.");
+      return;
+    }
+    setDrafting(true); setError(null); setSuccess(null);
+    const audienceLabel = AUDIENCE_OPTIONS.find((option) => option.value === audience)?.label ?? "selected members";
+    const response = await fetch(`/api/clubs/${clubId}/ai`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt: `Draft a concise, friendly club announcement for ${audienceLabel}. Subject: ${subject.trim()}. Return only the message body, with no greeting, subject line, markdown, claims about dates or people that were not supplied, or call to send it. This is a draft for an administrator to review.`,
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    setDrafting(false);
+    if (!response.ok) { setError(data.message ?? "Ask TeamBaze could not draft this update."); return; }
+    setBody(typeof data.answer === "string" ? data.answer.trim() : "");
+    setSuccess("Draft prepared by Ask TeamBaze. Review it before sending.");
   }
   return <div className="tb-page">
     <div className="tb-page__head"><div><h1>Communications</h1><p>Every active club member has a communications feed. Send targeted updates by audience and deliver them in-app and by email.</p></div></div>
     {error && <Alert tone="danger" title="Communications unavailable">{error}</Alert>}
-    {success && <Alert tone="success" title="Communication sent">{success}</Alert>}
-    {canSend ? <Card><div className="tb-cardhead"><div><h2>New club announcement</h2><p className="tb-dash-caption">Choose who should receive this update. Selected active members receive it in TeamBaze and by email.</p></div></div><form className="tb-club__form" onSubmit={send}><Select label="Audience" id="communication-audience" value={audience} onChange={(event) => setAudience(event.target.value as Audience)} options={AUDIENCE_OPTIONS} /><TextInput label="Subject" id="communication-subject" value={subject} onChange={(event) => setSubject(event.target.value)} placeholder="e.g. Saturday match moved" required /><Textarea label="Message" id="communication-body" value={body} onChange={(event) => setBody(event.target.value)} placeholder="Write the update for this audience…" required /><Button type="submit" loading={busy} disabled={!subject.trim() || !body.trim()}>Send update</Button></form></Card> : <Card><div className="tb-cardhead"><div><h2>Club updates</h2><p className="tb-dash-caption">You can read every club announcement here. Club administrators send updates to the selected active audience by email and in TeamBaze.</p></div></div></Card>}
+    {success && <Alert tone="success" title="Communication update">{success}</Alert>}
+    {canSend ? <Card><div className="tb-cardhead"><div><h2>New club announcement</h2><p className="tb-dash-caption">Choose who should receive this update. Selected active members receive it in TeamBaze and by email.</p></div></div><form className="tb-club__form" onSubmit={send}><Select label="Audience" id="communication-audience" value={audience} onChange={(event) => setAudience(event.target.value as Audience)} options={AUDIENCE_OPTIONS} /><div className="tb-row" style={{ justifyContent: "space-between", alignItems: "center", marginTop: "calc(var(--d-space-xs) * -1)" }}><span className="tb-dash-caption" aria-live="polite">{preview.count} active recipient{preview.count === 1 ? "" : "s"}</span>{preview.sample.length > 0 && <Badge tone="periwinkle">Includes {preview.sample.join(", ")}{preview.count > preview.sample.length ? ` +${preview.count - preview.sample.length} more` : ""}</Badge>}</div><TextInput label="Subject" id="communication-subject" value={subject} onChange={(event) => setSubject(event.target.value)} placeholder="e.g. Saturday match moved" required /><div><Textarea label="Message" id="communication-body" value={body} onChange={(event) => setBody(event.target.value)} placeholder="Write the update for this audience…" required /><div className="tb-row" style={{ justifyContent: "space-between", marginTop: "var(--d-space-xs)" }}><span className="tb-dash-caption">Ask TeamBaze can prepare a draft, but it never sends anything.</span><Button type="button" variant="secondary" size="sm" loading={drafting} disabled={drafting || !subject.trim()} onClick={draftWithAi}>Draft with Ask TeamBaze</Button></div></div><Button type="submit" loading={busy} disabled={!subject.trim() || !body.trim() || preview.count === 0}>Send update</Button></form></Card> : <Card><div className="tb-cardhead"><div><h2>Club updates</h2><p className="tb-dash-caption">You can read every club announcement here. Club administrators send updates to the selected active audience by email and in TeamBaze.</p></div></div></Card>}
+    {canSend && <Card><div className="tb-cardhead"><div><h2>Email delivery history</h2><p className="tb-dash-caption">Each recipient is shown separately so failed or unconfigured email delivery is visible.</p></div><Badge tone="slate">{history.length} {history.length === 1 ? "delivery" : "deliveries"}</Badge></div>{history.length ? <div style={{ maxHeight: 360, overflowY: "auto" }}>{history.map((delivery) => <article key={delivery.id} style={{ padding: "var(--d-space-sm) 0", borderBottom: "1px solid var(--tb-border-default)" }}><div className="tb-row" style={{ justifyContent: "space-between", gap: "var(--d-space-sm)" }}><div><strong>{delivery.subject ?? "Club announcement"}</strong><div className="tb-dash-caption">{delivery.recipientEmail}</div></div><div className="tb-row" style={{ gap: "var(--d-space-xs)" }}><Badge tone={delivery.status === "sent" ? "mint" : delivery.status === "failed" ? "danger" : "slate"}>{delivery.status}</Badge><small>{new Date(delivery.createdAt).toLocaleString("en-GB")}</small></div></div>{delivery.lastError && <p className="tb-dash-caption" style={{ marginTop: "var(--d-space-xs)" }}>{delivery.lastError}</p>}</article>)}</div> : <EmptyState title="No email deliveries yet" description="Sent announcements will appear here with one status per recipient." />}</Card>}
     <Card><div className="tb-cardhead"><div><h2>Communication feed</h2><p className="tb-dash-caption">Scrollable history of club-wide announcements.</p></div></div><div style={{ maxHeight: 420, overflowY: "auto" }}>{notices.length ? notices.map((notice) => <article key={notice.id} style={{ padding: "var(--d-space-sm) 0", borderBottom: "1px solid var(--tb-border-default)" }}><div className="tb-row" style={{ justifyContent: "space-between" }}><strong>{notice.subject ?? "Club announcement"}</strong><small>{new Date(notice.createdAt).toLocaleString("en-GB")}</small></div><p>{notice.body}</p></article>) : <EmptyState title="No announcements yet" description="Your sent club updates will appear here." />}</div></Card>
   </div>;
 }

@@ -184,6 +184,96 @@ const BLOCK_SPECS: BlockSpec[] = [
   },
 ];
 
+const THEME_COLOUR_PRESETS = [
+  "#000000", "#555555", "#808080", "#aaaaaa", "#cccccc", "#eeeeee", "#ffffff",
+  "#ff3038", "#ff5a5f", "#ff62b7", "#d99bea", "#c25bdd", "#8a4fff", "#5d16e8",
+  "#0797ad", "#08b9d5", "#51d6d8", "#37adee", "#4d6cf5", "#0952ae", "#2110ad",
+  "#00bf63", "#7bd957", "#b7ff66", "#ffdd55", "#ffb74f", "#ff914d", "#ff6b1a",
+];
+
+function normaliseThemeColour(value: string | undefined, fallback: string): string {
+  const candidate = (value ?? "").trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(candidate)) return candidate;
+  if (/^#[0-9a-fA-F]{3}$/.test(candidate)) {
+    return `#${candidate.slice(1).split("").map((character) => `${character}${character}`).join("")}`;
+  }
+  return fallback;
+}
+
+function ThemeColourControl({
+  id,
+  label,
+  value,
+  fallback,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value?: string;
+  fallback: string;
+  onChange: (value: string) => void;
+}) {
+  const [draft, setDraft] = React.useState(normaliseThemeColour(value, fallback));
+  React.useEffect(() => {
+    setDraft(normaliseThemeColour(value, fallback));
+  }, [value, fallback]);
+
+  function commit(next: string) {
+    const colour = normaliseThemeColour(next, fallback);
+    setDraft(colour);
+    onChange(colour);
+  }
+
+  return (
+    <div className="tb-builder__colour-control">
+      <div className="tb-builder__colour-head">
+        <label htmlFor={`${id}-hex`}>{label}</label>
+        <span>{normaliseThemeColour(draft, fallback).toUpperCase()}</span>
+      </div>
+      <div className="tb-builder__colour-input-row">
+        <input
+          id={`${id}-picker`}
+          className="tb-builder__colour-picker"
+          type="color"
+          value={normaliseThemeColour(draft, fallback)}
+          aria-label={`Choose ${label.toLowerCase()}`}
+          onChange={(event) => commit(event.target.value)}
+        />
+        <input
+          id={`${id}-hex`}
+          className="tb-builder__colour-hex"
+          type="text"
+          inputMode="text"
+          value={draft}
+          aria-label={`${label} hex value`}
+          pattern="^#[0-9a-fA-F]{6}$"
+          maxLength={7}
+          onChange={(event) => {
+            const next = event.target.value;
+            setDraft(next);
+            if (/^#[0-9a-fA-F]{6}$/.test(next)) onChange(next);
+          }}
+          onBlur={() => commit(draft)}
+        />
+      </div>
+      <div className="tb-builder__colour-presets" role="group" aria-label={`${label} presets`}>
+        {THEME_COLOUR_PRESETS.map((preset) => (
+          <button
+            key={preset}
+            type="button"
+            className="tb-builder__colour-swatch"
+            style={{ backgroundColor: preset }}
+            aria-label={`Use ${preset} for ${label.toLowerCase()}`}
+            aria-pressed={normaliseThemeColour(draft, fallback).toLowerCase() === preset.toLowerCase()}
+            title={preset}
+            onClick={() => commit(preset)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const SPEC_BY_KIND = new Map(BLOCK_SPECS.map((spec) => [spec.kind, spec]));
 
 function message(error: string, fallback: string): string {
@@ -980,20 +1070,29 @@ export function WebsiteWorkspace({
 
       <Modal open={themeOpen} onClose={() => setThemeOpen(false)} title="Site theme">
         <div className="tb-builder__fields">
-          <TextInput
-            label="Primary colour"
-            id="theme-primary"
-            placeholder="#0b3d2e"
-            value={theme.primaryColour ?? ""}
-            onChange={(e) => setTheme((t) => ({ ...t, primaryColour: e.target.value }))}
-          />
-          <TextInput
-            label="Secondary colour"
-            id="theme-secondary"
-            placeholder="#f2c14e"
-            value={theme.secondaryColour ?? ""}
-            onChange={(e) => setTheme((t) => ({ ...t, secondaryColour: e.target.value }))}
-          />
+          <div className="tb-builder__theme-colours">
+            <ThemeColourControl
+              id="theme-primary"
+              label="Primary colour"
+              fallback="#0b3d2e"
+              value={theme.primaryColour}
+              onChange={(colour) => setTheme((current) => ({ ...current, primaryColour: colour }))}
+            />
+            <ThemeColourControl
+              id="theme-secondary"
+              label="Secondary colour"
+              fallback="#f2c14e"
+              value={theme.secondaryColour}
+              onChange={(colour) => setTheme((current) => ({ ...current, secondaryColour: colour }))}
+            />
+            <ThemeColourControl
+              id="theme-accent"
+              label="Accent colour"
+              fallback="#29d9b2"
+              value={theme.accentColour}
+              onChange={(colour) => setTheme((current) => ({ ...current, accentColour: colour }))}
+            />
+          </div>
           <Select
             label="Font"
             id="theme-font"

@@ -84,6 +84,9 @@ export async function dispatchEmail(opts: {
   to: string;
   message: EmailMessage;
   eventKey: string;
+  /** Optional tenant context used by club-level delivery history. */
+  clubId?: string | null;
+  context?: Record<string, unknown>;
 }): Promise<DispatchResult> {
   const db = getDb();
   const resend = getResendEmail();
@@ -92,10 +95,12 @@ export async function dispatchEmail(opts: {
     .insert(notifications)
     .values({
       userId: opts.userId,
+      clubId: opts.clubId ?? null,
       eventKey: opts.eventKey,
       channel: "email",
       subject: opts.message.subject,
       body: opts.message.text,
+      context: opts.context ?? {},
       status: "queued",
     })
     .returning({ id: notifications.id });
